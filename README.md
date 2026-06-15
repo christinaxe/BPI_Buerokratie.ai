@@ -404,13 +404,6 @@ left open):
 | **Primary contact / team** | _TBD_ |
 | **Last updated** | 2026-06-15 |
 
-## 12. Contributing
-
-The fastest way in: **rules are data**. Skim [`docs/design-decisions.md`](docs/design-decisions.md)
-for the *why*, then read `rules/us.yaml` to see how requirements are expressed
-and `tests/` to see how cases are specified. Run `pytest` before and after any
-change — the suite is the contract.
-
 ## License
 
 Internal use only — see [`LICENSE`](LICENSE). Not for distribution.
