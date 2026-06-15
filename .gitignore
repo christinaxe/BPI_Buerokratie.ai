@@ -1,0 +1,29 @@
+# local agent state — never commit
+CLAUDE.md
+.claude/
+.claude_plans/
+
+# python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# synthetic PDFs are produced by tests/fixtures/generate_fixtures.py
+# at test-setup time — keep binaries out of git
+tests/fixtures/applications/**/*.pdf
+
+# real official-form samples for local extraction testing — may contain
+# personal data (e.g. a real passport scan). NEVER commit these.
+tests/fixtures/official/**
+!tests/fixtures/official/README.md
+
+# editor / OS
+.DS_Store
+.vscode/
+.idea/

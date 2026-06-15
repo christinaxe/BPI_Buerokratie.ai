@@ -1,0 +1,18 @@
+{
+  "missing_documents": [],
+  "empty_field_ids": [
+    "passport.date_of_birth",
+    "academic_transcript.gpa",
+    "aps_certificate.aps_number"
+  ],
+  "llm_field_ids": [
+    "passport.surname",
+    "passport.given_names",
+    "passport.passport_number",
+    "academic_transcript.institution",
+    "academic_transcript.graduation_date",
+    "aps_certificate.issued_date",
+    "sponsor_letter.sponsor_name",
+    "sponsor_letter.sponsor_relationship"
+  ]
+}

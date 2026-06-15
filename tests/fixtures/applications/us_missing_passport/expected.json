@@ -1,0 +1,15 @@
+{
+  "missing_documents": ["passport"],
+  "empty_field_ids": [],
+  "llm_field_ids": [
+    "national_visa_form.surname",
+    "national_visa_form.given_names",
+    "national_visa_form.nationality",
+    "academic_transcript.institution",
+    "academic_transcript.gpa",
+    "academic_transcript.graduation_date",
+    "public_gkv.insurer_name",
+    "blocked_account.bank_name",
+    "blocked_account.amount_eur"
+  ]
+}

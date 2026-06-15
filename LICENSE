@@ -1,0 +1,17 @@
+Copyright (c) 2026 The buerokratie.ai project authors. All rights reserved.
+
+INTERNAL USE ONLY — NOT FOR DISTRIBUTION
+
+This software and its documentation are provided for internal use by the
+project team and authorized collaborators only. They are not licensed for
+public distribution, redistribution, or external use.
+
+This is a proof of concept that processes personal data (for example, passport
+scans and other visa-application documents). Handle all real applicant data in
+accordance with applicable data-protection law, including the EU GDPR.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED.
+
+This notice may be replaced with an open-source license (for example, MIT) if
+and when the project team decides to publish the work.

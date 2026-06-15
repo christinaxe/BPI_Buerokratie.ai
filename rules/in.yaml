@@ -1,0 +1,93 @@
+# India-citizen rule set — deliberately MINIMAL flat example.
+#
+# Shows the simplest valid rule set: required documents, per-field checks, and a
+# `one_of` group, with NO conditional logic. Contrast with rules/us.yaml, which
+# demonstrates profile_schema + applies_when (requirements that branch on the
+# applicant profile). To make India branch on a profile too, add a
+# profile_schema before using applies_when (the loader enforces this) and update
+# tests/fixtures/applications/in_empty_fields/expected.json accordingly.
+country: IN
+documents:
+  - id: passport
+    label: "Passport (bio page)"
+    source_type: digital_pdf
+    required: true
+    fields:
+      - id: surname
+        label: "Surname"
+        required: true
+        expected_pattern: "^[A-Za-z][A-Za-z\\-' ]+$"
+      - id: given_names
+        label: "Given names"
+        required: true
+      - id: date_of_birth
+        label: "Date of birth"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      - id: passport_number
+        label: "Passport number"
+        required: true
+        expected_pattern: "^[A-Z][0-9]{7}$"
+        notes: "Indian passports are 1 letter + 7 digits."
+
+  - id: academic_transcript
+    label: "Bachelor's degree certificate + transcript"
+    source_type: digital_pdf
+    required: true
+    fields:
+      - id: institution
+        label: "Issuing university"
+        required: true
+      - id: gpa
+        label: "Final percentage / CGPA"
+        required: true
+      - id: graduation_date
+        label: "Graduation date"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+  - id: aps_certificate
+    label: "APS certificate (Akademische Prüfstelle, New Delhi)"
+    source_type: digital_pdf
+    required: true
+    notes: "Mandatory for Indian applicants since 2022."
+    fields:
+      - id: aps_number
+        label: "APS certificate number"
+        required: true
+      - id: issued_date
+        label: "Issue date"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+  - id: financial_proof
+    label: "Proof of financial means"
+    required: true
+    one_of:
+      - blocked_account_confirmation
+      - sponsor_letter
+
+  - id: blocked_account_confirmation
+    label: "Blocked-account confirmation (Sperrkonto)"
+    source_type: digital_pdf
+    required: false
+    fields:
+      - id: bank_name
+        label: "Issuing bank"
+        required: true
+      - id: amount_eur
+        label: "Amount (EUR)"
+        required: true
+        expected_pattern: "^[0-9]{4,6}(\\.[0-9]{1,2})?$"
+
+  - id: sponsor_letter
+    label: "Sponsor declaration"
+    source_type: digital_pdf
+    required: false
+    fields:
+      - id: sponsor_name
+        label: "Sponsor full name"
+        required: true
+      - id: sponsor_relationship
+        label: "Relationship to applicant"
+        required: true
