@@ -1,11 +1,18 @@
-"""End-to-end pipeline: load → extract → deterministic → LLM → report."""
+"""End-to-end pipeline: load → extract → deterministic → LLM → report.
+
+Two distinct modes:
+  run_guidance(country, profile)         — Mode 1: no documents yet; return
+                                           required documents + timeline.
+  run_check(country, profile, files)     — Mode 2: documents uploaded; validate
+                                           presence and field completeness.
+"""
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Optional
 
 from .deterministic import run_deterministic
-from .extract import extract as default_extract
+from .guidance import run_guidance as _run_guidance
 from .llm.client import LLMClient
 from .manifest import (
     Manifest,
@@ -13,8 +20,29 @@ from .manifest import (
     build_manifest_from_inputs,
     load_manifest,
 )
-from .report import FullReport, build_report
+from .report import FullReport, GuidanceReport, build_report
 from .rules import load_country_rules
+
+
+def run_guidance(
+    country: str,
+    profile: Optional[dict] = None,
+) -> GuidanceReport:
+    """Mode 1 — guidance: no documents yet.
+
+    Takes a country code and the applicant's profile answers and returns the
+    full set of required documents (branched on the profile), with timeline,
+    source, and how-to-obtain details for each.
+
+    ``unanswered_questions`` in the result lists which profile attributes the
+    engine still needs — a frontend should ask exactly those and re-call.
+
+    Example::
+
+        report = run_guidance("US", {"age_at_enrollment": 25, "funding_source": "savings"})
+        print(report.to_json())
+    """
+    return _run_guidance(country, profile)
 
 
 def run_manifest(
@@ -25,6 +53,7 @@ def run_manifest(
 ) -> FullReport:
     """The core: rules -> deterministic -> optional LLM -> report. Every entry
     point below resolves a Manifest however it likes, then hands it here."""
+    from .extract import extract as default_extract  # lazy: only needed for Mode 2
     rules = load_country_rules(manifest.applicant_country)
     det = run_deterministic(rules, manifest, default_extract)
 
