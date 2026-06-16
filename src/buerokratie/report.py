@@ -1,15 +1,32 @@
 """Final report assembly + JSON serialization.
 
 Pulls together the deterministic verdict and the LLM findings into one
-object the CLI can print.
+object the CLI can print. Also defines GuidanceReport for Mode 1 output.
 """
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
+from typing import Optional
 
 from .deterministic import DeterministicReport
 from .llm import LLMFinding
+
+
+@dataclass(frozen=True)
+class GuidanceReport:
+    """Output of run_guidance() — Mode 1. Tells the applicant what they need,
+    how to get it, and when, before they have uploaded any documents."""
+    applicant_country: str
+    category: Optional[int]
+    category_label: Optional[str] = None
+    applicable_requirements: dict = field(default_factory=dict)
+    requirements: list = field(default_factory=list)       # list[dict]
+    process_steps: list = field(default_factory=list)      # list[dict]
+    unanswered_questions: list = field(default_factory=list)
+
+    def to_json(self, indent: int = 2) -> str:
+        return json.dumps(asdict(self), indent=indent, ensure_ascii=False)
 
 
 @dataclass(frozen=True)
