@@ -45,15 +45,16 @@ Two design rules keep it trustworthy:
 
 The engine is built around two intended touchpoints:
 
-- **Mode 1 — Check** *(implemented)*: the applicant has documents; verify
+- **Mode 1: Check** *(implemented)*: the applicant has documents; verify
   presence, required fields, and (planned) consistency.
-- **Mode 2 — Guidance** *(planned)*: the applicant has nothing yet; the same
+- **Mode 2: Guidance** *(planned)*: the applicant has nothing yet; the same
   deterministic engine lists the required documents from their profile.
 
 The engine consumes an in-memory `Manifest` (which file is which document, plus
-the applicant's country and profile). That object can be built three ways — from
-a folder under a filename convention, from explicit inputs a front-end collects,
-or from a hand-written `manifest.json` — so **no hand-edited file is required**
+the applicant's country and profile). That object can be built three ways:
+- from a folder under a filename convention,
+- from explicit inputs a front-end collects,
+- or from a hand-written `manifest.json`, so **no hand-edited file is required**
 to run (see §2).
 
 ## 2. Quickstart
