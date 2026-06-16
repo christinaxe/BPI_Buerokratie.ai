@@ -58,6 +58,11 @@ class DocumentRule:
     # map rule field id -> candidate PDF AcroForm field names (for official
     # forms whose field names differ from our ids). See extract/pdf_form.py.
     field_aliases: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # guidance fields — used by run_guidance() to produce requirement + timeline output
+    requirement_id: Optional[str] = None
+    source: Optional[str] = None
+    how_to_obtain: Optional[str] = None
+    timeline: Optional[dict] = field(default=None, hash=False)
 
 
 @dataclass(frozen=True)
@@ -65,6 +70,11 @@ class CountryRules:
     country: str
     documents: tuple[DocumentRule, ...]
     profile_schema: tuple[ProfileAttr, ...] = ()
+    # top-level category fields from the YAML
+    category: Optional[int] = None
+    category_label: Optional[str] = None
+    applicable_requirements: dict = field(default_factory=dict, hash=False)
+    process_steps: tuple = ()
 
     def document(self, doc_id: str) -> Optional[DocumentRule]:
         for d in self.documents:
@@ -128,8 +138,21 @@ def _parse_country(raw: object, source: str) -> CountryRules:
                     f"{source}: document '{d.id}' has invalid applies_when: {e}"
                 ) from e
 
+    category_raw = raw.get("category")
+    process_steps_raw = raw.get("process_steps", [])
+    if not isinstance(process_steps_raw, list):
+        process_steps_raw = []
+
     return CountryRules(
-        country=country, documents=tuple(docs), profile_schema=profile_schema
+        country=country,
+        documents=tuple(docs),
+        profile_schema=profile_schema,
+        category=int(category_raw) if category_raw is not None else None,
+        category_label=raw.get("category_label"),
+        applicable_requirements=dict(raw.get("applicable_requirements") or {}),
+        process_steps=tuple(
+            dict(s) for s in process_steps_raw if isinstance(s, dict)
+        ),
     )
 
 
@@ -196,6 +219,7 @@ def _parse_doc(d: object, source: str) -> DocumentRule:
             id=doc_id, label=label, source_type="virtual",
             required=required, one_of=tuple(one_of_raw),
             notes=d.get("notes"), applies_when=applies_when,
+            requirement_id=d.get("requirement_id"),
         )
 
     source_type = d.get("source_type")
@@ -218,11 +242,19 @@ def _parse_doc(d: object, source: str) -> DocumentRule:
 
     field_aliases = _parse_field_aliases(d.get("field_aliases"), source=source)
 
+    timeline = d.get("timeline")
+    if timeline is not None and not isinstance(timeline, dict):
+        raise RuleSchemaError(f"{source}: 'timeline' must be a mapping if present")
+
     return DocumentRule(
         id=doc_id, label=label, source_type=source_type,
         required=required, fields=tuple(fields_parsed),
         notes=d.get("notes"), applies_when=applies_when,
         field_aliases=field_aliases,
+        requirement_id=d.get("requirement_id"),
+        source=d.get("source"),
+        how_to_obtain=d.get("how_to_obtain"),
+        timeline=dict(timeline) if timeline else None,
     )
 
 
