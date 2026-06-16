@@ -1,11 +1,35 @@
-# US-citizen rule set, implementing the group's decision logic
-# (health insurance branch + proof-of-funds cascade).
+# US-citizen rule set
 #
+# Category 2: No student visa required — residence permit applied for after arrival.
 # Conditional requirements use `applies_when`, evaluated against the applicant
 # `profile` (see profile_schema). Attributes marked source: extracted come from
 # documents (passport MRZ / visa-form DOB); source: declared must be asked.
-# Rationale: docs/design-decisions.md (#2, #3). Historical detail: docs/archive/decision-logic-design.md.
+# Rationale: docs/design-decisions.md (#2, #3).
+
 country: US
+category: 2
+category_label: "No visa required, residence permit required"
+
+# Which top-level requirements apply for this category
+applicable_requirements:
+  student_visa: false
+  residence_permit: true
+  aps_certificate: false
+  valid_passport: true
+  visa_application_form: true
+  biometric_photos: true
+  admission_letter: true
+  proof_of_funds: true
+  health_insurance: true
+  academic_transcripts: false
+  language_proof: false
+  motivation_letter: false
+  cv: false
+  residence_permit_fee: true
+  certified_translations: false
+  proof_of_german_residence: true
+  proof_of_home_address: false
+  legal_representation: false
 
 profile_schema:
   - id: age_at_enrollment
@@ -28,9 +52,25 @@ profile_schema:
 documents:
   # ---- Always-required core documents ----------------------------------
   - id: passport
+    requirement_id: valid_passport
     label: "Passport (bio page)"
-    source_type: digital_pdf      # real scans use scanned_pdf -> OCR/MRZ
+    source_type: digital_pdf
     required: true
+    source: "https://travel.state.gov/content/travel/en/passports/need-passport/processing-times.html"
+    how_to_obtain: >
+      Must be valid at least 12 months past your intended arrival date.
+      Apply for renewal early — routine processing takes 6–8 weeks but
+      backlogs can reach 3–4 months.
+    timeline:
+      sequence: 4
+      phase: pre_departure
+      start_by: "Check expiry immediately; renew if needed at least 4 months before departure"
+      official_wait: "6–8 weeks routine; 2–3 weeks expedited"
+      official_source: "https://travel.state.gov/content/travel/en/passports/need-passport/processing-times.html"
+      real_world_notes: >
+        State Dept backlogs are unpredictable. Renew the moment you know
+        you are applying — do not wait until you have your admission letter.
+      community_source: "r/Passports"
     notes: "Must be valid at least 12 months past arrival."
     fields:
       - {id: surname, label: "Surname", required: true}
@@ -46,10 +86,28 @@ documents:
       - {id: nationality, label: "Nationality", required: true}
 
   - id: national_visa_form
+    requirement_id: visa_application_form
     label: "National visa application form (Antrag auf Erteilung eines nationalen Visums)"
     source_type: digital_pdf
     required: true
-    # the official AcroForm uses long bilingual field names; map them here
+    source: "https://videx.diplo.de"
+    how_to_obtain: >
+      Complete the VIDEX online form at videx.diplo.de and print.
+      US citizens do not apply for a visa before departure — this form
+      is submitted at the Ausländerbehörde after arrival as part of the
+      residence permit application.
+    timeline:
+      sequence: 6
+      phase: pre_departure
+      start_by: "Complete before your Ausländerbehörde appointment"
+      official_wait: "No wait — you fill this yourself. Allow 1–2 hours to complete accurately."
+      official_source: "https://videx.diplo.de"
+      real_world_notes: >
+        US citizens in category 2 do not need a national visa — they enter
+        on the 90-day visa-free allowance and apply for the residence permit
+        at the Ausländerbehörde after arrival. Fill this form carefully;
+        errors cause delays at the appointment.
+      community_source: "r/germany, German consulate guidance"
     field_aliases:
       surname: ["Name Familienname Surname"]
       given_names: ["Vornamen First names"]
@@ -61,26 +119,83 @@ documents:
       - {id: given_names, label: "Given names", required: true}
       - {id: nationality, label: "Nationality", required: true}
 
-  - id: academic_transcript
-    label: "Academic transcript / undergraduate diploma"
+  - id: biometric_photos
+    requirement_id: biometric_photos
+    label: "Biometric passport photos"
     source_type: digital_pdf
     required: true
+    source: "https://www.germany.info/us-en/service/visa/student-visa/1626404"
+    how_to_obtain: >
+      2 identical, recent biometric photos (35x45mm, white background, face
+      centred). Available at most pharmacies, post offices, and photo studios.
+      Some consulates accept digital uploads — check your specific consulate's
+      requirements.
+    timeline:
+      sequence: 7
+      phase: pre_departure
+      start_by: "A few days before your appointment — photos must be recent"
+      official_wait: "Same-day at most pharmacies and photo studios"
+      official_source: "https://www.germany.info/us-en/service/visa/student-visa/1626404"
+      real_world_notes: >
+        Take your photos right before the appointment so they are clearly
+        recent. Many consulates will reject photos that look older than a few
+        months. Bring the physical prints — some also accept a digital file
+        but confirm in advance.
+      community_source: "r/germany, r/germany FAQ"
+    fields: []
+
+  - id: admission_letter
+    requirement_id: admission_letter
+    label: "University admission letter / certificate of enrolment"
+    source_type: digital_pdf
+    required: true
+    source: "https://www.hochschulstart.de/en/, https://www.uni-assist.de/en/"
+    how_to_obtain: >
+      Issued by your German university after your application is accepted.
+      The Zulassungsbescheid (admission letter) is sent digitally or by post.
+      After arrival and enrolment, you will receive the
+      Immatrikulationsbescheinigung (enrolment certificate) — both are needed
+      at different stages.
+    timeline:
+      sequence: 2
+      phase: pre_departure
+      start_by: "4–6 months before semester start (6–9 months for competitive or NC-restricted programmes)"
+      official_wait: "4–12 weeks after submitting a complete application, depending on the university"
+      official_source: "https://www.hochschulstart.de/en/"
+      real_world_notes: >
+        The 9–12 month figure often cited refers to when to begin researching
+        and preparing. Most standard programmes open applications 4–6 months
+        before semester start. Check your specific university's deadline — it
+        varies widely. Nothing else can start until you have this letter, so
+        apply to multiple universities to hedge your chances. The
+        Immatrikulationsbescheinigung (enrolment certificate) issued after
+        arrival is a separate document — you need it for GKV enrolment and
+        the Ausländerbehörde appointment.
+      community_source: "r/germany, r/gradadmissions"
     fields:
-      - {id: institution, label: "Issuing institution", required: true}
-      - {id: gpa, label: "GPA or final grade", required: true}
-      - id: graduation_date
-        label: "Graduation date"
+      - {id: university_name, label: "University name", required: true}
+      - {id: program_name, label: "Programme / degree name", required: true}
+      - id: semester_start
+        label: "Semester start date"
         required: true
         expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
 
+  # academic_transcript removed — not required for US category 2 applicants.
+  # Category 2 countries (AU, CA, US, UK, JP, etc.) are exempt from submitting
+  # academic transcripts as part of the visa/residence permit application.
+  # The university handles academic credential checks independently during
+  # its own admissions process.
+
   # ---- Health insurance (branch on age) --------------------------------
   - id: health_insurance_under30
+    requirement_id: health_insurance
     label: "Health insurance (under 30)"
     required: true
     applies_when: "age_at_enrollment < 30"
     one_of: [public_gkv, private_pkv_exempt]
 
   - id: health_insurance_30plus
+    requirement_id: health_insurance
     label: "Health insurance (30 or older)"
     required: true
     applies_when: "age_at_enrollment >= 30"
@@ -88,48 +203,161 @@ documents:
     notes: "voluntary_gkv requires prior German/EU statutory insurance history."
 
   - id: public_gkv
+    requirement_id: health_insurance
     label: "Public statutory insurance confirmation (GKV: TK/AOK/Barmer)"
     source_type: digital_pdf
     required: false
+    source: "https://www.tk.de/en/students, https://www.aok.de/en/, https://www.barmer.de/en"
+    how_to_obtain: >
+      Contact TK, AOK, or Barmer after arrival once you have your
+      Immatrikulationsbescheinigung (university enrollment certificate).
+      Enroll in person or online — they issue a Mitgliedsbescheinigung
+      which you bring to your Ausländerbehörde appointment.
+    timeline:
+      sequence: 13
+      phase: post_arrival
+      start_by: "Immediately after receiving your Immatrikulationsbescheinigung"
+      official_wait: "Confirmation (Mitgliedsbescheinigung) within 24 hours via app. Full activation 2–4 weeks."
+      official_source: "https://www.tk.de/en/students"
+      real_world_notes: >
+        You cannot enroll in GKV before arrival — you need the enrollment
+        certificate first. Contact TK/AOK/Barmer in advance to understand
+        the process but do not expect to complete enrollment early.
+        The Mitgliedsbescheinigung is required for your Ausländerbehörde
+        appointment.
+      community_source: "r/germany, r/LegalAdviceGermany"
     fields:
       - {id: insurer_name, label: "Insurer", required: true}
 
   - id: private_pkv_exempt
+    requirement_id: health_insurance
     label: "Private insurance (PKV) + GKV exemption"
     source_type: digital_pdf
     required: false
+    source: "https://www.mawista.com/en/, https://www.care-concept.de/en/"
+    how_to_obtain: >
+      Research private providers (Mawista, Care Concept, DAAD insurance)
+      before departure. Apply and receive confirmation before or shortly
+      after arrival. To use PKV instead of GKV as an under-30 student,
+      you must request a GKV exemption from the GKV insurer within
+      3 months of enrollment.
+    timeline:
+      sequence: 8
+      phase: pre_departure
+      start_by: "Research providers 4–8 weeks before departure"
+      official_wait: "Enrollment confirmation typically within 1–3 business days of application"
+      official_source: "https://www.mawista.com/en/"
+      real_world_notes: >
+        Under-30 students default to GKV — PKV is only an option if you
+        actively opt out. Many students prefer GKV for broader and simpler
+        coverage. Compare carefully before choosing PKV; the GKV exemption
+        is permanent for that enrollment period.
+      community_source: "r/germany, r/expatsgermany"
     fields:
       - {id: insurer_name, label: "Insurer", required: true}
 
   - id: voluntary_gkv
+    requirement_id: health_insurance
     label: "Voluntary public insurance (freiwillige GKV)"
     source_type: digital_pdf
     required: false
+    source: "https://www.tk.de/en/students, https://www.aok.de/en/"
+    how_to_obtain: >
+      Contact TK, AOK, or Barmer after arrival with your
+      Immatrikulationsbescheinigung. Requires proof of prior German/EU
+      statutory insurance history. They issue a Mitgliedsbescheinigung
+      required for your Ausländerbehörde appointment.
+    timeline:
+      sequence: 13
+      phase: post_arrival
+      start_by: "Immediately after receiving your Immatrikulationsbescheinigung"
+      official_wait: "Confirmation within 24 hours. Full activation 2–4 weeks."
+      official_source: "https://www.tk.de/en/students"
+      real_world_notes: >
+        Only available to students aged 30+ with prior EU/German statutory
+        insurance history. Without that history, PKV is mandatory.
+        Bring the Mitgliedsbescheinigung to your Ausländerbehörde appointment.
+      community_source: "r/germany"
     fields:
       - {id: insurer_name, label: "Insurer", required: true}
 
   - id: private_pkv
+    requirement_id: health_insurance
     label: "Private substitutive insurance (PKV)"
     source_type: digital_pdf
     required: false
+    source: "https://www.mawista.com/en/, https://www.care-concept.de/en/"
+    how_to_obtain: >
+      Research and apply with private providers (Mawista, Care Concept,
+      DAAD insurance) before departure. Required for all students aged 30+
+      who do not have prior EU/German statutory insurance history.
+    timeline:
+      sequence: 8
+      phase: pre_departure
+      start_by: "Research providers 4–8 weeks before departure; enroll before or on arrival"
+      official_wait: "Enrollment confirmation typically within 1–3 business days"
+      official_source: "https://www.mawista.com/en/"
+      real_world_notes: >
+        Mandatory for all students aged 30 or over without prior EU/German
+        insurance history. PKV costs more than GKV and coverage varies —
+        compare providers carefully. Bring your insurance certificate to
+        the Ausländerbehörde appointment.
+      community_source: "r/germany, r/expatsgermany"
     fields:
       - {id: insurer_name, label: "Insurer", required: true}
 
   # ---- Proof of funds (cascade on funding_source) ----------------------
   - id: scholarship_letter
+    requirement_id: proof_of_funds
     label: "Scholarship award letter"
     source_type: digital_pdf
     required: true
     applies_when: "funding_source in [full_scholarship, partial_scholarship]"
+    source: "https://www.daad.de/en/, https://www.fulbright.de/programs-for-us-citizens-and-residents"
+    how_to_obtain: >
+      Provided by your awarding body (DAAD, Fulbright, university scholarship
+      office, etc.). Request an official confirmation letter that specifies
+      the award amount and duration of funding.
+    timeline:
+      sequence: 5
+      phase: pre_departure
+      start_by: "Request immediately once your scholarship is confirmed"
+      official_wait: "Varies by awarding body — typically issued within 2–4 weeks of award confirmation"
+      official_source: "https://www.daad.de/en/study-and-research-in-germany/scholarships/"
+      real_world_notes: >
+        DAAD scholarship holders may be exempt from the Sperrkonto requirement
+        — confirm with your German consulate. Partial scholarship holders
+        still need a Sperrkonto to cover the remaining amount.
+      community_source: "r/germany, r/gradadmissions"
     fields:
       - {id: awarding_body, label: "Awarding body", required: true}
       - {id: amount_eur, label: "Amount (EUR/year)", required: true}
 
   - id: blocked_account
+    requirement_id: proof_of_funds
     label: "Blocked-account confirmation (Sperrkonto)"
     source_type: digital_pdf
     required: true
     applies_when: "funding_source in [savings, partial_scholarship]"
+    source: "https://www.fintiba.com/en/, https://www.expatrio.com/en/"
+    how_to_obtain: >
+      Open a Sperrkonto with Fintiba, Expatrio, or Deutsche Bank from the US.
+      Transfer the required amount and wait for the official confirmation letter.
+    timeline:
+      sequence: 5
+      phase: pre_departure
+      start_by: "6–8 weeks before departure"
+      official_wait: >
+        Account open in 1–3 business days; international wire clears in
+        3–7 business days; confirmation letter ready 1–2 weeks after funds
+        arrive. Total: approximately 3–4 weeks.
+      official_source: "https://www.fintiba.com/en/faq/"
+      real_world_notes: >
+        Required amount: €11,904/year (2025). Set up before you fly —
+        you need this confirmation for your Ausländerbehörde appointment.
+        For partial scholarships, the Sperrkonto must cover the remaining
+        funding gap.
+      community_source: "r/germany, r/studyabroad"
     notes: "Partial scholarship: Sperrkonto must cover the remaining amount."
     fields:
       - {id: bank_name, label: "Issuing bank", required: true}
@@ -137,29 +365,244 @@ documents:
         label: "Amount (EUR)"
         required: true
         expected_pattern: "^[0-9]{4,6}(\\.[0-9]{1,2})?$"
-        notes: "Must currently be >= 11,904 EUR for 2026."
+        notes: "Must currently be >= 11,904 EUR for 2025."
 
   - id: parental_support
+    requirement_id: proof_of_funds
     label: "Parental financial support (statements + income + declaration)"
     source_type: digital_pdf
     required: true
     applies_when: "funding_source == parental"
+    source: "https://www.auswaertiges-amt.de/en/visa-service/buergerservice/faq/-/606756"
+    how_to_obtain: >
+      Gather recent bank statements, income proof (pay stubs or tax returns),
+      and a signed declaration of financial support from your parent(s).
+      May need official translation into German.
+    timeline:
+      sequence: 5
+      phase: pre_departure
+      start_by: "6–8 weeks before departure"
+      official_wait: "Self-gathered — no official processing. Allow 2–4 weeks for collecting statements and translations."
+      official_source: "https://www.auswaertiges-amt.de/en/visa-service/buergerservice/faq/-/606756"
+      real_world_notes: >
+        Ensure statements are recent (within 3 months) and clearly show
+        sufficient funds to cover your full study period. German authorities
+        may request additional documentation. Certified German translations
+        may be required.
+      community_source: "r/germany, r/LegalAdviceGermany"
     fields:
       - {id: supporter_name, label: "Supporter name", required: true}
 
   - id: verpflichtungserklaerung
+    requirement_id: proof_of_funds
     label: "Declaration of Commitment (Verpflichtungserklärung)"
     source_type: digital_pdf
     required: true
     applies_when: "funding_source == german_sponsor"
+    source: "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/migration/verpflichtungserklaerung.html"
+    how_to_obtain: >
+      Your German sponsor must complete this form in person at a German
+      Ausländerbehörde or embassy. They must provide proof of sufficient
+      income to cover your living costs for the full duration of your stay.
+    timeline:
+      sequence: 5
+      phase: pre_departure
+      start_by: "At least 8 weeks before departure — your sponsor must visit an office in person"
+      official_wait: "Processing time varies by Ausländerbehörde — typically 2–4 weeks."
+      official_source: "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/migration/verpflichtungserklaerung.html"
+      real_world_notes: >
+        Your sponsor cannot do this remotely — they must appear in person.
+        Coordinate early to avoid delays. Ensure their income documentation
+        is current and covers your full intended stay.
+      community_source: "r/germany, r/LegalAdviceGermany"
     fields:
       - {id: sponsor_name, label: "Sponsor full name", required: true}
 
   - id: education_loan_letter
+    requirement_id: proof_of_funds
     label: "Education loan approval letter + disbursement schedule"
     source_type: digital_pdf
     required: true
     applies_when: "funding_source == education_loan"
+    source: "https://studentaid.gov/understand-aid/types/loans"
+    how_to_obtain: >
+      Obtain an official approval letter and disbursement schedule from your
+      lender (federal or private). The letter must clearly state the approved
+      amount and payment schedule covering your study period.
+    timeline:
+      sequence: 5
+      phase: pre_departure
+      start_by: "Apply for the loan 3–6 months before departure"
+      official_wait: "Federal loans: disbursement aligned with academic year. Private loans: approval in 2–4 weeks."
+      official_source: "https://studentaid.gov/understand-aid/types/loans"
+      real_world_notes: >
+        German authorities need to see that the full approved amount covers
+        your stay. A disbursement schedule showing regular payments throughout
+        your study period is essential. Convert amounts to EUR for clarity.
+      community_source: "r/StudentLoans, r/germany"
     fields:
       - {id: lender, label: "Lender", required: true}
       - {id: amount_eur, label: "Approved amount (EUR)", required: true}
+
+  # ---- Post-arrival documents (needed for Ausländerbehörde appointment) ----
+  - id: proof_of_german_residence
+    requirement_id: proof_of_german_residence
+    label: "Proof of residence / registration in Germany (Anmeldebescheinigung)"
+    source_type: digital_pdf
+    required: true
+    source: "https://service.berlin.de/dienstleistung/120686/"
+    how_to_obtain: >
+      Register your address at the local Bürgeramt within 14 days of moving in.
+      The Anmeldebescheinigung is issued on the spot during the appointment.
+      You need a fixed address and a Wohnungsgeberbestätigung (landlord
+      confirmation form) before you can register.
+    timeline:
+      sequence: 11
+      phase: post_arrival
+      start_by: "Within 14 days of moving in — book the appointment the day you confirm your address"
+      official_wait: "Appointment wait: 2–6 weeks in large cities. Walk-ins at some offices. Issued on the spot during the 5–10 minute appointment."
+      official_source: "https://service.berlin.de/dienstleistung/120686/"
+      real_world_notes: >
+        This is the most critical post-arrival document — GKV enrolment,
+        university enrolment, the Ausländerbehörde appointment, and opening
+        a bank account all depend on it. Book your Bürgeramt appointment
+        the same day you confirm your housing. Without a fixed address you
+        cannot register, and without registration nothing else moves.
+      community_source: "r/germany"
+    fields:
+      - {id: registered_address, label: "Registered address", required: true}
+
+  - id: residence_permit_fee
+    requirement_id: residence_permit_fee
+    label: "Proof of payment of residence permit fee"
+    source_type: digital_pdf
+    required: true
+    source: "https://www.berlin.de/einwanderung/aufenthalt/aufenthaltstitel/"
+    how_to_obtain: >
+      The fee is paid in cash or by card at your Ausländerbehörde appointment.
+      A receipt is issued on the spot. You do not need to arrange this in
+      advance — just ensure you have the funds available on the day.
+    timeline:
+      sequence: 15
+      phase: post_arrival
+      start_by: "Paid at your Ausländerbehörde appointment"
+      official_wait: "No advance wait — paid and receipted on the day of the appointment"
+      official_source: "https://www.berlin.de/einwanderung/aufenthalt/aufenthaltstitel/"
+      real_world_notes: >
+        Fee: ~€100 for first application, ~€93 for renewals. Check in advance
+        whether your specific Ausländerbehörde office accepts card payments —
+        some require cash only. Bring slightly more than the exact amount.
+      community_source: "r/germany, r/LegalAdviceGermany"
+    fields: []
+
+# ---- Process steps (not documents, but part of the overall timeline) ----
+# These are procedural steps that have time constraints but are not
+# documents the engine validates. The guidance output includes them
+# alongside document requirements.
+process_steps:
+  - id: university_application
+    sequence: 1
+    label: "University application and admission letter"
+    phase: pre_departure
+    when: "9–12 months before semester start"
+    official_wait: "Varies by university. Early-bird rounds typically open Nov–Jan for October (WiSe) intake."
+    official_source: "https://www.hochschulstart.de/en/, https://www.uni-assist.de/en/"
+    real_world_notes: >
+      This is the anchor document for everything that follows — no other
+      step can begin until you have your Zulassung (admission letter).
+      Apply to multiple universities to hedge your chances. For WiSe
+      (October start), applications typically open in November the prior
+      year.
+    community_source: "r/germany, r/gradadmissions"
+
+  - id: arrange_housing
+    sequence: 3
+    label: "Arrange housing in Germany"
+    phase: pre_departure
+    when: "As early as possible — ideally months before departure"
+    official_wait: "University dormitories: apply immediately upon admission. Private market: highly variable."
+    official_source: "https://www.studentenwerk.de/en/"
+    real_world_notes: >
+      University dormitories are by far the most reliable option — apply
+      the same day you receive your admission letter. The Berlin and Munich
+      private markets are extremely competitive. You cannot complete
+      Anmeldung without a fixed address, and everything chains off
+      Anmeldung.
+    community_source: "r/germany, r/berlin, r/munich"
+
+  - id: book_auslaenderbehoerde
+    sequence: 9
+    label: "Book Ausländerbehörde appointment"
+    phase: post_arrival
+    when: "Day 1–3 after arrival — this is the single most time-sensitive action"
+    official_wait: "Berlin 8–16 weeks, Munich 4–10 weeks, Hamburg 3–8 weeks, Cologne 2–6 weeks, smaller cities 1–3 weeks"
+    official_source: "https://service.berlin.de/dienstleistung/324659/"
+    real_world_notes: >
+      Hard 90-day deadline: you must submit your application (not receive
+      the permit) before Day 90 to receive Fiktionsbescheinigung protection.
+      In Berlin, the appointment will almost certainly fall past Day 90 —
+      this is expected and legal as long as you submitted before Day 90.
+      Do not leave and re-enter Germany to reset the clock — this is
+      ineffective and potentially damaging to your application.
+      Nuremberg is flagged by the community as severely backlogged.
+    community_source: "r/germany, r/LegalAdviceGermany"
+
+  - id: anmeldung
+    sequence: 10
+    label: "Anmeldung (address registration at Bürgeramt)"
+    phase: post_arrival
+    when: "Within 14 days of moving in (legally required)"
+    official_wait: "Appointment wait: 2–6 weeks in large cities. Walk-ins allowed at some offices. Appointment itself: 5–10 minutes. Anmeldebescheinigung issued on the spot."
+    official_source: "https://service.berlin.de/dienstleistung/120686/"
+    real_world_notes: >
+      Everything chains off this document — GKV enrollment, university
+      enrollment, the Ausländerbehörde appointment, and opening a bank
+      account all require your Anmeldebescheinigung. Book the appointment
+      the day you confirm your address. You cannot do Anmeldung without a
+      fixed address and a landlord confirmation form
+      (Wohnungsgeberbestätigung).
+    community_source: "r/germany"
+
+  - id: university_enrollment
+    sequence: 12
+    label: "University enrollment (Immatrikulation)"
+    phase: post_arrival
+    when: "Before semester begins — check your university's enrollment deadline"
+    official_wait: "Set by the university. Requires: admission letter, language proof, Sperrkonto confirmation, GKV Mitgliedsbescheinigung."
+    official_source: "https://www.hochschulstart.de/en/"
+    real_world_notes: >
+      Get your Immatrikulationsbescheinigung (enrollment certificate)
+      immediately after enrolling — it is required for GKV enrollment and
+      your Ausländerbehörde appointment. Without it, neither of those steps
+      can proceed.
+    community_source: "r/germany, r/studyabroad"
+
+  - id: auslaenderbehoerde_appointment
+    sequence: 14
+    label: "Ausländerbehörde appointment (residence permit application)"
+    phase: post_arrival
+    when: "T+1 to 16 weeks depending on city"
+    official_wait: "No processing before your appointment — the clock starts here. Submit all documents and pay the ~€100 fee. Receive Fiktionsbescheinigung the same day."
+    official_source: "https://www.berlin.de/einwanderung/aufenthalt/aufenthaltstitel/"
+    real_world_notes: >
+      Required documents: passport, Anmeldebescheinigung, enrollment
+      certificate, Sperrkonto confirmation (or other proof of funds),
+      health insurance certificate, rental contract, 2 biometric photos,
+      completed application form. Not having your Anmeldung completed
+      before this appointment will block the whole process.
+    community_source: "r/germany, r/LegalAdviceGermany"
+
+  - id: residence_permit
+    sequence: 16
+    label: "Residence permit issued (eAT card)"
+    phase: post_arrival
+    when: "T+6 to 28 weeks (appointment wait + processing time)"
+    official_wait: "Processing after appointment: 4–12 weeks. Fee: €100 first application, €93 renewals."
+    official_source: "https://www.berlin.de/einwanderung/aufenthalt/aufenthaltstitel/"
+    real_world_notes: >
+      Validity is not always 2 years. Berlin and Nuremberg are stricter
+      and more likely to issue 1-year permits requiring renewal. Smaller
+      cities tend toward 2-year permits. The Fiktionsbescheinigung covers
+      you legally until the eAT card arrives — do not leave Germany while
+      waiting unless you have confirmed re-entry rights.
+    community_source: "r/germany, r/LegalAdviceGermany"
