@@ -5,10 +5,17 @@
 # Residence permit applied for at Ausländerbehörde within 90 days of arrival.
 # APS certificate (Akademische Prüfstelle, New Delhi) mandatory for most applicants.
 #
-# Simplifications in this version (mark for future extension):
-# - APS sub-track branching (JEE / Class XII / Undergraduate / Graduate) is not
-#   modelled. APS is treated as a single required document for all applicants.
-# - Mixed-language programmes are not modelled. Only english / german branching.
+# Decision logic coverage:
+# - Health insurance: two-stage model (visa stage + residence permit stage),
+#   including under-30 / 30+ branching at both stages and the pre-arranged
+#   GKV option for under-30 at visa stage.
+# - APS: exemption branch modelled via aps_exempt profile attribute.
+#   Sub-track branching (JEE / Class XII / Undergraduate / Graduate) is not
+#   modelled — track-specific checklists referenced in notes only.
+# - Language proof: English / German / Mixed branching. Mixed covers English
+#   component only — German component cannot be simultaneously enforced by
+#   the current one_of engine; flagged in notes for manual review.
+# - Proof of funds: full six-branch cascade from the decision logic PDF.
 
 country: IN
 category: 4
@@ -54,6 +61,7 @@ profile_schema:
     values:
       - english
       - german
+      - mixed
   - id: prior_degree_in_english
     type: bool
     source: declared           # was prior degree taught entirely in English medium?
@@ -66,6 +74,13 @@ profile_schema:
   - id: has_dsd_ii
     type: bool
     source: declared           # DSD II certificate from approved German-affiliated school
+  - id: aps_exempt
+    type: bool
+    source: declared           # true if: German/EU-funded scholarship, OR highest
+                               # qualification is a foreign non-Indian degree, OR
+                               # international secondary school cert (e.g. IB) for
+                               # Bachelor's, OR PhD/PostDoc where university does not
+                               # require APS. If in doubt, answer false.
 
 documents:
   # ---- Always-required core documents -----------------------------------
@@ -303,14 +318,23 @@ documents:
   # ---- APS certificate ---------------------------------------------------
   # APS (Akademische Prüfstelle, New Delhi) verifies Indian academic credentials.
   # Mandatory for most Indian applicants since 2022.
+  # Exemption branch: applicants who qualify for exemption submit an exemption
+  # declaration instead. See aps_exempt profile attribute for exemption categories.
   # Sub-track branching (JEE / Class XII / Undergraduate / Graduate) is not
-  # modelled — see aps-india.de/checklists/ for the track-specific document lists.
+  # modelled — see aps-india.de/checklists/ for track-specific document lists.
+
+  - id: aps_requirement
+    requirement_id: aps_certificate
+    label: "APS certificate or exemption declaration"
+    required: true
+    one_of: [aps_certificate, aps_exempt_declaration]
 
   - id: aps_certificate
     requirement_id: aps_certificate
     label: "APS certificate (Akademische Prüfstelle, New Delhi)"
     source_type: digital_pdf
-    required: true
+    required: false
+    applies_when: "aps_exempt == false"
     source: "https://aps-india.de/, https://aps-india.de/checklists/"
     how_to_obtain: >
       Apply to APS India (New Delhi) — see aps-india.de/checklists/ for the
@@ -354,16 +378,61 @@ documents:
         label: "Applicant name as on APS certificate"
         required: true
 
+  - id: aps_exempt_declaration
+    requirement_id: aps_certificate
+    label: "APS exemption documentation"
+    source_type: digital_pdf
+    required: false
+    applies_when: "aps_exempt == true"
+    source: "https://aps-india.de/faqs/"
+    how_to_obtain: >
+      If you are exempt from APS, collect the document that establishes your
+      exemption and upload it to CSP with a brief written explanation.
+      Exemption categories: (1) German/EU-funded scholarship holder, (2) highest
+      qualification is a foreign non-Indian degree, (3) international secondary
+      school certificate (e.g. IB) for Bachelor's admission, (4) PhD/PostDoc
+      where your university does not require APS.
+    notes: >
+      If in doubt, apply for APS — incorrectly claiming exemption is a rejection
+      risk. The exemption categories are narrow and strictly interpreted.
+    fields:
+      - id: exemption_reason
+        label: "Basis for APS exemption"
+        required: true
+
   # ---- Health insurance --------------------------------------------------
-  # Stage 1 (visa application): travel insurance from approved Indian insurer
-  # is always required alongside the CSP/VFS application.
-  # Stage 2 (residence permit, after arrival): GKV or PKV depending on age.
+  # Two-stage model per the India Decision Logic PDF:
+  #
+  # Stage 1 — Visa application (before departure, submitted via CSP):
+  #   Under 30: Option A travel insurance (approved Indian insurer, min. €30,000)
+  #             OR Option B pre-arranged GKV confirmation (activates on enrollment)
+  #   30+:      Travel insurance only (approved Indian insurer, min. €30,000)
+  #
+  # Stage 2 — Residence permit (after arrival, at Ausländerbehörde):
+  #   Under 30: Public GKV (default) OR Private PKV with GKV exemption
+  #   30+:      Private PKV only
+
+  # Stage 1 virtual groups
+  - id: visa_stage_insurance_under30
+    requirement_id: health_insurance
+    label: "Health insurance for visa application (under 30)"
+    required: true
+    applies_when: "age_at_enrollment < 30"
+    one_of: [travel_insurance_visa, prearranged_gkv_confirmation]
+
+  - id: visa_stage_insurance_30plus
+    requirement_id: health_insurance
+    label: "Health insurance for visa application (30 or older)"
+    required: true
+    applies_when: "age_at_enrollment >= 30"
+    one_of: [travel_insurance_visa]
+    notes: "Students aged 30+ must use travel insurance for the visa stage. Pre-arranged GKV is not available."
 
   - id: travel_insurance_visa
     requirement_id: health_insurance
-    label: "Travel health insurance for visa application (approved Indian insurer, min. €30,000)"
+    label: "Travel health insurance (approved Indian insurer, min. €30,000)"
     source_type: digital_pdf
-    required: true
+    required: false
     source: "https://www.tataaig.com/travel-insurance/germany-visa-documents, https://www.bajajgeneralinsurance.com/travel-insurance-online/travel-insurance-for-germany.html"
     how_to_obtain: >
       Purchase travel health insurance from an insurer on the German Embassy
@@ -379,10 +448,9 @@ documents:
       official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
       real_world_notes: >
         Purchase close to your appointment. The policy must cover at least the
-        first 90 days in Germany. This is a visa-stage requirement only — once
-        in Germany you will switch to GKV or PKV for the residence permit.
-        Expatrio and Fintiba also offer bridge insurance products for this purpose.
-        Tata AIG and Bajaj Allianz are most commonly cited by the community.
+        first 90 days in Germany. Once in Germany you will switch to GKV or PKV
+        for the residence permit. Tata AIG and Bajaj Allianz are most commonly
+        cited by the community. Expatrio and Fintiba also offer bridge insurance.
       community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
     fields:
       - {id: insurer_name, label: "Insurer name", required: true}
@@ -399,6 +467,30 @@ documents:
         required: true
         expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
 
+  - id: prearranged_gkv_confirmation
+    requirement_id: health_insurance
+    label: "Pre-arranged GKV confirmation letter (activates on enrollment)"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.tk.de/en/students, https://www.aok.de/en/, https://expatrio.com, https://fintiba.com"
+    how_to_obtain: >
+      Contact TK, AOK, or Barmer before departure to arrange a GKV confirmation
+      letter. This confirms that public health insurance will activate upon
+      university enrollment after arrival, satisfying the visa-stage insurance
+      requirement without needing separate travel insurance. Available via TK
+      directly or through Expatrio/Fintiba as brokers.
+    notes: >
+      Under-30 applicants only. If pre-arranged GKV is chosen for the visa stage,
+      no travel insurance is needed. GKV activates upon enrollment and transitions
+      directly into the Stage 2 residence permit insurance requirement — no further
+      insurance decision required after arrival.
+    fields:
+      - {id: insurer_name, label: "Insurer", required: true}
+      - id: confirmation_reference
+        label: "Confirmation reference / policy number"
+        required: true
+
+  # Stage 2 virtual groups
   - id: health_insurance_under30
     requirement_id: health_insurance
     label: "Health insurance for residence permit (under 30)"
@@ -424,9 +516,7 @@ documents:
       Contact TK, AOK, or Barmer after arrival once you have your
       Immatrikulationsbescheinigung (university enrollment certificate). Enroll
       in person or online — they issue a Mitgliedsbescheinigung which you bring
-      to your Ausländerbehörde appointment. Some applicants arrange a pre-arrival
-      GKV confirmation (e.g. via TK) which transitions directly to active coverage
-      upon enrollment.
+      to your Ausländerbehörde appointment.
     timeline:
       sequence: 13
       phase: post_arrival
@@ -435,16 +525,13 @@ documents:
       official_source: "https://www.tk.de/en/students"
       real_world_notes: >
         You cannot complete GKV enrollment before arrival without your university
-        enrollment certificate. Contact TK/AOK/Barmer in advance to understand
-        the process. The electronic Mitgliedsbescheinigung is required for your
-        Ausländerbehörde appointment — do not wait for the physical card.
+        enrollment certificate. The electronic Mitgliedsbescheinigung is required
+        for your Ausländerbehörde appointment — do not wait for the physical card.
         Expatrio and Fintiba act as brokers and can simplify GKV enrollment.
       community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
     fields:
       - {id: insurer_name, label: "Insurer", required: true}
-      - id: membership_number
-        label: "Membership number"
-        required: true
+      - {id: membership_number, label: "Membership number", required: true}
 
   - id: private_pkv_under30
     requirement_id: health_insurance
@@ -498,10 +585,16 @@ documents:
       - {id: insurer_name, label: "Insurer", required: true}
 
   # ---- Language proof ----------------------------------------------------
-  # Branches on program_language (english / german only).
-  # For English: MOI letter accepted if prior degree was in English AND the
-  # target university accepts it. Otherwise a standardized test is required.
-  # For German: prior German credential, DSD II, or a recognized certificate.
+  # Branches on program_language (english / german / mixed).
+  #
+  # English: MOI letter if prior degree was in English AND university accepts it;
+  #          otherwise standardized test (IELTS/TOEFL).
+  # German:  Prior German credential (first choice), DSD II (second choice),
+  #          or recognized certificate (TestDaF/Goethe/telc/ÖSD) as fallback.
+  # Mixed:   English component modelled via language_proof_mixed (one_of above).
+  #          German component also required per the decision logic but cannot be
+  #          simultaneously enforced by the current one_of engine — flag for
+  #          manual review when program_language == mixed.
 
   - id: language_proof_english
     requirement_id: language_proof
@@ -516,6 +609,19 @@ documents:
     required: true
     applies_when: "program_language == german"
     one_of: [german_academic_credential, dsd_ii_certificate, german_language_cert]
+
+  - id: language_proof_mixed
+    requirement_id: language_proof
+    label: "Language proof — English component (mixed English+German programme)"
+    required: true
+    applies_when: "program_language == mixed"
+    one_of: [moi_letter, english_language_test]
+    notes: >
+      Covers the English component only. The German component
+      (german_academic_credential, dsd_ii_certificate, or german_language_cert)
+      is also required per the decision logic but cannot be simultaneously
+      enforced by the current one_of engine. Flag for manual review when
+      program_language == mixed.
 
   - id: moi_letter
     requirement_id: language_proof
@@ -651,6 +757,13 @@ documents:
         expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
 
   # ---- Proof of funds ----------------------------------------------------
+  # Six-branch cascade per the India Decision Logic PDF:
+  #   full_scholarship       -> scholarship_letter only
+  #   partial_scholarship    -> scholarship_letter + blocked_account
+  #   savings                -> blocked_account only
+  #   education_loan         -> blocked_account + loan_sanction_letter
+  #   parental               -> parental_support
+  #   german_sponsor         -> verpflichtungserklaerung
 
   - id: scholarship_letter
     requirement_id: proof_of_funds
@@ -924,6 +1037,7 @@ process_steps:
       Purchase close to your appointment — policies are typically valid 90 days.
       Minimum €30,000 coverage. Tata AIG and Bajaj Allianz are most commonly
       cited. Expatrio and Fintiba also offer bridge insurance products.
+      Under-30 applicants who pre-arranged GKV can skip this step.
     community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
 
   - id: csp_application
@@ -949,8 +1063,8 @@ process_steps:
     official_source: "https://india.diplo.de/in-en/service/2755482-2755482"
     real_world_notes: >
       Book immediately once the VFS link arrives. Displayed slot wait times are
-      again unreliable — Bangalore showed "2–6 months" in May 2026 but updated
-      to 1–2 weeks the next day.
+      unreliable — Bangalore showed 2–6 months in May 2026 but updated to
+      1–2 weeks the next day.
     community_source: "r/studying_in_germany (Apr–May 2026 Bangalore posts)"
 
   - id: vfs_biometrics_appointment
