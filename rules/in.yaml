@@ -1,17 +1,99 @@
-# India-citizen rule set — deliberately MINIMAL flat example.
+# India-citizen rule set — Category 4
 #
-# Shows the simplest valid rule set: required documents, per-field checks, and a
-# `one_of` group, with NO conditional logic. Contrast with rules/us.yaml, which
-# demonstrates profile_schema + applies_when (requirements that branch on the
-# applicant profile). To make India branch on a profile too, add a
-# profile_schema before using applies_when (the loader enforces this) and update
-# tests/fixtures/applications/in_empty_fields/expected.json accordingly.
+# Category 4: Student visa (Visum D) required before departure, obtained at
+# German embassy/consulate in India via CSP (digital.diplo.de) + VFS biometrics.
+# Residence permit applied for at Ausländerbehörde within 90 days of arrival.
+# APS certificate (Akademische Prüfstelle, New Delhi) mandatory for most applicants.
+#
+# Simplifications in this version (mark for future extension):
+# - APS sub-track branching (JEE / Class XII / Undergraduate / Graduate) is not
+#   modelled. APS is treated as a single required document for all applicants.
+# - Mixed-language programmes are not modelled. Only english / german branching.
+
 country: IN
+category: 4
+category_label: "Student visa + APS certificate + residence permit required"
+
+applicable_requirements:
+  student_visa: true
+  residence_permit: true
+  aps_certificate: true
+  valid_passport: true
+  visa_application_form: true
+  biometric_photos: true
+  admission_letter: true
+  proof_of_funds: true
+  health_insurance: true
+  academic_transcripts: true
+  language_proof: true
+  motivation_letter: true
+  cv: true
+  residence_permit_fee: true
+  certified_translations: true
+  proof_of_german_residence: true
+  proof_of_home_address: false
+  legal_representation: false
+
+profile_schema:
+  - id: age_at_enrollment
+    type: int
+    source: extracted          # from passport MRZ / visa application DOB
+  - id: funding_source
+    type: enum
+    source: declared
+    values:
+      - full_scholarship
+      - partial_scholarship
+      - savings
+      - education_loan
+      - parental
+      - german_sponsor
+  - id: program_language
+    type: enum
+    source: declared
+    values:
+      - english
+      - german
+  - id: prior_degree_in_english
+    type: bool
+    source: declared           # was prior degree taught entirely in English medium?
+  - id: university_accepts_moi
+    type: bool
+    source: declared           # does the target German university accept an MOI letter?
+  - id: has_german_credential
+    type: bool
+    source: declared           # prior German-language degree, Abitur, or Feststellungsprüfung
+  - id: has_dsd_ii
+    type: bool
+    source: declared           # DSD II certificate from approved German-affiliated school
+
 documents:
+  # ---- Always-required core documents -----------------------------------
+
   - id: passport
+    requirement_id: valid_passport
     label: "Passport (bio page)"
     source_type: digital_pdf
     required: true
+    source: "https://passportindia.gov.in/"
+    how_to_obtain: >
+      Apply at your nearest Passport Seva Kendra (PSK) or Post Office Passport
+      Seva Kendra (POPSK). Must be valid for the full duration of your intended
+      stay in Germany plus a buffer. Renew early if needed — processing takes
+      2–6 weeks for normal applications, 1–3 days for Tatkaal.
+    timeline:
+      sequence: 4
+      phase: pre_departure
+      start_by: "Check expiry immediately; renew at least 4 months before your planned VFS appointment"
+      official_wait: "Normal: 2–6 weeks. Tatkaal: 1–3 business days."
+      official_source: "https://passportindia.gov.in/"
+      real_world_notes: >
+        Indian passports are valid for 10 years (adults). Renew well in advance —
+        the German embassy requires the passport to be valid throughout your stay.
+        A fresh passport with clean pages is helpful; consulates note a cluttered
+        passport. Upload a clear scan of the photo/data page to CSP.
+      community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
+    notes: "Upload clear scan of bio-data page to CSP. Must cover full intended stay."
     fields:
       - id: surname
         label: "Surname"
@@ -28,29 +110,238 @@ documents:
         label: "Passport number"
         required: true
         expected_pattern: "^[A-Z][0-9]{7}$"
-        notes: "Indian passports are 1 letter + 7 digits."
-
-  - id: academic_transcript
-    label: "Bachelor's degree certificate + transcript"
-    source_type: digital_pdf
-    required: true
-    fields:
-      - id: institution
-        label: "Issuing university"
+        notes: "Indian passports: 1 uppercase letter + 7 digits."
+      - id: nationality
+        label: "Nationality"
         required: true
-      - id: gpa
-        label: "Final percentage / CGPA"
-        required: true
-      - id: graduation_date
-        label: "Graduation date"
+      - id: expiry_date
+        label: "Expiry date"
         required: true
         expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
 
+  - id: videx_form
+    requirement_id: visa_application_form
+    label: "National visa application form (CSP / VIDEX)"
+    source_type: digital_pdf
+    required: true
+    source: "https://digital.diplo.de/studium"
+    how_to_obtain: >
+      Complete the application via the Consular Services Portal (CSP) at
+      digital.diplo.de — this is mandatory for Indian applicants. The CSP
+      integrates the VIDEX form; no separate VIDEX website visit is needed.
+      Upload all supporting documents directly in CSP. Once the pre-review
+      clears, VFS will send a booking link for the biometrics appointment.
+    timeline:
+      sequence: 6
+      phase: pre_departure
+      start_by: "Submit CSP application after APS certificate and Sperrkonto confirmation are in hand"
+      official_wait: "CSP pre-review: officially 2–8 weeks, but real-world range is 1 day to 8+ weeks. Displayed waiting list figures are unreliable."
+      official_source: "https://digital.diplo.de/studium, https://india.diplo.de/in-en/service/2756350-2756350"
+      real_world_notes: >
+        This is the most unpredictable step. Delhi: frequently cleared in 1–3 days
+        (multiple confirmed cases Jan–Mar 2026). Bangalore/Mumbai/Hyderabad: 1–8
+        weeks typical, with some Bangalore applicants waiting 3+ weeks in Apr 2026
+        with no update. One confirmed case waited 52 days (submitted Nov 2025).
+        The displayed CSP waiting list is misleading — one applicant in Jan 2026
+        saw "2–6 months" displayed but was cleared the next day. Submit as early
+        as possible. CSP upload rules: PDF/JPG/PNG; max 10 MB per file; max 50
+        pages per file.
+      community_source: "r/studying_in_germany (Jan–May 2026 multiple posts)"
+    notes: >
+      CSP is mandatory for Indian applicants. Print and sign any forms CSP
+      generates for the VFS appointment. Upload all documents within CSP —
+      the VFS officer relies entirely on your CSP submission; physical documents
+      are generally not checked at biometrics.
+    fields:
+      - {id: surname, label: "Surname", required: true}
+      - {id: given_names, label: "Given names", required: true}
+      - {id: nationality, label: "Nationality", required: true}
+      - id: date_of_birth
+        label: "Date of birth"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+  - id: biometric_photos
+    requirement_id: biometric_photos
+    label: "Biometric passport photos (3 identical, recent)"
+    source_type: digital_pdf
+    required: true
+    source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+    how_to_obtain: >
+      3 identical, recent biometric photos (35x45 mm, white background, face
+      centred). Available at most photo studios. The Indian checklist requires
+      physical prints at the VFS appointment — bring exactly 3.
+    timeline:
+      sequence: 7
+      phase: pre_departure
+      start_by: "A few days before your VFS biometrics appointment — photos must be recent"
+      official_wait: "Same-day at any photo studio"
+      official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+      real_world_notes: >
+        Take photos immediately before the appointment so they are clearly recent.
+        Physical prints are required at VFS — do not rely only on a digital upload.
+        Bring 3 prints; some offices take 1–2, but 3 is the stated requirement.
+      community_source: "r/studying_in_germany"
+    fields: []
+
+  - id: admission_letter
+    requirement_id: admission_letter
+    label: "University admission letter (Zulassungsbescheid)"
+    source_type: digital_pdf
+    required: true
+    source: "https://www.hochschulstart.de/en/, https://www.uni-assist.de/en/"
+    how_to_obtain: >
+      Issued by your German university after your application is accepted.
+      The Zulassungsbescheid is sent digitally or by post. This is the anchor
+      document — nothing else (APS, Sperrkonto, CSP) can begin meaningfully
+      without it. Apply to multiple universities in parallel to hedge your chances.
+    timeline:
+      sequence: 1
+      phase: pre_departure
+      start_by: "Start university application 30–36 weeks before semester start (8–9 months)"
+      official_wait: "4–12 weeks after submitting a complete application, depending on the university"
+      official_source: "https://www.hochschulstart.de/en/"
+      real_world_notes: >
+        This is the first step and gates everything downstream. For WiSe (October
+        start), applications typically open Nov–Jan the prior year. For SoSe (April
+        start), around June–September. Apply to multiple universities — the APS
+        process alone takes 2–4 weeks and cannot start without this letter.
+        Private universities (e.g. Arden University) have a significantly higher
+        visa rejection rate; prefer state-recognized universities.
+      community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
+    fields:
+      - {id: university_name, label: "University name", required: true}
+      - {id: program_name, label: "Programme / degree name", required: true}
+      - id: semester_start
+        label: "Semester start date"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+  - id: academic_transcript
+    requirement_id: academic_transcripts
+    label: "Academic certificates and transcripts (Class X, XII, degree)"
+    source_type: digital_pdf
+    required: true
+    source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+    how_to_obtain: >
+      Collect mark sheets and certificates for Class X, Class XII, and any
+      completed bachelor's or master's degree. If marks are not in English,
+      include a notarized English translation. Upload A4 colour photocopies
+      (both sides) to CSP — do not send originals. Originals may be requested
+      at the VFS appointment.
+    timeline:
+      sequence: 3
+      phase: pre_departure
+      start_by: "Gather all transcripts as soon as you have your admission letter; translations add 1–2 weeks"
+      official_wait: "Self-gathered. Allow 2–4 weeks if notarized translations are needed."
+      official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+      real_world_notes: >
+        These are also required by APS (separate from the visa application).
+        Prepare colour A4 photocopies (both sides) for APS and the visa upload.
+        Documents not in English must include a notarized translation — do not
+        submit MOI or exemption letters to APS (explicitly rejected).
+      community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
+    notes: "Class X + XII marksheets and certificates required. Bachelor's/master's transcripts if applicable. Notarized English translations for non-English documents."
+    fields:
+      - {id: institution, label: "Issuing university / board", required: true}
+      - {id: qualification, label: "Qualification obtained", required: true}
+      - id: graduation_date
+        label: "Graduation / passing date"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      - id: gpa
+        label: "Final percentage / CGPA"
+        required: true
+
+  - id: motivation_letter
+    requirement_id: motivation_letter
+    label: "Motivation letter (statement of purpose)"
+    source_type: digital_pdf
+    required: true
+    source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+    how_to_obtain: >
+      Freely written letter in English or German explaining your intention to
+      study in Germany, your chosen programme, and your academic/professional
+      background. No prescribed format. Upload to CSP.
+    timeline:
+      sequence: 5
+      phase: pre_departure
+      start_by: "Draft alongside your CSP application; allow 1–2 weeks for revisions"
+      official_wait: "No official processing — you write this yourself."
+      official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+      real_world_notes: >
+        The motivation letter is scrutinized by consulate officers. Be specific
+        about your chosen programme and why Germany. Weak or generic letters
+        have contributed to rejections, particularly at Mumbai. Keep it to 1–2
+        pages. Poor academics are sometimes flagged — a compelling motivation
+        letter can help provide context.
+      community_source: "r/studying_in_germany (rejection case analysis posts)"
+    fields: []
+
+  - id: cv
+    requirement_id: cv
+    label: "Curriculum Vitae (CV / résumé)"
+    source_type: digital_pdf
+    required: true
+    source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+    how_to_obtain: >
+      Tabular CV in English or German covering education, work experience (if any),
+      and relevant skills. No prescribed template. Upload to CSP.
+    timeline:
+      sequence: 5
+      phase: pre_departure
+      start_by: "Prepare alongside your motivation letter and CSP application"
+      official_wait: "No official processing — self-prepared."
+      official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+      real_world_notes: >
+        A clean, structured table format is preferred. Keep to 1–2 pages.
+        Include your educational background and any relevant internships or
+        research experience. Gaps in employment/education may be queried.
+      community_source: "r/studying_in_germany"
+    fields: []
+
+  # ---- APS certificate ---------------------------------------------------
+  # APS (Akademische Prüfstelle, New Delhi) verifies Indian academic credentials.
+  # Mandatory for most Indian applicants since 2022.
+  # Sub-track branching (JEE / Class XII / Undergraduate / Graduate) is not
+  # modelled — see aps-india.de/checklists/ for the track-specific document lists.
+
   - id: aps_certificate
+    requirement_id: aps_certificate
     label: "APS certificate (Akademische Prüfstelle, New Delhi)"
     source_type: digital_pdf
     required: true
-    notes: "Mandatory for Indian applicants since 2022."
+    source: "https://aps-india.de/, https://aps-india.de/checklists/"
+    how_to_obtain: >
+      Apply to APS India (New Delhi) — see aps-india.de/checklists/ for the
+      document list for your track (JEE / Class XII / Undergraduate / Graduate).
+      Submit coloured A4 photocopies of required documents (both sides; no
+      originals). Pay the fee (₹18,000 as of 2025) and include the signed
+      Student Authorization Letter. APS sends the certificate as a digitally
+      signed PDF by email — no physical pickup needed.
+    timeline:
+      sequence: 3
+      phase: pre_departure
+      start_by: "16–20 weeks before your planned VFS appointment (can run in parallel with Sperrkonto setup)"
+      official_wait: "4–6 weeks standard; 8–10 weeks during peak season (May–August)"
+      official_source: "https://aps-india.de/"
+      real_world_notes: >
+        Faster than advertised in practice. Confirmed turnaround times: ~10 days
+        (May 2026), 17 days (Jan 2026), 18 days (Oct 2025), 24 days (Jul 2024
+        and May 2025). Budget 2–4 weeks for normal season; up to 6–8 weeks during
+        Mar–May peak (when Oct-intake applicants cluster). The certificate is a
+        digitally signed PDF sent to your email — no physical pickup required.
+        You need your admission letter before applying to APS. Do NOT submit MOI
+        or exemption letters to APS — they are explicitly rejected. Only
+        government-approved language certificates accepted by APS: Goethe-Institut,
+        ÖSD, DSD, IELTS, TOEFL iBT.
+      community_source: "r/studying_in_germany (Feb 2025, Jul 2024, Oct–Nov 2025, Jan–May 2026 posts)"
+    notes: >
+      Mandatory for most Indian applicants since 2022. Coloured A4 photocopies
+      only (both sides) — do not send originals. The signed Student Authorization
+      Letter (downloadable from aps-india.de) must be included. Sub-track document
+      requirements (JEE / Class XII / Undergraduate / Graduate) differ — check
+      aps-india.de/checklists/ for your track.
     fields:
       - id: aps_number
         label: "APS certificate number"
@@ -59,35 +350,709 @@ documents:
         label: "Issue date"
         required: true
         expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      - id: applicant_name
+        label: "Applicant name as on APS certificate"
+        required: true
 
-  - id: financial_proof
-    label: "Proof of financial means"
+  # ---- Health insurance --------------------------------------------------
+  # Stage 1 (visa application): travel insurance from approved Indian insurer
+  # is always required alongside the CSP/VFS application.
+  # Stage 2 (residence permit, after arrival): GKV or PKV depending on age.
+
+  - id: travel_insurance_visa
+    requirement_id: health_insurance
+    label: "Travel health insurance for visa application (approved Indian insurer, min. €30,000)"
+    source_type: digital_pdf
     required: true
-    one_of:
-      - blocked_account_confirmation
-      - sponsor_letter
+    source: "https://www.tataaig.com/travel-insurance/germany-visa-documents, https://www.bajajgeneralinsurance.com/travel-insurance-online/travel-insurance-for-germany.html"
+    how_to_obtain: >
+      Purchase travel health insurance from an insurer on the German Embassy
+      India's approved list (e.g. Tata AIG, Bajaj Allianz). Minimum coverage
+      €30,000. Policies are typically valid for 90 days. Purchase close to your
+      VFS appointment — do not buy too early as the policy must cover your
+      travel dates.
+    timeline:
+      sequence: 5
+      phase: pre_departure
+      start_by: "2–4 weeks before your VFS biometrics appointment"
+      official_wait: "Arranged in 1–3 days from an approved insurer"
+      official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+      real_world_notes: >
+        Purchase close to your appointment. The policy must cover at least the
+        first 90 days in Germany. This is a visa-stage requirement only — once
+        in Germany you will switch to GKV or PKV for the residence permit.
+        Expatrio and Fintiba also offer bridge insurance products for this purpose.
+        Tata AIG and Bajaj Allianz are most commonly cited by the community.
+      community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
+    fields:
+      - {id: insurer_name, label: "Insurer name", required: true}
+      - id: coverage_amount_eur
+        label: "Coverage amount (EUR)"
+        required: true
+        notes: "Must be at least €30,000."
+      - id: validity_start
+        label: "Policy valid from"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      - id: validity_end
+        label: "Policy valid until"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
 
-  - id: blocked_account_confirmation
-    label: "Blocked-account confirmation (Sperrkonto)"
+  - id: health_insurance_under30
+    requirement_id: health_insurance
+    label: "Health insurance for residence permit (under 30)"
+    required: true
+    applies_when: "age_at_enrollment < 30"
+    one_of: [public_gkv, private_pkv_under30]
+
+  - id: health_insurance_30plus
+    requirement_id: health_insurance
+    label: "Health insurance for residence permit (30 or older)"
+    required: true
+    applies_when: "age_at_enrollment >= 30"
+    one_of: [private_pkv]
+    notes: "Students aged 30+ must use private insurance (PKV). GKV is not available."
+
+  - id: public_gkv
+    requirement_id: health_insurance
+    label: "Public statutory insurance confirmation (GKV: TK / AOK / Barmer)"
     source_type: digital_pdf
     required: false
+    source: "https://www.tk.de/en/students, https://www.aok.de/en/, https://www.barmer.de/en"
+    how_to_obtain: >
+      Contact TK, AOK, or Barmer after arrival once you have your
+      Immatrikulationsbescheinigung (university enrollment certificate). Enroll
+      in person or online — they issue a Mitgliedsbescheinigung which you bring
+      to your Ausländerbehörde appointment. Some applicants arrange a pre-arrival
+      GKV confirmation (e.g. via TK) which transitions directly to active coverage
+      upon enrollment.
+    timeline:
+      sequence: 13
+      phase: post_arrival
+      start_by: "Immediately after receiving your Immatrikulationsbescheinigung"
+      official_wait: "Confirmation (Mitgliedsbescheinigung) within 24 hours via app. Full activation 2–4 weeks."
+      official_source: "https://www.tk.de/en/students"
+      real_world_notes: >
+        You cannot complete GKV enrollment before arrival without your university
+        enrollment certificate. Contact TK/AOK/Barmer in advance to understand
+        the process. The electronic Mitgliedsbescheinigung is required for your
+        Ausländerbehörde appointment — do not wait for the physical card.
+        Expatrio and Fintiba act as brokers and can simplify GKV enrollment.
+      community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
     fields:
-      - id: bank_name
-        label: "Issuing bank"
+      - {id: insurer_name, label: "Insurer", required: true}
+      - id: membership_number
+        label: "Membership number"
         required: true
+
+  - id: private_pkv_under30
+    requirement_id: health_insurance
+    label: "Private insurance (PKV) + GKV exemption (under 30, opt-out)"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.mawista.com/en/, https://www.care-concept.de/en/, https://www.dr-walter.com/"
+    how_to_obtain: >
+      Research private providers (Mawista Student, Care College, Dr. Walter)
+      before departure. Apply and receive confirmation. To use PKV instead of
+      GKV as an under-30 student, you must request a formal GKV exemption from
+      a GKV insurer within 3 months of university enrollment.
+    timeline:
+      sequence: 5
+      phase: pre_departure
+      start_by: "Research providers 4–8 weeks before departure; apply before or on arrival"
+      official_wait: "Enrollment confirmation typically within 1–3 business days"
+      official_source: "https://www.mawista.com/en/"
+      real_world_notes: >
+        Under-30 students default to GKV — PKV is only available if you actively
+        opt out within the 3-month window. Most students prefer GKV for simpler,
+        broader coverage. Compare carefully before choosing PKV; the GKV exemption
+        is permanent for that enrollment period.
+      community_source: "r/studying_in_germany"
+    fields:
+      - {id: insurer_name, label: "Insurer", required: true}
+
+  - id: private_pkv
+    requirement_id: health_insurance
+    label: "Private substitutive insurance (PKV)"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.mawista.com/en/, https://www.care-concept.de/en/, https://www.dr-walter.com/"
+    how_to_obtain: >
+      Research and apply with private providers (Mawista, Care Concept, Dr.
+      Walter) before departure. Required for all students aged 30+ — GKV is
+      not available to this group unless they have prior EU/German statutory
+      insurance history (rare for Indian applicants).
+    timeline:
+      sequence: 5
+      phase: pre_departure
+      start_by: "Research providers 4–8 weeks before departure; enroll before or on arrival"
+      official_wait: "Enrollment confirmation typically within 1–3 business days"
+      official_source: "https://www.mawista.com/en/"
+      real_world_notes: >
+        Mandatory for all students aged 30 or over. PKV costs more than GKV and
+        coverage varies — compare providers carefully. Bring your PKV certificate
+        to the Ausländerbehörde appointment.
+      community_source: "r/studying_in_germany"
+    fields:
+      - {id: insurer_name, label: "Insurer", required: true}
+
+  # ---- Language proof ----------------------------------------------------
+  # Branches on program_language (english / german only).
+  # For English: MOI letter accepted if prior degree was in English AND the
+  # target university accepts it. Otherwise a standardized test is required.
+  # For German: prior German credential, DSD II, or a recognized certificate.
+
+  - id: language_proof_english
+    requirement_id: language_proof
+    label: "Language proof (English-taught programme)"
+    required: true
+    applies_when: "program_language == english"
+    one_of: [moi_letter, english_language_test]
+
+  - id: language_proof_german
+    requirement_id: language_proof
+    label: "Language proof (German-taught programme)"
+    required: true
+    applies_when: "program_language == german"
+    one_of: [german_academic_credential, dsd_ii_certificate, german_language_cert]
+
+  - id: moi_letter
+    requirement_id: language_proof
+    label: "Medium of Instruction (MOI) letter from prior institution"
+    source_type: digital_pdf
+    required: false
+    applies_when: "program_language == english and prior_degree_in_english == true and university_accepts_moi == true"
+    source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+    how_to_obtain: >
+      Request an official MOI letter from your previous university confirming
+      that your degree was taught entirely in English. Must be on university
+      letterhead with an authorized signature. Check with your target German
+      university that they accept this in place of a standardized test —
+      acceptance is not universal.
+    timeline:
+      sequence: 2
+      phase: pre_departure
+      start_by: "Request from your university as soon as you have your admission letter; allow 2–4 weeks"
+      official_wait: "Set by your university — typically 1–4 weeks."
+      official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+      real_world_notes: >
+        MOI letters are accepted for Indian applicants in addition to APS
+        verification. However, not all German universities accept MOI in lieu
+        of IELTS/TOEFL — confirm with your specific university before relying
+        on this. Some consulates (particularly Mumbai) have rejected applications
+        citing insufficient English proof even with an MOI letter. When in doubt,
+        take IELTS or TOEFL.
+      community_source: "r/studying_in_germany (MOI rejection posts, Mumbai consulate, 2025)"
+    fields:
+      - {id: issuing_institution, label: "Issuing institution", required: true}
+      - {id: degree_language, label: "Language of instruction confirmed", required: true}
+
+  - id: english_language_test
+    requirement_id: language_proof
+    label: "English language test certificate (IELTS Academic / TOEFL iBT)"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.ielts.org, https://www.ets.org/toefl.html"
+    how_to_obtain: >
+      Register for IELTS Academic (IDP / British Council) or TOEFL iBT (ETS).
+      For IELTS, results are available online in 1–3 days (computer-delivered)
+      or 13 days (paper-based). IELTS slots in India fill quickly — register
+      well in advance. Required scores: IELTS Academic 6.5–7.0 overall;
+      TOEFL iBT 80–95.
+    timeline:
+      sequence: 2
+      phase: pre_departure
+      start_by: "28–32 weeks before VFS appointment; register immediately when slots open"
+      official_wait: "IELTS computer-delivered: results in 1–3 days. IELTS paper: 13 days. TOEFL iBT: ~6 days."
+      official_source: "https://www.ielts.org, https://www.ets.org/toefl.html"
+      real_world_notes: >
+        IELTS online results can arrive the next day. Slots in India fill fast —
+        book immediately when dates open. Minimum scores vary by university; check
+        your specific programme requirements. IELTS 6.0 overall with a 5.0 in one
+        band has caused problems at stricter consulates — aim for 6.5+ across all
+        bands.
+      community_source: "r/studying_in_germany (IELTS band rejection posts, 2025)"
+    fields:
+      - {id: test_type, label: "Test type (IELTS / TOEFL)", required: true}
+      - id: overall_score
+        label: "Overall score"
+        required: true
+      - id: test_date
+        label: "Test date"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+  - id: german_academic_credential
+    requirement_id: language_proof
+    label: "Prior German-language academic credential"
+    source_type: digital_pdf
+    required: false
+    applies_when: "program_language == german and has_german_credential == true"
+    source: "https://www.hochschulstart.de/en/"
+    how_to_obtain: >
+      A prior German-language university degree, Abitur or equivalent from a
+      German-language institution, or Feststellungsprüfung certificate. Submit
+      the original certificate or a certified copy.
+    fields:
+      - {id: credential_type, label: "Credential type", required: true}
+      - {id: issuing_institution, label: "Issuing institution", required: true}
+
+  - id: dsd_ii_certificate
+    requirement_id: language_proof
+    label: "DSD II certificate (Deutsches Sprachdiplom II)"
+    source_type: digital_pdf
+    required: false
+    applies_when: "program_language == german and has_german_credential == false and has_dsd_ii == true"
+    source: "https://www.kmk.org/themen/deutsches-sprachdiplom-der-kultusministerkonferenz.html"
+    how_to_obtain: >
+      Taken at approved German-affiliated schools abroad. If you hold a DSD II,
+      submit the certificate. Accepted by most German universities for
+      German-language programmes in lieu of TestDaF or Goethe C2.
+    fields:
+      - {id: certificate_number, label: "Certificate number", required: true}
+      - id: issued_date
+        label: "Issue date"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+  - id: german_language_cert
+    requirement_id: language_proof
+    label: "Recognized German language certificate (TestDaF / Goethe C2 / telc C1 Hochschule / ÖSD C2)"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.testdaf.de, https://www.goethe.de/en, https://www.telc.net/en.html"
+    how_to_obtain: >
+      Sit one of the recognized exams: TestDaF (TDN 4 minimum), Goethe-Zertifikat
+      C2, telc Deutsch C1 Hochschule, or ÖSD C2. TestDaF is offered every 6–8
+      weeks in India; paper results take 6 weeks, digital 3 weeks. Register early
+      as slots fill quickly. Goethe-Institut India offers C1/C2 exams at centres
+      in Delhi, Mumbai, Bengaluru, Kolkata, and Chennai.
+    timeline:
+      sequence: 2
+      phase: pre_departure
+      start_by: "28–32 weeks before VFS appointment; book TestDaF immediately when dates open"
+      official_wait: "TestDaF: 6 weeks paper / 3 weeks digital. Goethe: results within 6–8 weeks."
+      official_source: "https://www.testdaf.de, https://www.goethe.de/en"
+      real_world_notes: >
+        TestDaF slots in India fill very fast — book immediately when the date
+        opens. Total time from registration to certificate: 10–14 weeks. Only
+        government-approved certificates are accepted by APS; the same certificates
+        are accepted by the visa consulate.
+      community_source: "r/studying_in_germany"
+    fields:
+      - {id: test_type, label: "Test type (TestDaF / Goethe C2 / telc C1 / ÖSD C2)", required: true}
+      - id: score_or_level
+        label: "Score or level achieved"
+        required: true
+      - id: test_date
+        label: "Test date"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+  # ---- Proof of funds ----------------------------------------------------
+
+  - id: scholarship_letter
+    requirement_id: proof_of_funds
+    label: "Scholarship award letter"
+    source_type: digital_pdf
+    required: true
+    applies_when: "funding_source in [full_scholarship, partial_scholarship]"
+    source: "https://www.daad.org/en/find-funding/international-students-and-scholars/"
+    how_to_obtain: >
+      Provided by your awarding body (DAAD, Heinrich Böll Foundation, Konrad
+      Adenauer Foundation, university scholarship office, etc.). Request an
+      official confirmation letter specifying the award amount and duration.
+      DAAD scholarship holders may be exempt from the Sperrkonto requirement —
+      confirm with the German consulate. Partial scholarship holders still need
+      a Sperrkonto to cover the remaining amount.
+    timeline:
+      sequence: 4
+      phase: pre_departure
+      start_by: "Request immediately once your scholarship is confirmed"
+      official_wait: "Varies by awarding body — typically 2–4 weeks after confirmation"
+      official_source: "https://www.daad.org/en/"
+      real_world_notes: >
+        DAAD scholarship holders are often APS-exempt as well — check both. Partial
+        scholarship holders must ensure the Sperrkonto covers the gap between the
+        scholarship amount and the €11,904 minimum.
+      community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
+    fields:
+      - {id: awarding_body, label: "Awarding body", required: true}
+      - {id: amount_eur, label: "Award amount (EUR/year)", required: true}
+      - {id: duration, label: "Duration of funding", required: true}
+
+  - id: blocked_account
+    requirement_id: proof_of_funds
+    label: "Blocked-account confirmation (Sperrkonto)"
+    source_type: digital_pdf
+    required: true
+    applies_when: "funding_source in [savings, partial_scholarship, education_loan]"
+    source: "https://www.expatrio.com/de/, https://www.coracle.de/, https://www.fintiba.com/de"
+    how_to_obtain: >
+      Open a Sperrkonto with Expatrio, Coracle, or Fintiba from India. Transfer
+      the required amount (€11,904 for 2025) and wait for the official
+      confirmation letter. Funds are released at €992/month after arrival.
+    timeline:
+      sequence: 4
+      phase: pre_departure
+      start_by: "16–20 weeks before planned VFS appointment — can run in parallel with APS"
+      official_wait: "Account open in 1–3 business days; international wire clears in 3–7 days; confirmation letter ready 1–2 weeks after funds arrive. Total: ~3–4 weeks."
+      official_source: "https://www.expatrio.com/de/, https://www.fintiba.com/de"
+      real_world_notes: >
+        Expatrio is consistently described as smooth. Allow 4 weeks as buffer for
+        international wire processing from Indian banks. Required amount: €11,904
+        (2025). For education loans, the lender must disburse funds directly into
+        the Sperrkonto — a separate loan sanction letter is also required. For
+        partial scholarships, the Sperrkonto must cover the gap to reach €11,904.
+      community_source: "r/Indians_StudyAbroad (Aug 2025), r/studying_in_germany (multiple 2025–2026)"
+    notes: "Required amount: €11,904/year (2025). Released at €992/month after arrival."
+    fields:
+      - {id: bank_name, label: "Issuing bank / provider", required: true}
       - id: amount_eur
         label: "Amount (EUR)"
         required: true
         expected_pattern: "^[0-9]{4,6}(\\.[0-9]{1,2})?$"
+        notes: "Must be >= €11,904 (2025 threshold)."
+      - {id: account_holder, label: "Account holder name", required: true}
 
-  - id: sponsor_letter
-    label: "Sponsor declaration"
+  - id: loan_sanction_letter
+    requirement_id: proof_of_funds
+    label: "Education loan sanction letter + disbursement schedule"
     source_type: digital_pdf
-    required: false
+    required: true
+    applies_when: "funding_source == education_loan"
+    source: "https://prodigyfinance.com/, https://www.kfw-entwicklungsbank.de/"
+    how_to_obtain: >
+      Obtain an official sanction letter and disbursement schedule from your
+      lender (Prodigy Finance, Indian bank education loan, KfW, etc.). The
+      lender must disburse funds into the Sperrkonto. Submit the sanction letter
+      alongside the Sperrkonto confirmation in CSP.
+    timeline:
+      sequence: 4
+      phase: pre_departure
+      start_by: "Apply for the loan 4–6 months before departure; allow time for disbursement into Sperrkonto"
+      official_wait: "Prodigy Finance: 2–4 weeks. Indian banks: 4–8 weeks."
+      official_source: "https://prodigyfinance.com/"
+      real_world_notes: >
+        Submitting only a loan approval letter without a funded Sperrkonto has led
+        to rejections. The Sperrkonto must be fully funded. Coordinate lender
+        disbursement timing with your Sperrkonto opening.
+      community_source: "r/studying_in_germany (loan rejection post, 2024)"
     fields:
-      - id: sponsor_name
-        label: "Sponsor full name"
+      - {id: lender, label: "Lender", required: true}
+      - {id: sanctioned_amount_eur, label: "Sanctioned amount (EUR)", required: true}
+      - id: disbursement_date
+        label: "Expected disbursement date"
         required: true
-      - id: sponsor_relationship
-        label: "Relationship to applicant"
-        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+  - id: parental_support
+    requirement_id: proof_of_funds
+    label: "Parental financial support (bank statements + tax returns + salary slips + declaration)"
+    source_type: digital_pdf
+    required: true
+    applies_when: "funding_source == parental"
+    source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+    how_to_obtain: >
+      Gather from your parent(s): 6–12 months of bank statements, 2–3 years of
+      income tax returns (ITR), recent salary slips, and a signed formal
+      declaration of financial support. Documents not in English must include a
+      notarized English translation. Upload all to CSP.
+    timeline:
+      sequence: 4
+      phase: pre_departure
+      start_by: "6–8 weeks before VFS appointment; allow time for translation if needed"
+      official_wait: "Self-gathered. Allow 2–4 weeks for collecting statements and notarized translations."
+      official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+      real_world_notes: >
+        Statements must be recent (within 3 months). Ensure funds clearly cover
+        your full study period. Certified English translations of ITR documents
+        are typically required. This funding route carries higher consulate
+        scrutiny than a Sperrkonto.
+      community_source: "r/studying_in_germany"
+    fields:
+      - {id: supporter_name, label: "Supporter full name", required: true}
+      - {id: relationship, label: "Relationship to applicant", required: true}
+      - {id: monthly_income_inr, label: "Monthly income (INR, approximate)", required: true}
+
+  - id: verpflichtungserklaerung
+    requirement_id: proof_of_funds
+    label: "Declaration of Commitment (Verpflichtungserklärung) + sponsor financial proof"
+    source_type: digital_pdf
+    required: true
+    applies_when: "funding_source == german_sponsor"
+    source: "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/migration/verpflichtungserklaerung.html"
+    how_to_obtain: >
+      Your sponsor in Germany must complete the Verpflichtungserklärung form in
+      person at a German Ausländerbehörde or embassy, providing proof of sufficient
+      income to cover your living costs for the full duration of your stay. This
+      cannot be done remotely — coordinate early.
+    timeline:
+      sequence: 4
+      phase: pre_departure
+      start_by: "At least 8–10 weeks before VFS appointment — your sponsor must visit an office in person"
+      official_wait: "Processing time varies by Ausländerbehörde — typically 2–4 weeks."
+      official_source: "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/migration/verpflichtungserklaerung.html"
+      real_world_notes: >
+        Your sponsor cannot do this remotely — they must appear in person at an
+        Ausländerbehörde in Germany. Ensure their income documentation is current
+        and covers your full intended stay.
+      community_source: "r/germany, r/LegalAdviceGermany"
+    fields:
+      - {id: sponsor_name, label: "Sponsor full name", required: true}
+      - {id: sponsor_address, label: "Sponsor address in Germany", required: true}
+
+  # ---- Post-arrival documents (residence permit phase) ------------------
+
+  - id: proof_of_german_residence
+    requirement_id: proof_of_german_residence
+    label: "Proof of residence registration in Germany (Anmeldebescheinigung)"
+    source_type: digital_pdf
+    required: true
+    source: "https://service.berlin.de/dienstleistung/120686/"
+    how_to_obtain: >
+      Register your address at the local Bürgeramt within 14 days of moving in.
+      The Anmeldebescheinigung is issued on the spot during the appointment. You
+      need a fixed address and a Wohnungsgeberbestätigung (landlord confirmation
+      form) before you can register. Book the appointment the day you confirm
+      your housing.
+    timeline:
+      sequence: 11
+      phase: post_arrival
+      start_by: "Within 14 days of moving in (legally required) — book the appointment the day you confirm your address"
+      official_wait: "Appointment wait: 2–6 weeks in large cities. Walk-ins at some offices. Document issued on the spot during the 5–10 minute appointment."
+      official_source: "https://service.berlin.de/dienstleistung/120686/"
+      real_world_notes: >
+        Everything chains off this document — GKV enrollment, university enrollment,
+        the Ausländerbehörde appointment, and opening a bank account all require
+        the Anmeldebescheinigung. Book your Bürgeramt appointment the same day you
+        confirm your housing. Without a fixed address you cannot register, and
+        without registration nothing else moves.
+      community_source: "r/germany, r/studying_in_germany"
+    fields:
+      - {id: registered_address, label: "Registered address in Germany", required: true}
+
+  - id: residence_permit_fee
+    requirement_id: residence_permit_fee
+    label: "Proof of payment of residence permit fee"
+    source_type: digital_pdf
+    required: true
+    source: "https://www.berlin.de/einwanderung/aufenthalt/aufenthaltstitel/"
+    how_to_obtain: >
+      The fee is paid in cash or by card at your Ausländerbehörde appointment.
+      A receipt is issued on the spot — no advance arrangement needed.
+    timeline:
+      sequence: 14
+      phase: post_arrival
+      start_by: "Paid at your Ausländerbehörde appointment"
+      official_wait: "No advance wait — paid and receipted on the day."
+      official_source: "https://www.berlin.de/einwanderung/aufenthalt/aufenthaltstitel/"
+      real_world_notes: >
+        Fee: approximately €100 for first application, ~€93 for renewals. Check
+        in advance whether your specific Ausländerbehörde accepts card payments —
+        some require cash only. Bring slightly more than the exact amount.
+      community_source: "r/germany, r/studying_in_germany"
+    fields: []
+
+# ---- Process steps ----------------------------------------------------
+
+process_steps:
+  - id: university_application
+    sequence: 1
+    label: "University application and admission letter"
+    phase: pre_departure
+    when: "30–36 weeks before VFS appointment (8–9 months before semester start)"
+    official_wait: "4–12 weeks after submitting a complete application. WiSe (Oct intake) rounds typically open Nov–Jan."
+    official_source: "https://www.hochschulstart.de/en/, https://www.uni-assist.de/en/"
+    real_world_notes: >
+      This is the anchor step — nothing else can start without the admission
+      letter. Apply to multiple universities in parallel. Private universities
+      (especially Arden University) have a significantly higher visa rejection
+      rate; prefer state-recognized institutions.
+    community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
+
+  - id: language_test
+    sequence: 2
+    label: "Language test (IELTS / TOEFL / TestDaF — if required)"
+    phase: pre_departure
+    when: "28–32 weeks before VFS appointment"
+    official_wait: "TestDaF: 10–14 weeks from registration to certificate. IELTS computer-delivered: results in 1–3 days."
+    official_source: "https://www.testdaf.de, https://www.ielts.org, https://www.ets.org/toefl.html"
+    real_world_notes: >
+      Slots fill fast — book immediately when dates open. Aim for IELTS 6.5+
+      across all bands; a 5.0 in one band has caused problems at stricter
+      consulates.
+    community_source: "r/studying_in_germany (IELTS band rejection posts, 2025)"
+
+  - id: aps_application
+    sequence: 3
+    label: "APS certificate application"
+    phase: pre_departure
+    when: "16–20 weeks before VFS appointment (can run in parallel with Sperrkonto)"
+    official_wait: "4–6 weeks standard; 8–10 weeks peak season (May–August)"
+    official_source: "https://aps-india.de/"
+    real_world_notes: >
+      Faster than advertised: 2–4 weeks is the norm. Confirmed cases: ~10 days
+      (May 2026), 17 days (Jan 2026), 18 days (Oct 2025), 24 days (Jul 2024 and
+      May 2025). Certificate arrives as a digitally signed PDF by email — no
+      physical pickup. You need your admission letter before applying.
+    community_source: "r/studying_in_germany (Feb 2025, Jul 2024, Oct–Nov 2025, Jan–May 2026 posts)"
+
+  - id: sperrkonto_setup
+    sequence: 4
+    label: "Sperrkonto (blocked account) setup and funding"
+    phase: pre_departure
+    when: "16–20 weeks before VFS appointment (can run in parallel with APS)"
+    official_wait: "Account open in 1–3 business days; wire clears in 3–7 days; confirmation letter ~1–2 weeks after funds arrive. Total: ~3–4 weeks."
+    official_source: "https://www.expatrio.com/de/, https://www.fintiba.com/de"
+    real_world_notes: >
+      Expatrio is consistently described as smooth. Allow 4 weeks buffer for
+      international wire processing from Indian banks. Required amount: €11,904
+      (2025). For education loans, the lender must disburse directly into the
+      Sperrkonto — a loan letter alone has led to rejections.
+    community_source: "r/Indians_StudyAbroad (Aug 2025), r/studying_in_germany (multiple 2025–2026)"
+
+  - id: travel_health_insurance_step
+    sequence: 5
+    label: "Travel health insurance purchase (for visa application)"
+    phase: pre_departure
+    when: "2–4 weeks before VFS biometrics appointment"
+    official_wait: "Arranged in 1–3 days from an approved insurer"
+    official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
+    real_world_notes: >
+      Purchase close to your appointment — policies are typically valid 90 days.
+      Minimum €30,000 coverage. Tata AIG and Bajaj Allianz are most commonly
+      cited. Expatrio and Fintiba also offer bridge insurance products.
+    community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
+
+  - id: csp_application
+    sequence: 6
+    label: "CSP application + pre-review (digital.diplo.de)"
+    phase: pre_departure
+    when: "Submit as early as possible — 6–16+ weeks before planned VFS appointment"
+    official_wait: "Displayed waiting list figures are unreliable. Real-world range: 1 day to 8+ weeks."
+    official_source: "https://digital.diplo.de/studium"
+    real_world_notes: >
+      Delhi: frequently 1–3 days. Bangalore/Mumbai/Hyderabad: 1–8 weeks typical.
+      One confirmed case waited 52 days (Nov 2025). A user in Jan 2026 saw
+      "2–6 months" displayed but was cleared the next day. Submit as early as
+      possible; do not wait for the listed estimate.
+    community_source: "r/studying_in_germany (Jan–May 2026, multiple CSP pre-review posts)"
+
+  - id: vfs_appointment_booking
+    sequence: 7
+    label: "VFS biometrics appointment booking"
+    phase: pre_departure
+    when: "After CSP pre-review clears — VFS sends a booking link"
+    official_wait: "Slots generally available within days to 1–2 weeks of CSP clearance (Delhi most reliably)."
+    official_source: "https://india.diplo.de/in-en/service/2755482-2755482"
+    real_world_notes: >
+      Book immediately once the VFS link arrives. Displayed slot wait times are
+      again unreliable — Bangalore showed "2–6 months" in May 2026 but updated
+      to 1–2 weeks the next day.
+    community_source: "r/studying_in_germany (Apr–May 2026 Bangalore posts)"
+
+  - id: vfs_biometrics_appointment
+    sequence: 8
+    label: "VFS biometrics appointment (passport + biometrics submission)"
+    phase: pre_departure
+    when: "T = 0 (the appointment itself)"
+    official_wait: "In-person at VFS: biometrics + passport submission. Typically 1–2 hours."
+    official_source: "https://india.diplo.de/in-en/service/2755482-2755482"
+    real_world_notes: >
+      No interview questions at most centres; no original documents checked — VFS
+      staff rely entirely on your CSP upload. Bring 3 biometric photos. Budget
+      1.5–2 hours. Mumbai is the exception: some applicants face a second
+      in-person interview at the German Consulate, delaying the process by weeks
+      or months.
+    community_source: "r/studying_in_germany (May 2026 Delhi, Jul 2025 Delhi and Hyderabad)"
+
+  - id: visa_processing
+    sequence: 9
+    label: "Visa processing (post-biometrics)"
+    phase: pre_departure
+    when: "T + 0 (starts after VFS appointment)"
+    official_wait: "Official: 15–30 days standard; up to 6–12 weeks if additional documents requested."
+    official_source: "https://india.diplo.de/in-en/service/2755482-2755482"
+    real_world_notes: >
+      Much faster for clean applications: 5–15 days is the norm. Confirmed cases:
+      3 days (Kolkata, Jan and Mar 2026), 4 days (Delhi, Apr 2026), 5 days (Delhi,
+      Feb 2026), 9 days (Hyderabad, Jul 2025), 15 days (Bangalore, Mar 2026).
+      Mumbai is a significant outlier — second interview requests have pushed
+      timelines to 2–3+ months. Private university applications are more likely
+      to be flagged. Passport returned via BlueDart courier; allow 1–2 days after
+      the dispatch notification.
+    community_source: "r/studying_in_germany (Jan–May 2026 multiple timeline posts)"
+
+  - id: arrive_germany
+    sequence: 10
+    label: "Arrive in Germany"
+    phase: post_arrival
+    when: "After visa receipt — D-visa valid for 3 months from issue date"
+    official_wait: "Book flights only after visa is stamped in passport."
+    official_source: "https://india.diplo.de/in-en/service/2755482-2755482"
+    real_world_notes: >
+      Arrive with buffer time before semester start. Factor in 1–2 days BlueDart
+      delivery time after the passport dispatch notification before booking flights.
+    community_source: "r/studying_in_germany"
+
+  - id: anmeldung
+    sequence: 11
+    label: "Anmeldung (address registration at Bürgeramt)"
+    phase: post_arrival
+    when: "Within 14 days of moving in (legally required)"
+    official_wait: "Appointment wait: 2–6 weeks in large cities. Walk-ins at some offices. Document issued on the spot in 5–10 minutes."
+    official_source: "https://service.berlin.de/dienstleistung/120686/"
+    real_world_notes: >
+      Everything chains off this document — GKV enrollment, university enrollment,
+      the Ausländerbehörde appointment, and opening a bank account all require the
+      Anmeldebescheinigung. Book the appointment the day you confirm your address.
+      You need a fixed address and a Wohnungsgeberbestätigung (landlord confirmation
+      form) to register.
+    community_source: "r/germany, r/studying_in_germany"
+
+  - id: university_enrollment
+    sequence: 12
+    label: "University enrollment (Immatrikulation)"
+    phase: post_arrival
+    when: "Before semester begins — check your university's enrollment deadline"
+    official_wait: "Set by the university. Typically requires: APS certificate, admission letter, language proof, financial proof, GKV/PKV confirmation."
+    official_source: "https://www.hochschulstart.de/en/"
+    real_world_notes: >
+      Collect your Immatrikulationsbescheinigung immediately after enrolling — it
+      is required for GKV enrollment and the Ausländerbehörde appointment. Some
+      universities require proof of health insurance before issuing it — check
+      your university's specific requirements in advance.
+    community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
+
+  - id: health_insurance_enrollment
+    sequence: 13
+    label: "Health insurance enrollment (GKV or PKV) for residence permit"
+    phase: post_arrival
+    when: "Immediately after receiving Immatrikulationsbescheinigung"
+    official_wait: "TK: electronic Mitgliedsbescheinigung within 24 hours. Full activation 2–4 weeks."
+    official_source: "https://www.tk.de/en/students"
+    real_world_notes: >
+      Under-30 students default to GKV; 30+ must use PKV. The electronic
+      Mitgliedsbescheinigung is sufficient for the Ausländerbehörde appointment —
+      do not wait for the physical card. Sequence is strictly: Anmeldung →
+      university enrollment → GKV enrollment → Ausländerbehörde appointment.
+    community_source: "r/studying_in_germany, r/Indians_StudyAbroad"
+
+  - id: auslaenderbehoerde_appointment
+    sequence: 14
+    label: "Ausländerbehörde appointment (residence permit application)"
+    phase: post_arrival
+    when: "Apply before D-visa expires (within 90 days of entry)"
+    official_wait: "Appointment wait: 2–8 weeks depending on city. Processing after appointment: 4–8 weeks."
+    official_source: "https://service.berlin.de/dienstleistung/305244/en/"
+    real_world_notes: >
+      Book this appointment the same week as Anmeldung. The 90-day deadline
+      requires submission before Day 90; the actual appointment may fall later,
+      which is expected and legal. Required documents: passport, Anmeldebescheinigung,
+      Immatrikulationsbescheinigung, proof of funds, health insurance certificate,
+      rental contract, 2–3 biometric photos, completed application form, ~€100 fee.
+      Fiktionsbescheinigung issued at the appointment if the D-visa has already
+      expired.
+    community_source: "r/germany, r/studying_in_germany, r/LegalAdviceGermany"
