@@ -1,0 +1,324 @@
+# France-citizen rule set (EU/EEA/Switzerland category)
+#
+# Category 1: No visa, no residence permit — France is an EU member state, so
+# French citizens move to Germany under EU freedom of movement. There is no
+# visa/residence-permit checklist at all (Ausländerbehörde, VIDEX, biometric
+# photos, Sperrkonto, etc. never enter the picture), so `applicable_requirements`
+# below is "No" across the board, mirroring the source classification table
+# (Requirements & Data Collections / Country specific requirements +
+# Upload requirements.xlsx, sheet "Requirements & Documents", row 1).
+#
+# Because none of that immigration paperwork exists, every document below is
+# `required: false` — there is nothing the deterministic check engine should
+# ever report as "missing" for a French applicant. The file still encodes a
+# full set of `documents` (with source/how_to_obtain/timeline) and
+# `process_steps`, because what a French/EU student actually needs is
+# practical settling-in guidance, not a checklist: housing, arrival,
+# Anmeldung, health insurance, and university enrolment. See
+# docs/design-decisions.md (#1, #2) for why rules live in YAML, and the US/IN
+# rule sets for the schema this file follows.
+#
+# No `profile_schema` / `applies_when` is used: unlike the US or India paths,
+# nothing here branches on the applicant's profile — every French/EU student
+# follows the same no-visa path regardless of age or funding source. (Health
+# insurance still varies by personal choice — EHIC+exemption vs. direct GKV —
+# but that is offered as a `one_of` choice, not a profile-driven branch.)
+#
+# Primary sources: Timelines/France Timeline.xlsx (steps + sources tab);
+# Requirements & Data Collections/Country specific requirements + Upload
+# requirements.xlsx (Category 1 row); Requirements & Data Collections/
+# Specific Examples for Requirements.docx (health insurance section).
+
+country: FR
+category: 1
+category_label: "No visa required, no residence permit required (EU/EEA/Switzerland)"
+
+# Mirrors the source spreadsheet exactly: Category 1 has no visa/residence
+# permit process at all, so every official "requirement" column is No. This
+# is about the *immigration* checklist only — it does not mean a French
+# student needs nothing at all to actually move and enrol (see `documents`
+# and `process_steps` below for what's genuinely useful).
+applicable_requirements:
+  student_visa: false
+  residence_permit: false
+  aps_certificate: false
+  valid_passport: false
+  visa_application_form: false
+  biometric_photos: false
+  admission_letter: false
+  proof_of_funds: false
+  health_insurance: false
+  academic_transcripts: false
+  language_proof: false
+  motivation_letter: false
+  cv: false
+  residence_permit_fee: false
+  certified_translations: false
+  proof_of_german_residence: false
+  proof_of_home_address: false
+  legal_representation: false
+
+documents:
+  # ---- Travel document (informational — not required for entry) ---------
+  - id: passport
+    label: "Valid passport or French national ID card (carte nationale d'identité)"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.study-in-germany.com/en/plan-your-studies/requirements/visa/"
+    how_to_obtain: >
+      You already hold this — there is nothing to apply for. Just confirm it
+      stays valid for your whole stay: a French ID card issued since August
+      2021 is valid 10 years for an adult; older-format cards (issued
+      2004–2021) are valid 15 years. A passport works equally well.
+    notes: >
+      Listed here only for completeness — under EU freedom of movement, a
+      valid ID card or passport is the entire "travel document" requirement.
+      There is no entry visa, no entry stamp, and no Ausländerbehörde
+      appointment at any point in this process.
+    timeline:
+      sequence: 4
+      phase: pre_departure
+      start_by: "Check the expiry date before booking travel"
+      official_wait: "No processing — this is a validity check, not an application"
+      official_source: "https://www.study-in-germany.com/en/plan-your-studies/requirements/visa/"
+      real_world_notes: >
+        This is the full extent of the "passport" requirement for a French
+        applicant. There is no consulate visit, no biometric photo
+        submission, and no national visa form to fill in — all of that only
+        applies to non-EU applicants (see rules/us.yaml, rules/in.yaml).
+      community_source: "n/a — EU freedom-of-movement rule, not community-sourced"
+    fields:
+      - {id: surname, label: "Surname", required: true}
+      - {id: given_names, label: "Given names", required: true}
+      - id: date_of_birth
+        label: "Date of birth"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      - {id: document_number, label: "ID card or passport number", required: true}
+      - {id: nationality, label: "Nationality", required: true}
+
+  # ---- Academic admission (same process as any applicant) ---------------
+  - id: admission_letter
+    label: "University admission letter / certificate of enrolment (Zulassungsbescheid)"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.hochschulstart.de/en/, https://www.uni-assist.de/en/"
+    how_to_obtain: >
+      Apply directly to the university or via uni-assist (depending on the
+      programme), exactly as any other applicant would. Being an EU citizen
+      gives no fast-track or exemption in the academic admissions process —
+      it only removes the immigration paperwork that comes after.
+    timeline:
+      sequence: 2
+      phase: pre_departure
+      start_by: "Months before semester start — typically Nov–Jan applications for an October intake"
+      official_wait: "Varies by university; 4–12 weeks after a complete application is typical"
+      official_source: "https://www.hochschulstart.de/en/"
+      real_world_notes: >
+        Same deadlines as any other applicant. Uni-Assist may still be
+        required depending on the university. Language requirements (German
+        or English) are set by the programme, not by your nationality — a
+        German-taught programme will still expect a German-language
+        certificate from a French applicant.
+      community_source: "r/germany, r/gradadmissions"
+    fields:
+      - {id: university_name, label: "University name", required: true}
+      - {id: program_name, label: "Programme / degree name", required: true}
+      - id: semester_start
+        label: "Semester start date"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+  # ---- Health insurance (choice, not a branch — both options are always
+  #      available to a French/EU applicant regardless of age) ------------
+  - id: health_insurance
+    label: "Health insurance confirmation for university enrolment"
+    required: false
+    one_of: [ehic_gkv_exemption, german_gkv_enrollment]
+    notes: >
+      Not required for any visa/residence-permit purpose — none exists for
+      EU citizens — but German universities still require proof of health
+      insurance (or an exemption from it) to complete enrolment
+      (Immatrikulation). Pick whichever option below fits your situation.
+
+  - id: ehic_gkv_exemption
+    label: "EHIC + GKV exemption confirmation (M10 form)"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.health-insurance.de/student/eu-eea/, https://www.health-insurance.de/student/m10/"
+    how_to_obtain: >
+      Present your French/European Health Insurance Card (EHIC — "carte
+      européenne d'assurance maladie") to any German statutory insurer (TK,
+      AOK, or Barmer) and ask them to issue an M10 exemption confirming you
+      are covered under French statutory insurance and don't need German
+      GKV. Free of charge; most insurers offer this even though you're not
+      their customer.
+    timeline:
+      sequence: 7
+      phase: post_arrival
+      start_by: "As soon as you have your admission letter — ideally before your enrolment deadline"
+      official_wait: "1–2 weeks, no cost"
+      official_source: "https://www.health-insurance.de/student/m10/"
+      real_world_notes: >
+        This is the option most French students use — it's free and keeps
+        your French/EU statutory cover. The one trap: the moment you take
+        any job in Germany, even a minijob, German social-security rules
+        ("Beschäftigungsstaatsprinzip") apply and your EHIC alone is no
+        longer sufficient — you'd then need to switch to German GKV at the
+        student rate (~€120–130/month). If you plan to work substantially
+        alongside your studies, ask the insurer directly which option
+        applies to you.
+      community_source: "r/germany, r/Auswandern, r/StudyInGermany"
+    fields:
+      - {id: insurer_name, label: "Issuing German insurer (TK/AOK/Barmer)", required: true}
+
+  - id: german_gkv_enrollment
+    label: "Direct enrolment in German statutory insurance (GKV: TK/AOK/Barmer)"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.tk.de/en/students, https://www.aok.de/pk/leistungen/studium-beruf/information-for-international-students/, https://www.barmer.de/en"
+    how_to_obtain: >
+      Enrol directly with TK, AOK, or Barmer instead of using your EHIC.
+      Costs roughly €120–130/month if you're under 30; the insurer can advise
+      on the right rate if you're 30 or older, or already working alongside
+      your studies.
+    timeline:
+      sequence: 7
+      phase: post_arrival
+      start_by: "After Anmeldung, before your university's enrolment deadline"
+      official_wait: "Provisional confirmation within 24 hours online; full activation 2–4 weeks"
+      official_source: "https://www.tk.de/en/students"
+      real_world_notes: >
+        Worth choosing over the EHIC route if you expect to work
+        significantly during your studies, want full German coverage from
+        day one, or simply find it simpler than coordinating an M10
+        exemption. Either option satisfies the university's enrolment
+        requirement equally well.
+      community_source: "r/germany, r/expatsgermany"
+    fields:
+      - {id: insurer_name, label: "Insurer", required: true}
+
+  # ---- Address registration (a universal German residency rule, not an
+  #      immigration requirement — applies to every resident) -------------
+  - id: proof_of_german_residence
+    label: "Proof of address registration in Germany (Anmeldebescheinigung)"
+    source_type: digital_pdf
+    required: false
+    source: "https://service.berlin.de/dienstleistung/120686/"
+    how_to_obtain: >
+      Register your address at the local Bürgeramt within 14 days of moving
+      in. You'll need a fixed address, your ID/passport, and a
+      Wohnungsgeberbestätigung (landlord/dorm confirmation form). The
+      Anmeldebescheinigung is issued on the spot during the appointment.
+    timeline:
+      sequence: 5
+      phase: post_arrival
+      start_by: "Within 14 days of moving in — this is German municipal law (Meldepflicht) and applies to every resident, EU citizen or not"
+      official_wait: "Appointment wait 2–6 weeks in large cities; some offices allow walk-ins; the appointment itself takes 5–10 minutes"
+      official_source: "https://service.berlin.de/dienstleistung/120686/"
+      real_world_notes: >
+        Book the Bürgeramt appointment the moment you have a fixed address —
+        ideally before you even arrive, if your city allows online booking.
+        Nothing else chains off it for immigration reasons (there's no
+        Ausländerbehörde step waiting on it), but it's still needed to open a
+        bank account, get your GKV/EHIC exemption sorted, and enrol at
+        university.
+      community_source: "r/germany, iamexpat"
+    fields:
+      - {id: registered_address, label: "Registered address", required: true}
+
+# ---- Process steps (the real "what to actually do" guidance) -------------
+# France/EU applicants have no document-driven immigration process, so the
+# practical sequence below — not a checklist — is the most useful output for
+# this rule set. Sourced from Timelines/France Timeline.xlsx.
+process_steps:
+  - id: university_application
+    sequence: 1
+    label: "University application and admission"
+    phase: pre_departure
+    when: "Months before semester start — typically Nov–Jan applications for an October intake"
+    official_wait: "Varies by university and programme"
+    official_source: "https://www.hochschulstart.de/en/, https://www.uni-assist.de/en/"
+    real_world_notes: >
+      Being an EU citizen gives no shortcut here — the academic application
+      follows the same process and deadlines as for any other applicant.
+      Uni-Assist may still be required depending on the university, and
+      language requirements (German or English) are set by the programme.
+    community_source: "r/germany, r/gradadmissions"
+
+  - id: arrange_housing
+    sequence: 3
+    label: "Arrange housing in Germany"
+    phase: pre_departure
+    when: "As early as possible — ideally the day you receive your admission letter"
+    official_wait: "Highly variable: university dorms fill within days in Berlin/Munich/Frankfurt; the private market is slow and competitive"
+    official_source: "https://www.studentenwerk.de/en/"
+    real_world_notes: >
+      This is the real bottleneck of the whole process for a French
+      applicant — not the visa, since there isn't one. Apply for a dorm room
+      the same day you get your admission letter. You need a fixed address
+      before you can do Anmeldung, and Anmeldung is what your bank account,
+      health-insurance exemption, and university enrolment all depend on.
+    community_source: "r/germany, r/berlin, r/munich"
+
+  - id: arrival_in_germany
+    sequence: 6
+    label: "Travel to Germany"
+    phase: pre_departure
+    when: "Any time before semester start — no minimum runway required for immigration purposes"
+    official_wait: "—"
+    official_source: "https://www.study-in-germany.com/en/plan-your-studies/requirements/visa/"
+    real_world_notes: >
+      Enter on your French passport or ID card. No entry visa, no border
+      appointment, no immigration paperwork of any kind — this is the
+      single biggest practical difference versus a non-EU applicant. You
+      could in theory land the week before semester starts and still be
+      fully legal; the real constraints are housing and the university's own
+      deadlines, not anything immigration-related.
+    community_source: "n/a — EU freedom-of-movement rule"
+
+  - id: anmeldung
+    sequence: 8
+    label: "Anmeldung (address registration at Bürgeramt)"
+    phase: post_arrival
+    when: "Within 14 days of moving in — legally required for every resident of Germany"
+    official_wait: "Appointment wait 2–6 weeks in large cities; some offices allow walk-ins; appointment itself takes 5–10 minutes; Anmeldebescheinigung issued on the spot"
+    official_source: "https://service.berlin.de/dienstleistung/120686/"
+    real_world_notes: >
+      Book this appointment before you arrive if your city allows online
+      booking. Bring your landlord's Wohnungsgeberbestätigung and your
+      ID/passport. Everything downstream — bank account, GKV/EHIC
+      exemption, university enrolment — depends on this, even though it is
+      not an immigration step.
+    community_source: "r/germany, iamexpat"
+
+  - id: health_insurance_setup
+    sequence: 9
+    label: "Sort out health insurance for enrolment"
+    phase: post_arrival
+    when: "Before your university's enrolment deadline"
+    official_wait: "EHIC + M10 exemption: 1–2 weeks, free. Direct GKV enrolment: provisional confirmation within 24 hours, full activation 2–4 weeks, roughly €120–130/month if under 30."
+    official_source: "https://www.health-insurance.de/student/eu-eea/"
+    real_world_notes: >
+      Most French students keep their EHIC and request the free M10
+      exemption from a German statutory insurer once they have their
+      Anmeldung. If you plan to work substantially alongside your studies —
+      even a minijob counts — German social-security rules mean the EHIC
+      alone is no longer enough and direct GKV enrolment is the simpler
+      route. Ask the insurer which applies to you.
+    community_source: "r/germany, r/Auswandern, r/StudyInGermany"
+
+  - id: university_enrollment
+    sequence: 10
+    label: "University enrolment (Immatrikulation)"
+    phase: post_arrival
+    when: "Before semester begins — check your university's specific enrolment deadline"
+    official_wait: "Set by the university; requires Anmeldebescheinigung + admission documents + proof of health insurance (M10 exemption or GKV confirmation)"
+    official_source: "https://www.hochschulstart.de/en/"
+    real_world_notes: >
+      Get your Immatrikulationsbescheinigung (enrolment certificate) right
+      after enrolling — some banks and insurers ask for it. With this done,
+      a French/EU student's entire setup is complete; there is no further
+      residence-permit or immigration step waiting afterward, unlike the
+      non-EU paths.
+    community_source: "r/germany, r/studyabroad"
