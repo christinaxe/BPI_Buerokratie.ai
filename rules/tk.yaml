@@ -1,0 +1,570 @@
+# TR-citizen rule set
+#
+# Category 1: National visa (Visum D) required before travel — residence
+# permit applied for after arrival in Germany. This differs structurally
+# from Category 2 (e.g. US) because Turkish applicants pass through TWO
+# distinct stages, each with its own document requirements:
+#
+#   Stage 1 — Visa Application (in Turkey, at the German consulate,
+#             before departure)   -> represented here as phase: pre_departure
+#   Stage 2 — Residence Permit (in Germany, after arrival, within 90 days)
+#                                 -> represented here as phase: post_arrival
+#
+# SCOPE OF THIS FILE — read before use:
+# Only three requirement areas were supplied as source decision logic for
+# Turkey: health_insurance, language_proof, and proof_of_funds. These are
+# converted in full below. Generic requirements that appear in the
+# Category 2 (US) file — passport specifics, biometric photo logistics,
+# admission-letter procedure, residence_permit_fee, proof_of_german_residence,
+# the Anmeldung/Ausländerbehörde process_steps, etc. — were NOT part of the
+# supplied Turkey material. Where included at all, they are marked
+# "UNCONFIRMED" rather than filled in with invented timelines or sources.
+# Verify and complete those sections against the German consulate in
+# Turkey / local Ausländerbehörde before relying on this file operationally.
+#
+# Conditional requirements use `applies_when`, evaluated against the
+# applicant `profile` (see profile_schema). Boolean attributes are tested
+# directly (e.g. `university_accepts_moi`) or negated (`not has_dsd_ii`).
+# Rationale: converted from supplied "Turkey decision logic" source
+# (health insurance / language proficiency / proof of funds flowcharts
+# and pseudocode), mapped onto the schema defined in the US category-2
+# rule set.
+
+country: TR
+category: 3
+category_label: "National visa (Visum D) required before travel, residence permit required after arrival"
+
+# Which top-level requirements apply for this category
+applicable_requirements:
+  student_visa: true                  # Stage 1 national visa, applied for BEFORE travel — unlike category 2
+  residence_permit: true              # Stage 2, after arrival
+  aps_certificate: false              # APS is a China/Vietnam-specific check, not applicable to Turkey
+  valid_passport: true                # UNCONFIRMED — inferred baseline requirement, not detailed in source
+  visa_application_form: true         # Stage 1 national visa application (Visum D), via idata.com.tr
+  biometric_photos: true              # UNCONFIRMED — inferred baseline requirement, not detailed in source
+  admission_letter: true              # UNCONFIRMED — inferred baseline requirement, not detailed in source
+  proof_of_funds: true                 # detailed in source
+  health_insurance: true               # detailed in source
+  academic_transcripts: true          
+  language_proof: true                 # detailed in source
+  motivation_letter: false             # UNCONFIRMED — not mentioned in source
+  cv: false                            # UNCONFIRMED — not mentioned in source
+  residence_permit_fee: true        
+  certified_translations: false        # UNCONFIRMED — plausible for Turkish-language docs, but not stated in source
+  proof_of_german_residence: false      # UNCONFIRMED — inferred (Anmeldung required of every resident), not detailed in source
+  proof_of_home_address: false         # UNCONFIRMED — not mentioned in source
+  legal_representation: false          # UNCONFIRMED — not mentioned in source
+
+profile_schema:
+  - id: age_at_enrollment
+    type: int
+    source: extracted              # from passport MRZ / national visa form DOB
+  - id: visa_stage_insurance_choice
+    type: enum
+    source: declared
+    values:
+      - travel_insurance
+      - pre_arranged_gkv
+      - at11_form
+    notes: >
+      Which Stage-1 (visa application) health-insurance option the
+      applicant chose. Determines whether a Stage-2 (residence permit)
+      insurance decision is still required: choosing pre_arranged_gkv or
+      at11_form resolves insurance permanently ("END" in source); choosing
+      travel_insurance means a further decision is required at the
+      residence-permit stage.
+  - id: program_language
+    type: enum
+    source: declared
+    values:
+      - english
+      - german
+      - mixed
+  - id: prior_degree_in_english
+    type: bool
+    source: declared
+    notes: "Was the applicant's prior degree taught entirely in English medium? Relevant only when program_language is english or mixed."
+  - id: university_accepts_moi
+    type: bool
+    source: declared
+    notes: "Does the target German university accept a Medium of Instruction (MOI) letter in place of a standardized English test?"
+  - id: has_german_academic_credential
+    type: bool
+    source: declared
+    notes: "Prior German-language university degree, Abitur or equivalent from a German-language institution, or Feststellungsprüfung. Relevant only when program_language is german or mixed."
+  - id: has_dsd_ii
+    type: bool
+    source: declared
+    notes: "Holds a DSD II certificate (Deutsches Sprachdiplom, Stage II), taken at an approved German-affiliated school abroad."
+  - id: funding_source
+    type: enum
+    source: declared
+    values:
+      - full_scholarship
+      - partial_scholarship
+      - savings
+      - parental
+      - german_sponsor
+      - education_loan
+
+documents:
+  - id: passport
+    requirement_id: valid_passport
+    label: "Passport (bio page)"
+    source_type: digital_pdf
+    required: true
+    timeline:
+      sequence: 2
+      phase: pre_departure
+      start_by: "Check expiry immediately; renew if needed at least 2 months before departure"
+      official_wait: "30 days"
+      community_source: "https://www.istairport.com/en/blog/how-renew-your-passport?locale=de"
+      real_world_notes: >
+        To ensure a smooth renewal process for a Turkish passport, it is advisable to start the procedure well in advance of the passport’s expiration date. The General Directorate of Civil Registration and Citizenship allows applications up to six months before the expiration date. 
+      community_source: "https://www.migrateworld.com/en/passport-renewal/turkey-passport-renewal/"
+    notes: "Must be valid at least 12 months past arrival. CSP upload: PDF/JPG/PNG; multi-page docs as PDF; max. 10 MB per file; max. 50 pages per file. Bring originals when requested at appointment."
+    fields:
+      - {id: surname, label: "Surname", required: true}
+      - {id: given_names, label: "Given names", required: true}
+      - id: date_of_birth
+        label: "Date of birth"
+        required: true
+        expected_pattern: "^\\d{2}-\\d{2}-\\d{2}$"
+      - id: passport_number
+        label: "Passport number"
+        required: true
+        expected_pattern: "^[A-Z0-9]{6,12}$"
+      - {id: nationality, label: "Nationality", required: true}
+
+  - id: biometric_photos
+    requirement_id: biometric_photos
+    label: "Biometric passport photos"
+    source_type: digital_pdf
+    required: true
+    source: "https://www.germany.info/us-en/service/visa/student-visa/1626404"
+    how_to_obtain: >
+      2 identical, recent biometric photos (35x45mm, white background, face
+      centred). Available at most pharmacies, post offices, and photo studios.
+      Some consulates accept digital uploads — check your specific consulate's
+      requirements.
+    timeline:
+      sequence: 7
+      phase: pre_departure
+      start_by: "A few days before your appointment — photos must be recent"
+      official_wait: "Same-day at most pharmacies and photo studios"
+      official_source: "https://www.germany.info/us-en/service/visa/student-visa/1626404"
+      real_world_notes: >
+        Take your photos right before the appointment so they are clearly
+        recent. Many consulates will reject photos that look older than a few
+        months. Bring the physical prints — some also accept a digital file
+        but confirm in advance.
+      community_source: "r/germany, r/germany FAQ"
+    fields: []
+
+  - id: admission_letter
+    requirement_id: admission_letter
+    label: "University admission letter / certificate of enrolment"
+    source_type: digital_pdf
+    required: true
+    source: "https://www.hochschulstart.de/en/, https://www.uni-assist.de/en/"
+    how_to_obtain: >
+      Issued by your German university after your application is accepted.
+      The Zulassungsbescheid (admission letter) is sent digitally or by post.
+      After arrival and enrolment, you will receive the
+      Immatrikulationsbescheinigung (enrolment certificate) — both are needed
+      at different stages.
+    timeline:
+      sequence: 2
+      phase: pre_departure
+      start_by: "4–6 months before semester start (6–9 months for competitive or NC-restricted programmes)"
+      official_wait: "4–12 weeks after submitting a complete application, depending on the university"
+      official_source: "https://www.hochschulstart.de/en/"
+      real_world_notes: >
+        The 9–12 month figure often cited refers to when to begin researching
+        and preparing. Most standard programmes open applications 4–6 months
+        before semester start. Check your specific university's deadline — it
+        varies widely. Nothing else can start until you have this letter, so
+        apply to multiple universities to hedge your chances. The
+        Immatrikulationsbescheinigung (enrolment certificate) issued after
+        arrival is a separate document — you need it for GKV enrolment and
+        the Ausländerbehörde appointment.
+      community_source: "r/germany, r/gradadmissions"
+    fields:
+      - {id: university_name, label: "University name", required: true}
+      - {id: program_name, label: "Programme / degree name", required: true}
+      - id: semester_start
+        label: "Semester start date"
+        required: true
+        expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+  - id: transcript_of_records
+    requirement_id: prior_education_transcript
+    label: "Transcript of Records (Transkript)"
+    source_type: digital_pdf
+    required: true
+    how_to_obtain: >
+      Obtained from your previous or current Turkish university's registrar office.
+      If the document is not issued in English or German, it must be 
+      translated by a sworn translator and notarized.
+    community_source: "https://www.fintiba.com/de/germany/visa/requirements-for-turkish-students"
+    timeline:
+      sequence: 1
+      phase: pre_departure
+      start_by: "1-2 months before university application deadlines to allow time for certified translation"
+      official_wait: "Instant via e-Devlet or 1-7 days from the university registrar, plus 1-2 weeks for translation and notarization"
+      real_world_notes: >
+        While e-Devlet transcripts with a barcode are considered official within Turkey, uni-assist 
+        and many German universities specifically require a physical copy that is originally stamped 
+        and signed by your university, alongside the certified translation. Always verify if an 
+        apostille (Kaymakamlık or Valilik) is also required by your specific target institution.
+      official_source: "https://www.uni-assist.de/en/how-to-apply/assemble-your-documents/educational-certificates/"
+    notes: "Must include all semesters completed to date. A grading scale explanation on the document is highly recommended."
+    fields:
+      - {id: issuing_institution, label: "Issuing institution", required: true}
+      - {id: degree_program, label: "Degree programme", required: true}
+      - id: cgpa
+        label: "Cumulative GPA"
+        required: true
+        expected_pattern: "^[0-4]\\.\\d{1,2}$"
+      - {id: graduation_status, label: "Graduation status", required: true}
+
+  # ======================================================================
+  # VISA APPLICATION FORM — Stage 1 (UNCONFIRMED beyond what's noted)
+  # ======================================================================
+  - id: national_visa_form
+    requirement_id: visa_application_form
+    label: "National visa application (Visum D)"
+    source_type: digital_pdf
+    required: true
+    source: "https://idata.com.tr"
+    how_to_obtain: >
+      Submit the national visa application through the idata.com.tr
+      portal and attend the German consulate appointment in Turkey before
+      traveling. Unlike Category 2 (e.g. US) applicants, Turkish citizens
+      must hold this visa before departure — it is not deferred to the
+      Ausländerbehörde after arrival.
+    timeline:
+      phase: pre_departure
+    notes: >
+      CSP upload: PDF/JPG/PNG; multi-page docs as PDF; max. 10 MB per file; 
+      max. 50 pages per file. Bring originals when requested at appointment.
+      Confirm directly with idata.com.tr / the German consulate in Turkey.
+    fields: []
+
+  # ======================================================================
+  # HEALTH INSURANCE — STAGE 1 (visa application, pre-departure)
+  # ======================================================================
+  - id: health_insurance_stage1_under30
+    requirement_id: health_insurance
+    label: "Health insurance for the visa application (under 30)"
+    required: true
+    applies_when: "age_at_enrollment < 30"
+    one_of: [travel_insurance, pre_arranged_gkv, at11_form]
+
+  - id: health_insurance_stage1_30plus
+    requirement_id: health_insurance
+    label: "Health insurance for the visa application (30 or older)"
+    required: true
+    applies_when: "age_at_enrollment >= 30"
+    one_of: [travel_insurance, at11_form]
+    notes: "Pre-arranged GKV confirmation is only offered as a Stage-1 option for under-30 applicants in the source material."
+
+  - id: travel_insurance
+    requirement_id: health_insurance
+    label: "Schengen-compliant travel insurance"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.flypgs.com/en/travel-services/other-travel-services/gulf-travel-insurance, https://www.allianz-assistance.co.uk/travel-insurance/destinations/turkey-travel-insurance.html, https://provisit-visum.com, https://hmrv.de, https://care-concept.de"
+    how_to_obtain: >
+      Purchase a Schengen-compliant policy (minimum €30,000 coverage,
+      valid across the full Schengen area, with claims recoverable in a
+      Schengen state) from a reputable Turkish or international insurer —
+      e.g. Gulf Sigorta, Allianz Turkey, Dr. Walter, Hanse Merkur, or Care
+      Concept.
+    timeline:
+      phase: pre_departure
+    notes: >
+      Choosing this option means a further health-insurance decision is
+      still required at the residence-permit stage (see
+      health_insurance_stage2_under30 / health_insurance_stage2_30plus).
+      Processing times were not specified in the source material —
+      confirm directly with the chosen insurer.
+    fields:
+      - {id: insurer_name, label: "Insurer", required: true}
+      - id: coverage_amount_eur
+        label: "Coverage amount (EUR)"
+        required: true
+        expected_pattern: "^[0-9]{5,7}$"
+        notes: "Must be at least 30,000 EUR."
+
+  - id: pre_arranged_gkv
+    requirement_id: health_insurance
+    label: "Pre-arranged public statutory insurance (GKV) confirmation"
+    source_type: digital_pdf
+    required: false
+    applies_when: "age_at_enrollment < 30"
+    source: "https://www.tk.de/techniker/versicherung/gut-versichert-in-jeder-lebenslage/freiwillige-krankenversicherung-tk-2005020, https://www.aok.de/pk/krankenkassenbeitraege/freiwillige-krankenversicherung/, https://expatrio.com, https://fintiba.com, https://coracle.de"
+    how_to_obtain: >
+      Arrange confirmation with a German public insurer (TK, AOK) or an
+      intermediary (Expatrio, Fintiba, Coracle) before applying for the
+      visa.
+    timeline:
+      phase: pre_departure
+    notes: >
+      Transitions directly into active GKV membership upon enrollment —
+      no further health-insurance decision is required at the
+      residence-permit stage ("END" in source). Processing times not
+      specified in source.
+    fields:
+      - {id: insurer_name, label: "Insurer", required: true}
+
+  - id: at11_form
+    requirement_id: health_insurance
+    label: "AT11 form (SGK bilateral social-security coverage)"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.sgk.gov.tr"
+    how_to_obtain: >
+      Request the AT11 form from SGK (Sosyal Güvenlik Kurumu). Valid for
+      a 6-month period. A German GKV insurer issues an exemption
+      certificate on the basis of the Turkey–Germany bilateral social
+      security agreement.
+    timeline:
+      phase: pre_departure
+    notes: >
+      No further health-insurance decision is required at the
+      residence-permit stage once this route is taken ("END" in source).
+      Re-confirm validity if more than 6 months elapse before enrollment.
+      Processing times not specified in source.
+    fields:
+      - {id: sgk_reference_number, label: "SGK reference number", required: true}
+
+  # ======================================================================
+  # HEALTH INSURANCE — STAGE 2 (residence permit, post-arrival)
+  # Only reached if travel_insurance was chosen at Stage 1.
+  # ======================================================================
+  - id: health_insurance_stage2_under30
+    requirement_id: health_insurance
+    label: "Health insurance for the residence permit (under 30)"
+    required: true
+    applies_when: "age_at_enrollment < 30 and visa_stage_insurance_choice == travel_insurance"
+    one_of: [public_gkv, private_pkv_exempt]
+
+  - id: health_insurance_stage2_30plus
+    requirement_id: health_insurance
+    label: "Health insurance for the residence permit (30 or older)"
+    required: true
+    applies_when: "age_at_enrollment >= 30 and visa_stage_insurance_choice == travel_insurance"
+    one_of: [private_pkv]
+    notes: "Private insurance (PKV) is mandatory for this group — no public-insurance alternative is given in the source material."
+
+  - id: public_gkv
+    requirement_id: health_insurance
+    label: "Public statutory insurance (GKV: TK/AOK/Barmer) — default for under-30"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.aok.de/pk/leistungen/studium-beruf/information-for-international-students/, https://www.tk.de/techniker/versicherung/gut-versichert-in-jeder-lebenslage/versichert-als-studierende/krankenversicherung-und-studium/ausland-krankenversicherung-studium-deutschland-bescheinigung-2007432, https://www.barmer.de/"
+    how_to_obtain: >
+      Default option for under-30 applicants. Enroll with TK, AOK, or
+      Barmer after arrival in Germany.
+    timeline:
+      phase: post_arrival
+    fields:
+      - {id: insurer_name, label: "Insurer", required: true}
+
+  - id: private_pkv_exempt
+    requirement_id: health_insurance
+    label: "Private insurance (PKV) with formal GKV exemption — opt-out for under-30"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.mawista.com/tarife/krankenversicherung-student/, https://www.care-concept.de/sprachschueler.php, https://www.dr-walter.com/loesungen/versicherungsschutz-fuer-einzelpersonen/auslaendische-gaeste/"
+    how_to_obtain: >
+      Choosing PKV instead of GKV as an under-30 applicant requires a
+      formal GKV exemption. Research providers (Mawista, Care Concept,
+      Dr. Walter) and apply.
+    timeline:
+      phase: post_arrival
+    fields:
+      - {id: insurer_name, label: "Insurer", required: true}
+
+  - id: private_pkv
+    requirement_id: health_insurance
+    label: "Private insurance (PKV) — mandatory for 30 or older"
+    source_type: digital_pdf
+    required: false
+    source: "https://www.mawista.com/tarife/krankenversicherung-student/, https://www.care-concept.de/sprachschueler.php, https://www.dr-walter.com/loesungen/versicherungsschutz-fuer-einzelpersonen/auslaendische-gaeste/"
+    how_to_obtain: >
+      Mandatory for applicants 30 or older. Research and apply with a
+      private/expat-student insurance provider (Mawista, Care Concept,
+      Dr. Walter).
+    timeline:
+      phase: post_arrival
+    fields:
+      - {id: insurer_name, label: "Insurer", required: true}
+
+  # ======================================================================
+  # LANGUAGE PROOF
+  # ======================================================================
+  - id: moi_letter
+    requirement_id: language_proof
+    label: "Prior education proof — Medium of Instruction (MOI) letter"
+    source_type: digital_pdf
+    required: true
+    applies_when: "program_language in [english, mixed] and prior_degree_in_english and university_accepts_moi"
+    how_to_obtain: >
+      Request a letter from your prior institution confirming the degree
+      was taught entirely in English medium.
+    notes: >
+      MOI is accepted at the university admission stage, but acceptance
+      by the German Embassy in Turkey for the visa application is NOT
+      guaranteed. Confirm directly with the embassy, and prepare a
+      recognized standardized test (IELTS/TOEFL) as a backup.
+    fields: []
+
+  - id: english_standardized_test
+    requirement_id: language_proof
+    label: "Recognized standardized English test (IELTS or TOEFL iBT)"
+    source_type: digital_pdf
+    required: true
+    applies_when: "program_language in [english, mixed] and not (prior_degree_in_english and university_accepts_moi)"
+    source: "https://www.ielts.org, https://www.ets.org/toefl.html"
+    how_to_obtain: >
+      Register for and sit IELTS Academic (target 6.5–7.0) or TOEFL iBT
+      (target 80–95) through IDP/British Council or ETS.
+    fields:
+      - {id: test_type, label: "Test type (IELTS/TOEFL)", required: true}
+      - {id: score, label: "Score", required: true}
+
+  - id: german_prior_credential
+    requirement_id: language_proof
+    label: "Prior education proof — German-language credential"
+    source_type: digital_pdf
+    required: true
+    applies_when: "program_language in [german, mixed] and has_german_academic_credential"
+    how_to_obtain: >
+      Obtain certified proof of a prior German-language university
+      degree, Abitur or equivalent from a German-language institution, or
+      a Feststellungsprüfung certificate.
+    fields: []
+
+  - id: dsd_ii_certificate
+    requirement_id: language_proof
+    label: "DSD II certificate (Deutsches Sprachdiplom, Stage II)"
+    source_type: digital_pdf
+    required: true
+    applies_when: "program_language in [german, mixed] and not has_german_academic_credential and has_dsd_ii"
+    how_to_obtain: >
+      Provide your DSD II certificate, taken at an approved
+      German-affiliated school abroad (including some schools in Turkey).
+    fields: []
+
+  - id: german_language_certificate
+    requirement_id: language_proof
+    label: "Recognized German language certificate"
+    source_type: digital_pdf
+    required: true
+    applies_when: "program_language in [german, mixed] and not has_german_academic_credential and not has_dsd_ii"
+    source: "https://www.testdaf.de, https://www.goethe.de/en, https://www.telc.net/en.html"
+    how_to_obtain: >
+      Sit a recognized German test: TestDaF (target TDN 4),
+      Goethe-Zertifikat C2, telc Deutsch C1 Hochschule, or ÖSD C2.
+    notes: "DSH is not available pre-visa — TestDaF is recommended."
+    fields:
+      - {id: test_type, label: "Test type", required: true}
+      - {id: score, label: "Score / level", required: true}
+
+  # ======================================================================
+  # PROOF OF FUNDS
+  # Cascade order mirrors the source decision tree: full scholarship ->
+  # partial scholarship -> savings -> education loan -> parental support
+  # -> German sponsor -> (else) requirement cannot be met.
+  # ======================================================================
+  - id: scholarship_letter
+    requirement_id: proof_of_funds
+    label: "Scholarship award letter"
+    source_type: digital_pdf
+    required: true
+    applies_when: "funding_source in [full_scholarship, partial_scholarship]"
+    source: "https://www.daad.org/en/find-funding/international-students-and-scholars/, https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=10000124, https://www.kas.de/de/finanzierung/"
+    how_to_obtain: >
+      Provided by the awarding body (DAAD, Heinrich Böll Foundation,
+      Konrad Adenauer Foundation, etc.). Request an official letter
+      confirming amount and duration of funding.
+    notes: "Full scholarships covering at least €11,904/year satisfy the requirement alone; partial scholarships must be combined with a Sperrkonto for the remaining amount."
+    fields:
+      - {id: awarding_body, label: "Awarding body", required: true}
+      - {id: amount_eur, label: "Amount (EUR/year)", required: true}
+
+  - id: blocked_account
+    requirement_id: proof_of_funds
+    label: "Blocked-account confirmation (Sperrkonto)"
+    source_type: digital_pdf
+    required: true
+    applies_when: "funding_source in [savings, partial_scholarship, education_loan]"
+    source: "https://www.expatrio.com/de/, https://www.coracle.de/, https://www.fintiba.com/de"
+    how_to_obtain: >
+      Open a Sperrkonto with Expatrio, Coracle, or Fintiba. Deutsche Bank
+      is also an option but not recommended, since all data must be sent
+      by physical mail. Funds release at €992/month.
+    notes: >
+      For partial scholarships, must cover the remaining amount after the
+      scholarship. For education loans, the account is funded via loan
+      disbursement and is paired with loan_sanction_letter.
+    fields:
+      - {id: bank_name, label: "Issuing bank / provider", required: true}
+      - id: amount_eur
+        label: "Amount (EUR)"
+        required: true
+        expected_pattern: "^[0-9]{4,6}(\\.[0-9]{1,2})?$"
+        notes: "Must currently be >= 11,904 EUR."
+
+  - id: loan_sanction_letter
+    requirement_id: proof_of_funds
+    label: "Education loan sanction letter"
+    source_type: digital_pdf
+    required: true
+    applies_when: "funding_source == education_loan"
+    source: "https://prodigyfinance.com/, https://www.kfw-entwicklungsbank.de/Global/"
+    how_to_obtain: >
+      Obtain an approved sanction letter from the lender (e.g. Prodigy
+      Finance, KfW Bank) confirming the loan amount disbursed to your
+      Sperrkonto.
+    notes: "Submitted together with blocked_account, funded via the loan disbursement."
+    fields:
+      - {id: lender, label: "Lender", required: true}
+      - {id: amount_eur, label: "Approved amount (EUR)", required: true}
+
+  - id: parental_support
+    requirement_id: proof_of_funds
+    label: "Parental financial support"
+    source_type: digital_pdf
+    required: true
+    applies_when: "funding_source == parental"
+    how_to_obtain: >
+      Gather 6–12 months of parents' bank statements, 2–3 years of income
+      tax returns, salary slips, and a formal declaration of financial
+      support.
+    fields:
+      - {id: supporter_name, label: "Supporter name", required: true}
+
+  - id: verpflichtungserklaerung
+    requirement_id: proof_of_funds
+    label: "Declaration of Commitment (Verpflichtungserklärung)"
+    source_type: digital_pdf
+    required: true
+    applies_when: "funding_source == german_sponsor"
+    how_to_obtain: >
+      Your sponsor in Germany legally guarantees your expenses and
+      provides proof of income/assets.
+    notes: >
+      UNCONFIRMED for Turkey specifically — the source material lists
+      this document and its proof-of-income pairing but does not restate
+      the in-person completion requirement noted in the Category 2 (US)
+      file. Verify the submission process with the relevant
+      Ausländerbehörde or embassy.
+    fields:
+      - {id: sponsor_name, label: "Sponsor full name", required: true}
+
+  # NOTE: Engines consuming this file should treat
+  # funding_source values that fail every applies_when above as a hard
+  # failure state.
