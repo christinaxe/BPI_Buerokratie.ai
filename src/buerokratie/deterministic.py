@@ -16,7 +16,7 @@ callable means this module never imports PDF/OCR libraries.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Mapping, Optional
 
@@ -54,6 +54,9 @@ class DeterministicReport:
     # profile attributes a conditional rule needs but the profile hasn't
     # answered yet — drives the hybrid "ask only what's needed" step.
     unanswered_questions: tuple[str, ...] = ()
+    # raw extracted field dicts per document — used by the consistency layer
+    # to compare values across documents (e.g. DOB on passport vs visa form).
+    extracted_fields: dict = field(default_factory=dict, compare=False, hash=False)
 
 
 def _doc_applies(doc: DocumentRule, profile: Mapping, attr_ids: set[str]) -> bool:
@@ -82,6 +85,7 @@ def run_deterministic(
     for_llm: list[FieldForLLM] = []
     errors: list[tuple[str, str]] = []
     needed_attrs: set[str] = set()
+    extracted_by_doc: dict[str, dict] = {}
 
     # 1. missing required documents — but only those that *apply* to this profile
     for doc in rules.documents:
@@ -104,6 +108,7 @@ def run_deterministic(
             continue
         try:
             extracted = extract(rule, entry.path)
+            extracted_by_doc[rule.id] = extracted
         except Exception as e:  # extractor failures are reported, not raised
             errors.append((rule.id, f"{type(e).__name__}: {e}"))
             continue
@@ -135,4 +140,5 @@ def run_deterministic(
         fields_for_llm=tuple(for_llm),
         extraction_errors=tuple(errors),
         unanswered_questions=tuple(unanswered),
+        extracted_fields=extracted_by_doc,
     )

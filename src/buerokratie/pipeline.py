@@ -8,9 +8,11 @@ Two distinct modes:
 """
 from __future__ import annotations
 
+from itertools import combinations
 from pathlib import Path
 from typing import Optional
 
+from .consistency import check_consistency
 from .deterministic import run_deterministic
 from .guidance import run_guidance as _run_guidance
 from .llm.client import LLMClient
@@ -63,7 +65,33 @@ def run_manifest(
         client = llm_client or LLMClient()
         findings = client.evaluate(det.fields_for_llm)
 
-    return build_report(manifest.applicant_country, det, findings)
+    # Compare every pair of successfully extracted documents for cross-document
+    # conflicts (e.g. DOB on passport vs visa form) and name discrepancies.
+    inconsistencies: list[dict] = []
+    name_matches: list[dict] = []
+    for (doc_a, fields_a), (doc_b, fields_b) in combinations(
+        det.extracted_fields.items(), 2
+    ):
+        for finding in check_consistency(fields_a, fields_b):
+            entry = {
+                "field": finding.field,
+                "doc_a": doc_a,
+                "doc_b": doc_b,
+                "value_a": finding.left,
+                "value_b": finding.right,
+                "verdict": finding.verdict,
+                "confidence": finding.confidence,
+            }
+            if finding.confidence == "high" and finding.verdict == "mismatch":
+                inconsistencies.append(entry)
+            elif finding.confidence == "advisory":
+                name_matches.append(entry)
+
+    return build_report(
+        manifest.applicant_country, det, findings,
+        inconsistencies=inconsistencies,
+        name_matches=name_matches,
+    )
 
 
 def run(
