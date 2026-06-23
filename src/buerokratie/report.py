@@ -39,6 +39,12 @@ class FullReport:
     # declared profile attributes the engine still needs to resolve conditional
     # requirements — what a front-end should ask the applicant next.
     unanswered_questions: list[str]
+    # cross-document conflicts: high-confidence mismatches (e.g. DOB differs
+    # between passport and visa form).
+    inconsistencies: list[dict] = field(default_factory=list)
+    # advisory name comparisons across documents (accounts for transliteration
+    # and OCR noise — never hard-fails, always informational).
+    name_matches: list[dict] = field(default_factory=list)
 
     def to_json(self, indent: int = 2) -> str:
         return json.dumps(asdict(self), indent=indent, ensure_ascii=False)
@@ -48,6 +54,8 @@ def build_report(
     country: str,
     det: DeterministicReport,
     findings: list[LLMFinding],
+    inconsistencies: list[dict] | None = None,
+    name_matches: list[dict] | None = None,
 ) -> FullReport:
     return FullReport(
         applicant_country=country,
@@ -70,4 +78,6 @@ def build_report(
             for f in findings
         ],
         unanswered_questions=list(det.unanswered_questions),
+        inconsistencies=inconsistencies or [],
+        name_matches=name_matches or [],
     )

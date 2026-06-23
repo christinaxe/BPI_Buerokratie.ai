@@ -126,3 +126,20 @@ def test_report_no_unanswered_questions_when_profile_complete():
         _us_complete_files(), skip_llm=True,
     )
     assert report.unanswered_questions == []
+
+
+def test_consistency_fields_present_and_populated():
+    # passport and national_visa_form both carry surname, given_names, and
+    # nationality. The us_complete fixture has matching data across both, so
+    # name_matches should have entries for those name fields and
+    # inconsistencies should be empty.
+    report = run_check(
+        "US", {"age_at_enrollment": 24, "funding_source": "savings"},
+        _us_complete_files(), skip_llm=True,
+    )
+    assert isinstance(report.inconsistencies, list)
+    assert isinstance(report.name_matches, list)
+    nm_fields = {e["field"] for e in report.name_matches}
+    assert "surname" in nm_fields
+    assert "given_names" in nm_fields
+    assert report.inconsistencies == []
