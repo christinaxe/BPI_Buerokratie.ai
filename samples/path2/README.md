@@ -2,7 +2,7 @@
 
 | file | how to read it |
 | --- | --- |
-| `path2_review.broken.json` |deterministic (`--skip-llm`); every problem list populated |
+| `path2_review.broken.json` | deterministic (`--skip-llm`); every problem list populated |
 | `path2_review.clean.json`  | deterministic; the all-pass shape |
 | `path2_review.clean.llm.json` | LLM on; shows a real `llm_findings`. Non-reproducible (model output varies), needs LM Studio. |
 
