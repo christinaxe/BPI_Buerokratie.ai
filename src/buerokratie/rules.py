@@ -91,7 +91,7 @@ def load_country_rules(country_code: str, rules_dir: Path = RULES_DIR) -> Countr
     path = rules_dir / f"{country_code.lower()}.yaml"
     if not path.exists():
         raise FileNotFoundError(f"no rule file for country '{country_code}' at {path}")
-    raw = yaml.safe_load(path.read_text())
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     return _parse_country(raw, source=str(path))
 
 
