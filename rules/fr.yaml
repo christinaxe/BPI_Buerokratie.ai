@@ -18,11 +18,21 @@
 # docs/design-decisions.md (#1, #2) for why rules live in YAML, and the US/IN
 # rule sets for the schema this file follows.
 #
+# UX NOTE: because every document is required: false, run_guidance() returns
+# an EMPTY requirements list for France — all the useful output is in
+# `process_steps`. The frontend should render France as "EU citizen — no visa
+# or residence permit required" plus the settling-in timeline, not as a blank
+# requirements panel.
+#
 # No `profile_schema` / `applies_when` is used: unlike the US or India paths,
 # nothing here branches on the applicant's profile — every French/EU student
 # follows the same no-visa path regardless of age or funding source. (Health
 # insurance still varies by personal choice — EHIC+exemption vs. direct GKV —
 # but that is offered as a `one_of` choice, not a profile-driven branch.)
+#
+# `est_weeks` (on each timeline block) is the rough processing/lead time in
+# weeks for that item, used by the timeline UI to position the dot. Values are
+# a first pass derived from France Timeline.xlsx — sanity-check with P8.
 #
 # Primary sources: Timelines/France Timeline.xlsx (steps + sources tab);
 # Requirements & Data Collections/Country specific requirements + Upload
@@ -78,6 +88,7 @@ documents:
     timeline:
       sequence: 4
       phase: pre_departure
+      est_weeks: 1
       start_by: "Check the expiry date before booking travel"
       official_wait: "No processing — this is a validity check, not an application"
       official_source: "https://www.study-in-germany.com/en/plan-your-studies/requirements/visa/"
@@ -111,6 +122,7 @@ documents:
     timeline:
       sequence: 2
       phase: pre_departure
+      est_weeks: 8
       start_by: "Months before semester start — typically Nov–Jan applications for an October intake"
       official_wait: "Varies by university; 4–12 weeks after a complete application is typical"
       official_source: "https://www.hochschulstart.de/en/"
@@ -156,6 +168,7 @@ documents:
     timeline:
       sequence: 7
       phase: post_arrival
+      est_weeks: 2
       start_by: "As soon as you have your admission letter — ideally before your enrolment deadline"
       official_wait: "1–2 weeks, no cost"
       official_source: "https://www.health-insurance.de/student/m10/"
@@ -185,6 +198,7 @@ documents:
     timeline:
       sequence: 7
       phase: post_arrival
+      est_weeks: 2
       start_by: "After Anmeldung, before your university's enrolment deadline"
       official_wait: "Provisional confirmation within 24 hours online; full activation 2–4 weeks"
       official_source: "https://www.tk.de/en/students"
@@ -213,6 +227,7 @@ documents:
     timeline:
       sequence: 5
       phase: post_arrival
+      est_weeks: 4
       start_by: "Within 14 days of moving in — this is German municipal law (Meldepflicht) and applies to every resident, EU citizen or not"
       official_wait: "Appointment wait 2–6 weeks in large cities; some offices allow walk-ins; the appointment itself takes 5–10 minutes"
       official_source: "https://service.berlin.de/dienstleistung/120686/"
@@ -236,6 +251,7 @@ process_steps:
     sequence: 1
     label: "University application and admission"
     phase: pre_departure
+    est_weeks: 8
     when: "Months before semester start — typically Nov–Jan applications for an October intake"
     official_wait: "Varies by university and programme"
     official_source: "https://www.hochschulstart.de/en/, https://www.uni-assist.de/en/"
@@ -250,6 +266,7 @@ process_steps:
     sequence: 3
     label: "Arrange housing in Germany"
     phase: pre_departure
+    est_weeks: 8
     when: "As early as possible — ideally the day you receive your admission letter"
     official_wait: "Highly variable: university dorms fill within days in Berlin/Munich/Frankfurt; the private market is slow and competitive"
     official_source: "https://www.studentenwerk.de/en/"
@@ -265,6 +282,7 @@ process_steps:
     sequence: 6
     label: "Travel to Germany"
     phase: pre_departure
+    est_weeks: 1
     when: "Any time before semester start — no minimum runway required for immigration purposes"
     official_wait: "—"
     official_source: "https://www.study-in-germany.com/en/plan-your-studies/requirements/visa/"
@@ -281,6 +299,7 @@ process_steps:
     sequence: 8
     label: "Anmeldung (address registration at Bürgeramt)"
     phase: post_arrival
+    est_weeks: 4
     when: "Within 14 days of moving in — legally required for every resident of Germany"
     official_wait: "Appointment wait 2–6 weeks in large cities; some offices allow walk-ins; appointment itself takes 5–10 minutes; Anmeldebescheinigung issued on the spot"
     official_source: "https://service.berlin.de/dienstleistung/120686/"
@@ -296,6 +315,7 @@ process_steps:
     sequence: 9
     label: "Sort out health insurance for enrolment"
     phase: post_arrival
+    est_weeks: 2
     when: "Before your university's enrolment deadline"
     official_wait: "EHIC + M10 exemption: 1–2 weeks, free. Direct GKV enrolment: provisional confirmation within 24 hours, full activation 2–4 weeks, roughly €120–130/month if under 30."
     official_source: "https://www.health-insurance.de/student/eu-eea/"
@@ -312,6 +332,7 @@ process_steps:
     sequence: 10
     label: "University enrolment (Immatrikulation)"
     phase: post_arrival
+    est_weeks: 2
     when: "Before semester begins — check your university's specific enrolment deadline"
     official_wait: "Set by the university; requires Anmeldebescheinigung + admission documents + proof of health insurance (M10 exemption or GKV confirmation)"
     official_source: "https://www.hochschulstart.de/en/"
