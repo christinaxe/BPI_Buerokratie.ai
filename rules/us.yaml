@@ -64,7 +64,7 @@ documents:
     timeline:
       sequence: 4
       phase: pre_departure
-      est_weeks: 8  # PLACEHOLDER — verify against travel.state.gov processing times
+      est_weeks: 8
       start_by: "Check expiry immediately; renew if needed at least 4 months before departure"
       official_wait: "6–8 weeks routine; 2–3 weeks expedited"
       official_source: "https://travel.state.gov/content/travel/en/passports/need-passport/processing-times.html"
@@ -100,7 +100,7 @@ documents:
     timeline:
       sequence: 6
       phase: pre_departure
-      est_weeks: 1  # PLACEHOLDER — self-filled form, 1–2 hours
+      est_weeks: 0
       start_by: "Complete before your Ausländerbehörde appointment"
       official_wait: "No wait — you fill this yourself. Allow 1–2 hours to complete accurately."
       official_source: "https://videx.diplo.de"
@@ -135,7 +135,7 @@ documents:
     timeline:
       sequence: 7
       phase: pre_departure
-      est_weeks: 1  # PLACEHOLDER — same-day turnaround; buffer of 1 wk for scheduling
+      est_weeks: 1
       start_by: "A few days before your appointment — photos must be recent"
       official_wait: "Same-day at most pharmacies and photo studios"
       official_source: "https://www.germany.info/us-en/service/visa/student-visa/1626404"
@@ -162,7 +162,7 @@ documents:
     timeline:
       sequence: 2
       phase: pre_departure
-      est_weeks: 24  # PLACEHOLDER — 4–6 months; use 24 wks as mid-range conservative
+      est_weeks: 24
       start_by: "4–6 months before semester start (6–9 months for competitive or NC-restricted programmes)"
       official_wait: "4–12 weeks after submitting a complete application, depending on the university"
       official_source: "https://www.hochschulstart.de/en/"
@@ -220,7 +220,7 @@ documents:
     timeline:
       sequence: 13
       phase: post_arrival
-      est_weeks: 2  # PLACEHOLDER — confirmation 24h, full activation 2–4 wks
+      est_weeks: 4
       start_by: "Immediately after receiving your Immatrikulationsbescheinigung"
       official_wait: "Confirmation (Mitgliedsbescheinigung) within 24 hours via app. Full activation 2–4 weeks."
       official_source: "https://www.tk.de/en/students"
@@ -249,7 +249,7 @@ documents:
     timeline:
       sequence: 8
       phase: pre_departure
-      est_weeks: 2  # PLACEHOLDER — 1–3 business days confirmation; 2 wks buffer
+      est_weeks: 1
       start_by: "Research providers 4–8 weeks before departure"
       official_wait: "Enrollment confirmation typically within 1–3 business days of application"
       official_source: "https://www.mawista.com/en/"
@@ -276,7 +276,7 @@ documents:
     timeline:
       sequence: 13
       phase: post_arrival
-      est_weeks: 2  # PLACEHOLDER — same as public_gkv; confirm activation timeline
+      est_weeks: 4
       start_by: "Immediately after receiving your Immatrikulationsbescheinigung"
       official_wait: "Confirmation within 24 hours. Full activation 2–4 weeks."
       official_source: "https://www.tk.de/en/students"
@@ -301,7 +301,7 @@ documents:
     timeline:
       sequence: 8
       phase: pre_departure
-      est_weeks: 2  # PLACEHOLDER — 1–3 business days confirmation; 2 wks buffer
+      est_weeks: 2 
       start_by: "Research providers 4–8 weeks before departure; enroll before or on arrival"
       official_wait: "Enrollment confirmation typically within 1–3 business days"
       official_source: "https://www.mawista.com/en/"
@@ -329,7 +329,7 @@ documents:
     timeline:
       sequence: 5
       phase: pre_departure
-      est_weeks: 4  # PLACEHOLDER — 2–4 wks from award body; 4 wks conservative
+      est_weeks: 4
       start_by: "Request immediately once your scholarship is confirmed"
       official_wait: "Varies by awarding body — typically issued within 2–4 weeks of award confirmation"
       official_source: "https://www.daad.de/en/study-and-research-in-germany/scholarships/"
@@ -355,7 +355,7 @@ documents:
     timeline:
       sequence: 5
       phase: pre_departure
-      est_weeks: 6  # PLACEHOLDER — ~3–4 wks total per Fintiba FAQ; 6 wks buffer
+      est_weeks: 4
       start_by: "6–8 weeks before departure"
       official_wait: >
         Account open in 1–3 business days; international wire clears in
@@ -391,7 +391,7 @@ documents:
     timeline:
       sequence: 5
       phase: pre_departure
-      est_weeks: 4  # PLACEHOLDER — 2–4 wks for statements + translations
+      est_weeks: 4
       start_by: "6–8 weeks before departure"
       official_wait: "Self-gathered — no official processing. Allow 2–4 weeks for collecting statements and translations."
       official_source: "https://www.auswaertiges-amt.de/en/visa-service/buergerservice/faq/-/606756"
@@ -418,7 +418,7 @@ documents:
     timeline:
       sequence: 5
       phase: pre_departure
-      est_weeks: 6  # PLACEHOLDER — 2–4 wks processing + coordination overhead; 6 wks safe
+      est_weeks: 4
       start_by: "At least 8 weeks before departure — your sponsor must visit an office in person"
       official_wait: "Processing time varies by Ausländerbehörde — typically 2–4 weeks."
       official_source: "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/migration/verpflichtungserklaerung.html"
@@ -444,7 +444,7 @@ documents:
     timeline:
       sequence: 5
       phase: pre_departure
-      est_weeks: 8  # PLACEHOLDER — private 2–4 wks; federal longer; 8 wks conservative
+      est_weeks: 8 
       start_by: "Apply for the loan 3–6 months before departure"
       official_wait: "Federal loans: disbursement aligned with academic year. Private loans: approval in 2–4 weeks."
       official_source: "https://studentaid.gov/understand-aid/types/loans"
@@ -472,7 +472,7 @@ documents:
     timeline:
       sequence: 11
       phase: post_arrival
-      est_weeks: 4  # PLACEHOLDER — 2–6 wks appointment wait in large cities
+      est_weeks: 6
       start_by: "Within 14 days of moving in — book the appointment the day you confirm your address"
       official_wait: "Appointment wait: 2–6 weeks in large cities. Walk-ins at some offices. Issued on the spot during the 5–10 minute appointment."
       official_source: "https://service.berlin.de/dienstleistung/120686/"

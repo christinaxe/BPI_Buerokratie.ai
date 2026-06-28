@@ -99,7 +99,7 @@ documents:
     timeline:
       sequence: 4
       phase: pre_departure
-      est_weeks: 6  # PLACEHOLDER — Normal 2–6 wks; Tatkaal 1–3 days; 6 wks conservative
+      est_weeks: 6
       start_by: "Check expiry immediately; renew at least 4 months before your planned VFS appointment"
       official_wait: "Normal: 2–6 weeks. Tatkaal: 1–3 business days."
       official_source: "https://passportindia.gov.in/"
@@ -150,7 +150,7 @@ documents:
     timeline:
       sequence: 6
       phase: pre_departure
-      est_weeks: 8  # PLACEHOLDER — 1 day to 8+ weeks; 8 wks worst-case buffer
+      est_weeks: 8
       start_by: "Submit CSP application after APS certificate and Sperrkonto confirmation are in hand"
       official_wait: "CSP pre-review: officially 2–8 weeks, but real-world range is 1 day to 8+ weeks. Displayed waiting list figures are unreliable."
       official_source: "https://digital.diplo.de/studium, https://india.diplo.de/in-en/service/2756350-2756350"
@@ -191,7 +191,7 @@ documents:
     timeline:
       sequence: 7
       phase: pre_departure
-      est_weeks: 1  # PLACEHOLDER — same-day; 1 wk buffer for scheduling
+      est_weeks: 1
       start_by: "A few days before your VFS biometrics appointment — photos must be recent"
       official_wait: "Same-day at any photo studio"
       official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
@@ -216,7 +216,7 @@ documents:
     timeline:
       sequence: 1
       phase: pre_departure
-      est_weeks: 24  # PLACEHOLDER — 4–12 wks response; apply 8–9 months out; 24 wks mid-range
+      est_weeks: 24
       start_by: "Start university application 30–36 weeks before semester start (8–9 months)"
       official_wait: "4–12 weeks after submitting a complete application, depending on the university"
       official_source: "https://www.hochschulstart.de/en/"
@@ -251,7 +251,7 @@ documents:
     timeline:
       sequence: 3
       phase: pre_departure
-      est_weeks: 3  # PLACEHOLDER — 2–4 wks if translations needed; 3 wks average
+      est_weeks: 3
       start_by: "Gather all transcripts as soon as you have your admission letter; translations add 1–2 weeks"
       official_wait: "Self-gathered. Allow 2–4 weeks if notarized translations are needed."
       official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
@@ -286,7 +286,7 @@ documents:
     timeline:
       sequence: 5
       phase: pre_departure
-      est_weeks: 2  # PLACEHOLDER — 1–2 wks self-written with revisions
+      est_weeks: 2 
       start_by: "Draft alongside your CSP application; allow 1–2 weeks for revisions"
       official_wait: "No official processing — you write this yourself."
       official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
@@ -311,7 +311,7 @@ documents:
     timeline:
       sequence: 5
       phase: pre_departure
-      est_weeks: 1  # PLACEHOLDER — self-prepared; 1 wk for drafting and review
+      est_weeks: 1
       start_by: "Prepare alongside your motivation letter and CSP application"
       official_wait: "No official processing — self-prepared."
       official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
@@ -451,7 +451,7 @@ documents:
     timeline:
       sequence: 5
       phase: pre_departure
-      est_weeks: 1  # PLACEHOLDER — 1–3 days; 1 wk buffer for shopping around
+      est_weeks: 1
       start_by: "2–4 weeks before your VFS biometrics appointment"
       official_wait: "Arranged in 1–3 days from an approved insurer"
       official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
@@ -529,7 +529,7 @@ documents:
     timeline:
       sequence: 13
       phase: post_arrival
-      est_weeks: 2  # PLACEHOLDER — electronic confirmation 24h; full activation 2–4 wks
+      est_weeks: 4
       start_by: "Immediately after receiving your Immatrikulationsbescheinigung"
       official_wait: "Confirmation (Mitgliedsbescheinigung) within 24 hours via app. Full activation 2–4 weeks."
       official_source: "https://www.tk.de/en/students"
@@ -557,7 +557,7 @@ documents:
     timeline:
       sequence: 5
       phase: pre_departure
-      est_weeks: 2  # PLACEHOLDER — 1–3 business days confirmation; 2 wks buffer
+      est_weeks: 2 
       start_by: "Research providers 4–8 weeks before departure; apply before or on arrival"
       official_wait: "Enrollment confirmation typically within 1–3 business days"
       official_source: "https://www.mawista.com/en/"
@@ -584,7 +584,7 @@ documents:
     timeline:
       sequence: 5
       phase: pre_departure
-      est_weeks: 2  # PLACEHOLDER — 1–3 business days confirmation; 2 wks buffer
+      est_weeks: 2
       start_by: "Research providers 4–8 weeks before departure; enroll before or on arrival"
       official_wait: "Enrollment confirmation typically within 1–3 business days"
       official_source: "https://www.mawista.com/en/"
@@ -651,7 +651,7 @@ documents:
     timeline:
       sequence: 2
       phase: pre_departure
-      est_weeks: 4  # PLACEHOLDER — 1–4 wks from prior university; 4 wks conservative
+      est_weeks: 4
       start_by: "Request from your university as soon as you have your admission letter; allow 2–4 weeks"
       official_wait: "Set by your university — typically 1–4 weeks."
       official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
@@ -682,7 +682,7 @@ documents:
     timeline:
       sequence: 2
       phase: pre_departure
-      est_weeks: 4  # PLACEHOLDER — results 1–13 days; slot wait adds weeks; 4 wks total
+      est_weeks: 4
       start_by: "28–32 weeks before VFS appointment; register immediately when slots open"
       official_wait: "IELTS computer-delivered: results in 1–3 days. IELTS paper: 13 days. TOEFL iBT: ~6 days."
       official_source: "https://www.ielts.org, https://www.ets.org/toefl.html"
@@ -751,7 +751,7 @@ documents:
     timeline:
       sequence: 2
       phase: pre_departure
-      est_weeks: 10  # PLACEHOLDER — TestDaF registration to cert ~10–14 wks total
+      est_weeks: 10
       start_by: "28–32 weeks before VFS appointment; book TestDaF immediately when dates open"
       official_wait: "TestDaF: 6 weeks paper / 3 weeks digital. Goethe: results within 6–8 weeks."
       official_source: "https://www.testdaf.de, https://www.goethe.de/en"
@@ -797,7 +797,7 @@ documents:
     timeline:
       sequence: 4
       phase: pre_departure
-      est_weeks: 4  # PLACEHOLDER — 2–4 wks from awarding body; 4 wks conservative
+      est_weeks: 4
       start_by: "Request immediately once your scholarship is confirmed"
       official_wait: "Varies by awarding body — typically 2–4 weeks after confirmation"
       official_source: "https://www.daad.org/en/"
@@ -825,7 +825,7 @@ documents:
     timeline:
       sequence: 4
       phase: pre_departure
-      est_weeks: 6  # PLACEHOLDER — ~3–4 wks total; 6 wks buffer for Indian bank wire delays
+      est_weeks: 4
       start_by: "16–20 weeks before planned VFS appointment — can run in parallel with APS"
       official_wait: "Account open in 1–3 business days; international wire clears in 3–7 days; confirmation letter ready 1–2 weeks after funds arrive. Total: ~3–4 weeks."
       official_source: "https://www.expatrio.com/de/, https://www.fintiba.com/de"
@@ -861,7 +861,7 @@ documents:
     timeline:
       sequence: 4
       phase: pre_departure
-      est_weeks: 6  # PLACEHOLDER — Prodigy 2–4 wks, Indian banks 4–8 wks; 6 wks average
+      est_weeks: 8
       start_by: "Apply for the loan 4–6 months before departure; allow time for disbursement into Sperrkonto"
       official_wait: "Prodigy Finance: 2–4 weeks. Indian banks: 4–8 weeks."
       official_source: "https://prodigyfinance.com/"
@@ -893,7 +893,7 @@ documents:
     timeline:
       sequence: 4
       phase: pre_departure
-      est_weeks: 4  # PLACEHOLDER — 2–4 wks including notarized translations
+      est_weeks: 4
       start_by: "6–8 weeks before VFS appointment; allow time for translation if needed"
       official_wait: "Self-gathered. Allow 2–4 weeks for collecting statements and notarized translations."
       official_source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
@@ -923,7 +923,7 @@ documents:
     timeline:
       sequence: 4
       phase: pre_departure
-      est_weeks: 6  # PLACEHOLDER — 2–4 wks processing + coordination overhead; 6 wks safe
+      est_weeks: 4
       start_by: "At least 8–10 weeks before VFS appointment — your sponsor must visit an office in person"
       official_wait: "Processing time varies by Ausländerbehörde — typically 2–4 weeks."
       official_source: "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/migration/verpflichtungserklaerung.html"
@@ -953,7 +953,7 @@ documents:
     timeline:
       sequence: 11
       phase: post_arrival
-      est_weeks: 4  # PLACEHOLDER — 2–6 wks appointment wait in large cities
+      est_weeks: 6
       start_by: "Within 14 days of moving in (legally required) — book the appointment the day you confirm your address"
       official_wait: "Appointment wait: 2–6 weeks in large cities. Walk-ins at some offices. Document issued on the spot during the 5–10 minute appointment."
       official_source: "https://service.berlin.de/dienstleistung/120686/"
@@ -979,7 +979,7 @@ documents:
     timeline:
       sequence: 14
       phase: post_arrival
-      est_weeks: 0  # No lead time — paid at the appointment itself
+      est_weeks: 0
       start_by: "Paid at your Ausländerbehörde appointment"
       official_wait: "No advance wait — paid and receipted on the day."
       official_source: "https://www.berlin.de/einwanderung/aufenthalt/aufenthaltstitel/"
