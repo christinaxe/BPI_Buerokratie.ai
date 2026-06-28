@@ -139,25 +139,37 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .b-req{background:var(--danger-bg);color:var(--danger)}
 .b-cond{background:var(--warn-bg);color:var(--warn)}
 
-/* timeline */
-.tl-full{display:flex;flex-direction:column;gap:0}
-.tl-row{display:grid;grid-template-columns:120px 24px 1fr;gap:12px;padding:12px 0}
-.tl-row-date{font-family:var(--fm);font-size:11px;color:var(--ink3);text-align:right;padding-top:2px}
-.tl-connector{display:flex;flex-direction:column;align-items:center;gap:0}
-.tl-dot-full{width:12px;height:12px;border-radius:50%;flex-shrink:0}
-.tl-line-full{width:2px;flex:1;background:var(--border);min-height:10px}
-.tl-row:last-child .tl-line-full{display:none}
-.td-now{background:var(--accent)}
-.td-soon{background:#D4A017}
-.td-later{background:var(--border2)}
-.td-arrival{background:var(--success)}
-.tl-content{}
-.tl-task{font-size:14px;font-weight:500;color:var(--ink);margin-bottom:6px}
-.tl-urgency{display:inline-block;font-family:var(--fm);font-size:10px;padding:2px 8px;border-radius:20px;margin-left:8px;vertical-align:middle}
-.u-now{background:var(--danger-bg);color:var(--danger)}
-.u-soon{background:var(--warn-bg);color:var(--warn)}
-.u-later{background:var(--bg3);color:var(--ink3)}
-.tl-detail{display:flex;flex-direction:column;gap:6px}
+/* visual timeline */
+.vtl-wrapper{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.vtl-scroll{position:relative;min-width:820px;padding:100px 56px 110px}
+.vtl-rail{position:absolute;top:50%;left:56px;right:56px;height:3px;transform:translateY(-50%);border-radius:2px;background:var(--border2);overflow:visible}
+.vtl-rail-pre{position:absolute;top:0;left:0;height:100%;background:var(--brand);border-radius:2px 0 0 2px}
+.vtl-rail-post{position:absolute;top:0;right:0;height:100%;background:var(--success);border-radius:0 2px 2px 0}
+.vtl-arrival{position:absolute;top:-32px;bottom:-32px;width:2px;background:var(--accent);transform:translateX(-50%);z-index:1}
+.vtl-arrival-flag{position:absolute;top:-28px;left:50%;transform:translateX(-50%);font-family:var(--fm);font-size:9px;color:var(--accent);white-space:nowrap;background:#fff;padding:1px 5px;border:1px solid var(--accent);border-radius:10px}
+.vtl-dot-wrap{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:2}
+.vtl-dot-wrap.above{flex-direction:column-reverse;bottom:calc(50% - 1.5px)}
+.vtl-dot-wrap.below{top:calc(50% - 1.5px)}
+.vtl-stem{width:1.5px;height:28px;background:var(--border2)}
+.vtl-btn{width:15px;height:15px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px var(--border2);transition:transform .15s,box-shadow .15s;background:var(--border2)}
+.vtl-btn.pre{background:var(--brand)}
+.vtl-btn.post{background:var(--success)}
+.vtl-btn.step{background:var(--ink3)}
+.vtl-dot-wrap:hover .vtl-btn,.vtl-dot-wrap.active .vtl-btn{transform:scale(1.45);box-shadow:0 0 0 2px currentColor}
+.vtl-tag{font-size:10px;font-weight:500;color:var(--ink);text-align:center;max-width:130px;line-height:1.3;white-space:normal;word-break:break-word}
+.vtl-weeks{font-family:var(--fm);font-size:9px;color:var(--ink3);margin-top:2px}
+/* detail panel */
+.vtl-detail{border:1px solid var(--border);border-radius:var(--r);margin-top:16px;display:none}
+.vtl-detail.open{display:block}
+.vtl-dh{display:flex;align-items:flex-start;justify-content:space-between;padding:12px 16px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.vtl-dh-title{font-size:14px;font-weight:700;color:var(--ink)}
+.vtl-dh-sub{font-family:var(--fm);font-size:10px;color:var(--ink3);margin-top:2px}
+.vtl-dclose{background:none;border:none;font-size:18px;color:var(--ink3);cursor:pointer;padding:0;line-height:1;flex-shrink:0}
+.vtl-db{padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+/* phase labels */
+.vtl-phase-labels{display:flex;justify-content:space-between;padding:4px 56px 0;font-family:var(--fm);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+.vtl-pl-pre{color:var(--brand)}
+.vtl-pl-post{color:var(--success)}
 
 /* alerts */
 .alert{padding:14px 16px;border-radius:var(--r2);margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
@@ -457,31 +469,24 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
           This timeline is generated based on your stated dates and typical processing times from official sources and community reports. Treat it as a minimum — earlier is always better. Processing times can vary significantly.
         </div>
 
-        <div class="tl-full">
-          <!-- PERSON 8: this single row is the markup pattern to build from.
-               Repeat it once per timeline item, fed from real data:
-               window.latestGuidance.requirements[].fulfill_with[].timeline
-                 (fields: est_weeks, start_by, official_wait, official_source,
-                  real_world_notes, community_source)
-               and/or window.latestGuidance.process_steps[]
-                 (fields: when, official_wait, official_source,
-                  real_world_notes, community_source).
-               Use window.latestGuidance._meta.targetDate as the line's end
-               point. Remove this comment once it's wired up. -->
-          <div class="tl-row">
-            <div class="tl-row-date">Example date</div>
-            <div class="tl-connector"><div class="tl-dot-full td-now"></div><div class="tl-line-full"></div></div>
-            <div class="tl-content">
-              <div class="tl-task">Example step <span class="tl-urgency u-now">Do this now</span></div>
-              <div class="tl-detail">
-                <div class="src-block sb-gov" style="margin-bottom:0;padding:10px 12px 10px 38px">
-                  <div class="src-icon" style="top:10px">G</div>
-                  Example official-source note.
-                  <div class="src-footer">Source: example.gov</div>
-                </div>
-              </div>
-            </div>
+        <div class="vtl-phase-labels">
+          <span class="vtl-pl-pre">Pre-departure</span>
+          <span class="vtl-pl-post">Post-arrival</span>
+        </div>
+        <div class="vtl-wrapper">
+          <div class="vtl-scroll" id="vtl-scroll">
+            <div class="vtl-rail" id="vtl-rail"></div>
           </div>
+        </div>
+        <div class="vtl-detail" id="vtl-detail">
+          <div class="vtl-dh">
+            <div>
+              <div class="vtl-dh-title" id="vtl-d-title">—</div>
+              <div class="vtl-dh-sub" id="vtl-d-sub">—</div>
+            </div>
+            <button class="vtl-dclose" onclick="closeVtlDetail()" aria-label="Close">×</button>
+          </div>
+          <div class="vtl-db" id="vtl-d-body"></div>
         </div>
 
       <!-- UPLOAD SECTION -->
@@ -515,7 +520,7 @@ const API_BASE = 'http://localhost:5000';
 const COUNTRIES = [
   { label: "United States", code: "US" },
   { label: "India", code: "IN" },
-  { label: "Turkey", code: "TK" },
+  { label: "Turkey", code: "TR" },
   { label: "France", code: "FR" },
 ];
 
@@ -807,6 +812,7 @@ function renderGuidanceReport(data) {
   }
 
   renderProcessSteps(data);
+  renderTimeline(data);
 }
 
 // ---------- REVIEW (Path 2) ----------
@@ -865,6 +871,229 @@ async function submitReview() {
   const res = await fetch(`${API_BASE}/check`, { method: 'POST', body: form });
   const data = await res.json();
   renderReviewReport(data);
+}
+
+// ---------- VISUAL TIMELINE ----------
+let vtlItems = [];
+let vtlActive = null;
+
+function renderTimeline(data) {
+  const scroll = document.getElementById('vtl-scroll');
+  const rail   = document.getElementById('vtl-rail');
+  if (!scroll || !rail) return;
+
+  // Remove any previously rendered dots (keep the rail div)
+  scroll.querySelectorAll('.vtl-dot-wrap,.vtl-arrival').forEach(el => el.remove());
+  rail.innerHTML = '';
+  document.getElementById('vtl-detail').classList.remove('open');
+  vtlItems = [];
+  vtlActive = null;
+
+  // --- Collect items from requirements ---
+  (data.requirements || []).forEach(req => {
+    const doc = req.fulfill_with && req.fulfill_with[0];
+    if (!doc || !doc.timeline) return;
+    const t = doc.timeline;
+    if (t.sequence == null) return;
+    vtlItems.push({
+      id: doc.doc_id,
+      title: req.label,
+      sequence: +t.sequence,
+      phase: t.phase || 'pre_departure',
+      est_weeks: t.est_weeks != null ? +t.est_weeks : null,
+      start_by: t.start_by,
+      official_wait: t.official_wait,
+      official_source: t.official_source,
+      real_world_notes: t.real_world_notes,
+      community_source: t.community_source,
+      kind: 'document',
+    });
+  });
+
+  // --- Collect items from process_steps ---
+  (data.process_steps || []).forEach(step => {
+    if (step.sequence == null) return;
+    vtlItems.push({
+      id: step.id,
+      title: step.label,
+      sequence: +step.sequence,
+      phase: step.phase || 'pre_departure',
+      est_weeks: null,
+      start_by: step.when,
+      official_wait: step.official_wait,
+      official_source: step.official_source,
+      real_world_notes: step.real_world_notes,
+      community_source: step.community_source,
+      kind: 'step',
+    });
+  });
+
+  if (vtlItems.length === 0) return;
+
+  vtlItems.sort((a, b) => a.sequence - b.sequence);
+
+  // Fixed equal spacing: guarantee no overlap regardless of sequence clustering.
+  const PAD      = 56;   // matches .vtl-scroll padding-left / padding-right
+  const MIN_SLOT = 160;  // minimum px between adjacent dots
+  const n        = vtlItems.length;
+  const totalWidth = Math.max(820, PAD * 2 + (n - 1) * MIN_SLOT);
+  scroll.style.minWidth = totalWidth + 'px';
+
+  const railWidth = totalWidth - PAD * 2;
+  const slotPx    = n > 1 ? railWidth / (n - 1) : 0;
+  vtlItems.forEach((item, idx) => { item.leftPx = PAD + idx * slotPx; });
+
+  // Find arrival split: midpoint between last pre_departure and first post_arrival dot
+  const preItems  = vtlItems.filter(i => i.phase === 'pre_departure');
+  const postItems = vtlItems.filter(i => i.phase === 'post_arrival');
+  const arrivalPx = preItems.length && postItems.length
+    ? (preItems[preItems.length - 1].leftPx + postItems[0].leftPx) / 2
+    : null;
+
+  // Colour rail sections in px (rail element starts at PAD from scroll left)
+  if (arrivalPx != null) {
+    const preW = arrivalPx - PAD;
+    const pre  = document.createElement('div');
+    pre.className = 'vtl-rail-pre';
+    pre.style.width = preW + 'px';
+    const post = document.createElement('div');
+    post.className = 'vtl-rail-post';
+    post.style.left  = preW + 'px';
+    post.style.width = (railWidth - preW) + 'px';
+    rail.appendChild(pre);
+    rail.appendChild(post);
+
+    // Arrival marker: absolute px from scroll container left edge
+    const marker = document.createElement('div');
+    marker.className = 'vtl-arrival';
+    marker.style.left = arrivalPx + 'px';
+    const flag = document.createElement('div');
+    flag.className = 'vtl-arrival-flag';
+    flag.textContent = '✈ Arrival';
+    marker.appendChild(flag);
+    scroll.appendChild(marker);
+  }
+
+  // Render dots — alternate above / below by index
+  vtlItems.forEach((item, idx) => {
+    const isAbove = idx % 2 === 0;
+    const wrap = document.createElement('div');
+    wrap.className = 'vtl-dot-wrap ' + (isAbove ? 'above' : 'below');
+
+    wrap.style.left = item.leftPx + 'px';
+
+    const btn = document.createElement('div');
+    btn.className = 'vtl-btn ' + (item.kind === 'step' ? 'step' : item.phase === 'post_arrival' ? 'post' : 'pre');
+
+    const stem = document.createElement('div');
+    stem.className = 'vtl-stem';
+
+    const tag = document.createElement('div');
+    tag.className = 'vtl-tag';
+    // Shorten very long labels for the dot tag
+    const shortTitle = item.title.length > 40 ? item.title.slice(0, 38) + '…' : item.title;
+    tag.textContent = shortTitle;
+
+    const weeksEl = document.createElement('div');
+    weeksEl.className = 'vtl-weeks';
+    weeksEl.textContent = item.est_weeks != null
+      ? (item.est_weeks === 0 ? 'same day' : `~${item.est_weeks}w`)
+      : '';
+
+    if (isAbove) {
+      // above: tag → weeks → stem → btn
+      wrap.appendChild(weeksEl);
+      wrap.appendChild(tag);
+      wrap.appendChild(stem);
+      wrap.appendChild(btn);
+    } else {
+      // below: btn → stem → tag → weeks
+      wrap.appendChild(btn);
+      wrap.appendChild(stem);
+      wrap.appendChild(tag);
+      wrap.appendChild(weeksEl);
+    }
+
+    wrap.addEventListener('click', () => openVtlDetail(idx, wrap));
+    scroll.appendChild(wrap);
+  });
+}
+
+function openVtlDetail(idx, wrap) {
+  // Deactivate old
+  if (vtlActive) vtlActive.classList.remove('active');
+  if (vtlActive === wrap) {
+    vtlActive = null;
+    document.getElementById('vtl-detail').classList.remove('open');
+    return;
+  }
+  vtlActive = wrap;
+  wrap.classList.add('active');
+
+  const item = vtlItems[idx];
+  document.getElementById('vtl-d-title').textContent = item.title;
+
+  // Sub-line: phase tag + est_weeks
+  const phaseLabel = item.phase === 'post_arrival' ? 'Post-arrival' : 'Pre-departure';
+  const weeksLabel = item.est_weeks != null
+    ? (item.est_weeks === 0 ? ' · Same-day' : ` · ~${item.est_weeks} weeks`)
+    : '';
+  document.getElementById('vtl-d-sub').textContent = phaseLabel + weeksLabel;
+
+  const body = document.getElementById('vtl-d-body');
+  body.innerHTML = '';
+
+  // 1. Estimated time block
+  if (item.est_weeks != null || item.official_wait) {
+    const timeEl = document.createElement('div');
+    timeEl.style.cssText = 'font-family:var(--fm);font-size:12px;color:var(--ink2);padding:8px 12px;background:var(--bg2);border-radius:var(--r2);display:flex;align-items:center;gap:8px';
+    const icon = document.createElement('i');
+    icon.className = 'ti ti-clock';
+    icon.style.cssText = 'font-size:14px;color:var(--ink3);flex-shrink:0';
+    const txt = document.createElement('span');
+    txt.innerHTML = item.est_weeks != null
+      ? `<strong>Est. time:</strong> ${item.est_weeks === 0 ? 'No wait' : `~${item.est_weeks} weeks`}` +
+        (item.official_wait ? ` — ${item.official_wait}` : '')
+      : (item.official_wait || '');
+    timeEl.appendChild(icon);
+    timeEl.appendChild(txt);
+    body.appendChild(timeEl);
+  }
+
+  // 2. Official source block
+  if (item.start_by || item.official_wait || item.official_source) {
+    const govEl = document.createElement('div');
+    govEl.className = 'src-block sb-gov';
+    govEl.style.marginBottom = '0';
+    let govHTML = '<div class="src-icon">G</div>';
+    if (item.start_by) govHTML += `<strong>When to start:</strong> ${item.start_by}<br>`;
+    if (item.official_wait && item.kind !== 'step') govHTML += `<strong>Official processing:</strong> ${item.official_wait}`;
+    else if (item.official_wait) govHTML += item.official_wait;
+    if (item.official_source) {
+      govHTML += `<div class="src-footer">Source: <a href="${item.official_source}" target="_blank" rel="noopener">${item.official_source}</a></div>`;
+    }
+    govEl.innerHTML = govHTML;
+    body.appendChild(govEl);
+  }
+
+  // 3. Real-world note
+  if (item.real_world_notes) {
+    const tpEl = document.createElement('div');
+    tpEl.className = 'src-block sb-tp';
+    tpEl.style.marginBottom = '0';
+    tpEl.innerHTML = `<div class="src-icon">T</div>${item.real_world_notes}` +
+      (item.community_source ? `<div class="src-footer">Source: ${item.community_source}</div>` : '');
+    body.appendChild(tpEl);
+  }
+
+  document.getElementById('vtl-detail').classList.add('open');
+  document.getElementById('vtl-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeVtlDetail() {
+  if (vtlActive) vtlActive.classList.remove('active');
+  vtlActive = null;
+  document.getElementById('vtl-detail').classList.remove('open');
 }
 
 // ---------- TABS ----------
