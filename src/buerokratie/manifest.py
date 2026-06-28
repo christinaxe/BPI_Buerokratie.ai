@@ -115,7 +115,7 @@ def load_manifest(applicant_dir: Path) -> Manifest:
     manifest_path = applicant_dir / "manifest.json"
     if not manifest_path.exists():
         raise ManifestError(f"no manifest.json in {applicant_dir}")
-    raw = json.loads(manifest_path.read_text())
+    raw = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     if not isinstance(raw, dict):
         raise ManifestError(f"{manifest_path}: top level must be an object")

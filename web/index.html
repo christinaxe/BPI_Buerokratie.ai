@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>bürocracy.ai — Prototype 2 (Chat intake + Report)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --brand:#1B3A6B;--brand-bg:#EEF4FB;--brand-border:#B5D4F4;
+  --accent:#E84B3A;
+  --ink:#111;--ink2:#555;--ink3:#999;
+  --bg:#fff;--bg2:#F7F8FA;--bg3:#F0F2F5;
+  --border:#E4E6EA;--border2:#CBD0DA;
+  --success-bg:#EAF7EF;--success:#1E7A45;
+  --warn-bg:#FEF6E4;--warn:#996600;
+  --danger-bg:#FDECEA;--danger:#B92D2D;
+  --gov-bg:#EBF5FF;--gov:#0C4A8C;--gov-border:#A3C9F0;
+  --tp-bg:#FEF9EC;--tp:#7A5200;--tp-border:#F0D98A;
+  --ff:'Syne',sans-serif;--fm:'DM Mono',monospace;
+  --r:10px;--r2:6px;
+}
+body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
+.shell{max-width:1100px;margin:0 auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);background:#fff;position:sticky;top:0;z-index:100}
+.logo{font-size:20px;font-weight:700;letter-spacing:-0.5px}
+.logo em{color:var(--brand);font-style:normal}
+.logo-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:2px;vertical-align:middle;margin-bottom:3px}
+.proto-tag{font-family:var(--fm);font-size:10px;background:var(--bg2);border:1px solid var(--border);padding:3px 10px;border-radius:20px;color:var(--ink3)}
+
+.tab-nav{display:flex;border-bottom:1px solid var(--border);background:#fff;padding:0 32px}
+.tnav{font-family:var(--ff);font-size:13px;font-weight:500;padding:13px 18px;border:none;background:none;cursor:pointer;color:var(--ink3);border-bottom:2.5px solid transparent;display:flex;align-items:center;gap:7px;transition:color .15s,border-color .15s}
+.tnav.on{color:var(--brand);border-bottom-color:var(--brand)}
+.tnav:hover:not(.on){color:var(--ink2)}
+.tnav-num{font-family:var(--fm);font-size:10px;width:18px;height:18px;border-radius:50%;background:var(--bg3);color:var(--ink3);display:flex;align-items:center;justify-content:center}
+.tnav.on .tnav-num{background:var(--brand);color:#fff}
+.tnav.done .tnav-num{background:var(--success-bg);color:var(--success)}
+.tnav.done{color:var(--ink2)}
+
+.panel{display:none}
+.panel.on{display:block}
+
+/* ========= PANEL 1: CHAT INTAKE ========= */
+.chat-layout{display:grid;grid-template-columns:1fr 260px;min-height:600px;border-bottom:1px solid var(--border)}
+.chat-main{display:flex;flex-direction:column;border-right:1px solid var(--border)}
+.chat-thread{flex:1;padding:24px 32px;display:flex;flex-direction:column;gap:14px}
+
+.cmsg{display:flex;gap:10px;align-items:flex-start}
+.cmsg.u{flex-direction:row-reverse}
+.cm-av{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;margin-top:1px}
+.cm-av.bot{background:var(--brand);color:#fff;font-family:var(--fm);font-weight:500}
+.cm-av.usr{background:var(--bg3);color:var(--ink2)}
+.cm-bub{max-width:78%;font-size:13.5px;line-height:1.6;padding:10px 14px;border-radius:12px;color:var(--ink2)}
+.cmsg:not(.u) .cm-bub{background:var(--bg2);border:1px solid var(--border)}
+.cmsg.u .cm-bub{background:var(--brand-bg);color:#185FA5;border:1px solid var(--brand-border)}
+.cm-bub strong{color:var(--ink);font-weight:500}
+.cm-bub .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-family:var(--ff);font-size:12px;padding:5px 12px;border:1px solid var(--border2);border-radius:20px;cursor:pointer;color:var(--ink2);background:#fff;transition:all .12s}
+.chip:hover{border-color:var(--brand);color:var(--brand)}
+.chip:disabled{opacity:.5;cursor:default}
+
+.chat-inp-area{padding:16px 32px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;background:#fff}
+.cinp{flex:1;font-family:var(--ff);font-size:13px;border:1px solid var(--border2);border-radius:var(--r2);padding:9px 12px;background:#fff;color:var(--ink);resize:none;outline:none;min-height:38px;line-height:1.4}
+.cinp:focus{border-color:var(--brand)}
+.csend{width:36px;height:36px;border-radius:var(--r2);background:var(--brand);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.csend:disabled{opacity:.4;cursor:default}
+.csend i{font-size:16px;color:#fff}
+
+.dot-typing{display:flex;gap:4px;align-items:center}
+.dott{width:6px;height:6px;border-radius:50%;background:var(--ink3);animation:blink 1.2s infinite}
+.dott:nth-child(2){animation-delay:.2s}
+.dott:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+/* profile sidebar */
+.profile-sidebar{background:#fff;padding:20px;display:flex;flex-direction:column;gap:0}
+.ps-title{font-family:var(--fm);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:14px}
+.ps-field{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.ps-field:last-child{border-bottom:none}
+.ps-label{font-family:var(--fm);font-size:10px;color:var(--ink3);margin-bottom:3px}
+.ps-val{font-size:13px;color:var(--ink);font-weight:500}
+.ps-val.empty{color:var(--ink3);font-weight:400;font-style:italic}
+
+.proceed-wrap{padding:16px 20px;border-top:1px solid var(--border)}
+.btn-p{font-family:var(--ff);font-size:13px;font-weight:500;background:var(--brand);color:#fff;border:none;padding:11px 20px;border-radius:var(--r2);cursor:pointer;display:flex;align-items:center;gap:7px;transition:opacity .15s;width:100%;justify-content:center}
+.btn-p:hover{opacity:.85}
+.btn-p:disabled{opacity:.35;cursor:default}
+
+/* ========= PANEL 2: REPORT ========= */
+.report-wrap{padding:32px;max-width:900px;margin:0 auto}
+.report-hero{margin-bottom:32px;padding-bottom:28px;border-bottom:1px solid var(--border)}
+.rh-meta{font-family:var(--fm);font-size:11px;color:var(--ink3);margin-bottom:10px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.rh-meta span{display:flex;align-items:center;gap:4px}
+.report-hero h1{font-size:28px;font-weight:700;line-height:1.2;margin-bottom:10px;letter-spacing:-0.5px}
+.report-hero .summary{font-size:15px;color:var(--ink2);line-height:1.7;max-width:680px}
+
+/* source legend */
+.source-legend{display:flex;gap:12px;margin-bottom:28px;flex-wrap:wrap}
+.sl-item{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500}
+.sl-gov{background:var(--gov-bg);color:var(--gov);border:1px solid var(--gov-border)}
+.sl-tp{background:var(--tp-bg);color:var(--tp);border:1px solid var(--tp-border)}
+.sl-ai{background:var(--brand-bg);color:var(--brand);border:1px solid var(--brand-border)}
+.sl-dot{width:8px;height:8px;border-radius:50%}
+.sl-gov .sl-dot{background:var(--gov)}
+.sl-tp .sl-dot{background:var(--tp)}
+.sl-ai .sl-dot{background:var(--brand)}
+
+/* report sections */
+.r-section{margin-bottom:36px}
+.r-section-title{font-size:18px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.r-section-title i{font-size:20px;color:var(--brand)}
+.r-section-sub{font-size:13px;color:var(--ink3);margin-bottom:18px;font-family:var(--fm)}
+
+/* source-tagged blocks */
+.src-block{position:relative;padding:14px 16px 14px 46px;border-radius:var(--r2);margin-bottom:10px;font-size:13.5px;line-height:1.65;color:var(--ink2)}
+.src-block strong{color:var(--ink);font-weight:500}
+.src-block .src-icon{position:absolute;left:14px;top:15px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--fm)}
+.sb-gov{background:var(--gov-bg);border:1px solid var(--gov-border)}
+.sb-gov .src-icon{background:var(--gov);color:#fff}
+.sb-tp{background:var(--tp-bg);border:1px solid var(--tp-border)}
+.sb-tp .src-icon{background:var(--tp);color:#fff}
+.sb-ai{background:var(--brand-bg);border:1px solid var(--brand-border)}
+.sb-ai .src-icon{background:var(--brand);color:#fff}
+
+.src-footer{font-family:var(--fm);font-size:10px;margin-top:6px;color:var(--ink3)}
+.src-footer a{color:var(--gov);text-decoration:none}
+
+/* doc checklist */
+.doc-grid{display:flex;flex-direction:column;gap:10px}
+.doc-card{border:1px solid var(--border);border-radius:var(--r2);background:#fff;overflow:hidden}
+.dc-header{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.dc-num{font-family:var(--fm);font-size:11px;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.dc-name{font-size:14px;font-weight:500;color:var(--ink);margin-bottom:2px}
+.dc-label{font-size:12px;color:var(--ink3)}
+.dc-body{padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.dc-badge{font-family:var(--fm);font-size:10px;letter-spacing:.05em;padding:3px 10px;border-radius:20px;white-space:nowrap;margin-left:auto;flex-shrink:0;margin-top:2px}
+.b-req{background:var(--danger-bg);color:var(--danger)}
+.b-cond{background:var(--warn-bg);color:var(--warn)}
+
+/* timeline */
+.tl-full{display:flex;flex-direction:column;gap:0}
+.tl-row{display:grid;grid-template-columns:120px 24px 1fr;gap:12px;padding:12px 0}
+.tl-row-date{font-family:var(--fm);font-size:11px;color:var(--ink3);text-align:right;padding-top:2px}
+.tl-connector{display:flex;flex-direction:column;align-items:center;gap:0}
+.tl-dot-full{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.tl-line-full{width:2px;flex:1;background:var(--border);min-height:10px}
+.tl-row:last-child .tl-line-full{display:none}
+.td-now{background:var(--accent)}
+.td-soon{background:#D4A017}
+.td-later{background:var(--border2)}
+.td-arrival{background:var(--success)}
+.tl-content{}
+.tl-task{font-size:14px;font-weight:500;color:var(--ink);margin-bottom:6px}
+.tl-urgency{display:inline-block;font-family:var(--fm);font-size:10px;padding:2px 8px;border-radius:20px;margin-left:8px;vertical-align:middle}
+.u-now{background:var(--danger-bg);color:var(--danger)}
+.u-soon{background:var(--warn-bg);color:var(--warn)}
+.u-later{background:var(--bg3);color:var(--ink3)}
+.tl-detail{display:flex;flex-direction:column;gap:6px}
+
+/* alerts */
+.alert{padding:14px 16px;border-radius:var(--r2);margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
+.alert i{font-size:18px;flex-shrink:0;margin-top:1px}
+.al-danger{background:var(--danger-bg);border:1px solid #F5B8B8}
+.al-danger i{color:var(--danger)}
+.al-warn{background:var(--warn-bg);border:1px solid #F0D98A}
+.al-warn i{color:var(--warn)}
+.al-info{background:var(--brand-bg);border:1px solid var(--brand-border)}
+.al-info i{color:var(--brand)}
+.alert-text{font-size:13px;color:var(--ink2);line-height:1.6}
+.alert-text strong{color:var(--ink);font-weight:500}
+
+/* upload section (simplified in report view) */
+.upload-section{margin-top:40px;padding-top:28px;border-top:1px solid var(--border)}
+.us-header{margin-bottom:20px}
+.us-header h2{font-size:20px;font-weight:700;margin-bottom:6px}
+.us-header p{font-size:14px;color:var(--ink2);line-height:1.6}
+
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--r);padding:36px 24px;text-align:center;cursor:pointer;transition:all .15s;margin-bottom:16px}
+.upload-zone:hover{border-color:var(--brand);background:var(--brand-bg)}
+.uz-icon{font-size:36px;color:var(--ink3);margin-bottom:8px}
+.uz-title{font-size:14px;font-weight:500;color:var(--ink);margin-bottom:4px}
+.uz-sub{font-size:12px;color:var(--ink3)}
+
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-item{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:var(--r2);border:1px solid var(--border);background:#fff;border-left-width:3px}
+.stat-item.ok{border-left-color:var(--success)}
+.stat-item.warn{border-left-color:#D4A017}
+.stat-item.miss{border-left-color:var(--danger);opacity:.8}
+.si-name{font-size:12px;font-weight:500;color:var(--ink)}
+.si-note{font-size:11px;color:var(--ink3);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="logo">büro<em>cracy</em><span class="logo-dot"></span>ai</div>
+  </div>
+
+  <div class="tab-nav">
+    <button class="tnav on" id="tab0" onclick="showTab(0)">
+      <span class="tnav-num" id="tn0">1</span> Tell us about you
+    </button>
+    <button class="tnav" id="tab1" onclick="">
+      <span class="tnav-num" id="tn1">2</span> Your personal report
+    </button>
+  </div>
+
+  <!-- PANEL 1: CHAT INTAKE -->
+  <div class="panel on" id="panel0">
+    <div class="chat-layout">
+      <div class="chat-main">
+        <div class="chat-thread" id="chatThread">
+          <!-- populated by JS -->
+        </div>
+        <div class="chat-inp-area">
+          <textarea class="cinp" id="mainInp" placeholder="Type your answer or pick an option above…" rows="1"></textarea>
+          <button class="csend" id="mainSend" onclick="handleSend()" aria-label="Send"><i class="ti ti-send"></i></button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;height:100%">
+        <div class="profile-sidebar" style="flex:1">
+          <div class="ps-title">Profile so far</div>
+          <div id="profile-fields"></div>
+        </div>
+        <div class="proceed-wrap">
+          <button class="btn-p" id="proceedBtn" disabled onclick="showTab(1)">
+            <i class="ti ti-file-text"></i>View my report →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL 2: REPORT + UPLOAD -->
+  <div class="panel" id="panel1">
+    <div class="report-wrap">
+
+      <div class="report-hero">
+        <div class="rh-meta">
+          <span><i class="ti ti-user" style="font-size:14px"></i> <span id="rh-applicant">Applicant</span></span>
+          <span><i class="ti ti-map-pin" style="font-size:14px"></i> <span id="rh-country">—</span></span>
+          <span><i class="ti ti-calendar" style="font-size:14px"></i> <span id="rh-target">—</span></span>
+          <span><i class="ti ti-clock" style="font-size:14px"></i> <span id="rh-generated">—</span></span>
+        </div>
+        <h1 id="rh-title">Visa Guidance</h1>
+        <p class="summary" id="rh-summary"></p>
+      </div>
+
+      <!-- LEGEND -->
+      <div class="source-legend">
+        <div class="sl-item sl-gov"><div class="sl-dot"></div>Government / official source</div>
+        <div class="sl-item sl-tp"><div class="sl-dot"></div>Third-party / community advice</div>
+        <div class="sl-item sl-ai"><div class="sl-dot"></div>AI-generated summary</div>
+      </div>
+
+      <!-- CRITICAL ALERTS -->
+      <div class="r-section">
+        <div class="r-section-title" id="critical-alerts-title"><i class="ti ti-alert-triangle"></i>Critical alerts</div>
+        <div class="r-section-sub">Items specific to your situation that you must act on immediately</div>
+        <div id="critical-alerts"></div>
+      </div>
+      <!-- PRACTICAL NEXT STEPS (from process_steps — always shown, this is
+           the only useful output for countries like France with no
+           visa/residence-permit checklist) -->
+      <div class="r-section">
+        <div class="r-section-title"><i class="ti ti-route"></i>Practical next steps</div>
+        <div class="r-section-sub">What to actually do, in order</div>
+        <div class="doc-grid" id="process-steps-list"></div>
+      </div>
+      <!-- DOCUMENT CHECKLIST -->
+      <div class="r-section">
+        <div class="r-section-title"><i class="ti ti-checklist"></i>Document checklist</div>
+        <div class="r-section-sub">All documents you must bring to your visa appointment</div>
+        <div class="doc-grid">
+
+          <div class="doc-card">
+            <div class="dc-header">
+              <div class="dc-num">1</div>
+              <div style="flex:1">
+                <div class="dc-name">Valid national passport</div>
+                <div class="dc-label">With at least 2 blank pages and valid 6+ months beyond intended stay</div>
+              </div>
+              <span class="dc-badge b-req">Required</span>
+            </div>
+            <div class="dc-body">
+              <div class="src-block sb-gov" style="margin-bottom:0">
+                <div class="src-icon">G</div>
+                Original passport + 2 photocopies of the data page. Passport must be valid for the entire duration of your stay. If your passport expires before your programme ends, renew it first.
+                <div class="src-footer">Source: German Embassy New Delhi · BAMF §16b guidance</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <div class="dc-header">
+              <div class="dc-num">2</div>
+              <div style="flex:1">
+                <div class="dc-name">University admission letter (Zulassungsbescheid)</div>
+                <div class="dc-label">Official acceptance from TU Berlin, in German or English</div>
+              </div>
+              <span class="dc-badge b-req">Required</span>
+            </div>
+            <div class="dc-body">
+              <div class="src-block sb-gov" style="margin-bottom:6px">
+                <div class="src-icon">G</div>
+                Must state the programme name, degree level, and start date. Conditional acceptance letters are generally not accepted — you need final (unconditional) admission.
+                <div class="src-footer">Source: German Embassy India visa checklist · BAMF</div>
+              </div>
+              <div class="src-block sb-tp" style="margin-bottom:0">
+                <div class="src-icon">T</div>
+                <strong>Applicant tip:</strong> TU Berlin typically sends digital admission letters. Print it and also save a PDF backup. Some consulates ask for a certified copy — bring one just in case.
+                <div class="src-footer">Source: TU Berlin international student Discord · Toytown Germany forum (2025)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <div class="dc-header">
+              <div class="dc-num">3</div>
+              <div style="flex:1">
+                <div class="dc-name">APS certificate</div>
+                <div class="dc-label">Akademische Prüfstelle — mandatory for Indian nationals</div>
+              </div>
+              <span class="dc-badge b-req">Required</span>
+            </div>
+            <div class="dc-body">
+              <div class="src-block sb-gov" style="margin-bottom:6px">
+                <div class="src-icon">G</div>
+                The APS verifies the authenticity of Indian academic qualifications. Submit all degree certificates, transcripts, and mark sheets. Processing time: 4–12 weeks after complete document submission.
+                <div class="src-footer">Source: aps-india.de · German Embassy New Delhi (mandatory since 2021)</div>
+              </div>
+              <div class="src-block sb-tp" style="margin-bottom:0">
+                <div class="src-icon">T</div>
+                <strong>From past applicants:</strong> The APS interview is straightforward but prepare to explain any gaps in your education. Bring originals of every certificate — they inspect them in person. Fee was ₹15,000 in 2025. The certificate is valid indefinitely once issued.
+                <div class="src-footer">Source: r/GermanyVisa · APS India Facebook group · India to Germany WhatsApp community (aggregated 2024–2026)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <div class="dc-header">
+              <div class="dc-num">4</div>
+              <div style="flex:1">
+                <div class="dc-name">Proof of financial resources (Sperrkonto)</div>
+                <div class="dc-label">Blocked account with minimum €11,904 (2025 rate — verify annually)</div>
+              </div>
+              <span class="dc-badge b-req">Required</span>
+            </div>
+            <div class="dc-body">
+              <div class="src-block sb-gov" style="margin-bottom:6px">
+                <div class="src-icon">G</div>
+                You must demonstrate you can fund your stay. A Sperrkonto (blocked account) is the standard method. Minimum amount is updated annually — confirm the current figure at bamf.de before opening the account. Accepted providers: Coracle, Fintiba, Deutsche Bank.
+                <div class="src-footer">Source: BAMF · §16b AufenthG · German Embassy financial proof requirements</div>
+              </div>
+              <div class="src-block sb-tp" style="margin-bottom:0">
+                <div class="src-icon">T</div>
+                <strong>Community recommendation:</strong> Coracle and Fintiba are the most popular with Indian students — fully online process, no German bank account required, and faster setup (usually 5–7 business days). Some students report Deutsche Bank India delays. Keep the Sperrkonto confirmation letter — you'll need it again for your Aufenthaltstitel in Germany.
+                <div class="src-footer">Source: r/germany · TU Berlin student Telegram group · Expatica Germany guide (2025)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <div class="dc-header">
+              <div class="dc-num">5</div>
+              <div style="flex:1">
+                <div class="dc-name">Academic degree + transcripts with certified translation</div>
+                <div class="dc-label">All degrees, certified German translation by sworn translator</div>
+              </div>
+              <span class="dc-badge b-req">Required</span>
+            </div>
+            <div class="dc-body">
+              <div class="src-block sb-gov" style="margin-bottom:6px">
+                <div class="src-icon">G</div>
+                All academic documents must be accompanied by a <strong>beglaubigte Übersetzung</strong> (certified translation) into German, produced by a sworn translator (vereidigter Übersetzer). Standard translations by general translators are not accepted.
+                <div class="src-footer">Source: German Embassy India document checklist · DAAD guidance on document submission</div>
+              </div>
+              <div class="src-block sb-tp" style="margin-bottom:0">
+                <div class="src-icon">T</div>
+                <strong>Practical advice:</strong> Sworn translators in India registered with the German Embassy can be found via the embassy website. Typical cost: ₹2,000–4,000 per page. Turnaround: 5–10 days. Order translations as soon as your APS process starts — don't wait. Some students use translators in Germany after arrival, but you need them for the visa.
+                <div class="src-footer">Source: r/germany wiki · German Embassy New Delhi certified translator list · Toytown Germany (2024)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <div class="dc-header">
+              <div class="dc-num">6</div>
+              <div style="flex:1">
+                <div class="dc-name">Health insurance certificate</div>
+                <div class="dc-label">Travel insurance valid for Schengen for the visa appointment; switch to GKV after arrival</div>
+              </div>
+              <span class="dc-badge b-req">Required</span>
+            </div>
+            <div class="dc-body">
+              <div class="src-block sb-gov" style="margin-bottom:6px">
+                <div class="src-icon">G</div>
+                For the visa application, you need travel health insurance covering at least €30,000 valid for Germany/Schengen. After arrival, students at German universities must enrol in statutory health insurance (GKV) — this replaces your travel insurance.
+                <div class="src-footer">Source: §16b AufenthG · BAMF · German Embassy checklist</div>
+              </div>
+              <div class="src-block sb-tp" style="margin-bottom:0">
+                <div class="src-icon">T</div>
+                <strong>Student tip:</strong> HDFC Ergo and Care Health are popular with Indian students for the interim period. Once in Germany, enrol with TK (Techniker Krankenkasse) or AOK — most students choose TK. The university's international office can help. GKV as a student costs approx. €110–130/month.
+                <div class="src-footer">Source: r/germany · TU Berlin international office FAQ · Make it in Germany (official German government portal)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <div class="dc-header">
+              <div class="dc-num">7</div>
+              <div style="flex:1">
+                <div class="dc-name">Language proficiency certificate</div>
+                <div class="dc-label">IELTS / TOEFL for English-taught programmes</div>
+              </div>
+              <span class="dc-badge b-cond">Conditional</span>
+            </div>
+            <div class="dc-body">
+              <div class="src-block sb-gov" style="margin-bottom:0">
+                <div class="src-icon">G</div>
+                Required if your bachelor's was not taught in English. TU Berlin's M.Sc. CS requires IELTS ≥ 6.5 or TOEFL iBT ≥ 90, or equivalent. The visa officer may ask for this to confirm eligibility.
+                <div class="src-footer">Source: TU Berlin admission requirements · German Embassy India visa FAQ</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <div class="dc-header">
+              <div class="dc-num">8</div>
+              <div style="flex:1">
+                <div class="dc-name">Biometric passport photos (35×45 mm)</div>
+                <div class="dc-label">2 recent photos, white background, no glasses</div>
+              </div>
+              <span class="dc-badge b-cond">Conditional</span>
+            </div>
+            <div class="dc-body">
+              <div class="src-block sb-gov" style="margin-bottom:0">
+                <div class="src-icon">G</div>
+                Standard Schengen biometric photo requirements apply. Photos must be taken within the last 6 months.
+                <div class="src-footer">Source: German Embassy New Delhi · §60 AufenthV</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div class="r-section">
+        <div class="r-section-title"><i class="ti ti-calendar-time"></i>Your personalised timeline</div>
+        <div class="r-section-sub" id="timeline-sub">Based on your answers</div>
+
+        <div class="src-block sb-ai" style="margin-bottom:20px">
+          <div class="src-icon">AI</div>
+          This timeline is generated based on your stated dates and typical processing times from official sources and community reports. Treat it as a minimum — earlier is always better. Processing times can vary significantly.
+        </div>
+
+        <div class="tl-full">
+          <!-- PERSON 8: this single row is the markup pattern to build from.
+               Repeat it once per timeline item, fed from real data:
+               window.latestGuidance.requirements[].fulfill_with[].timeline
+                 (fields: est_weeks, start_by, official_wait, official_source,
+                  real_world_notes, community_source)
+               and/or window.latestGuidance.process_steps[]
+                 (fields: when, official_wait, official_source,
+                  real_world_notes, community_source).
+               Use window.latestGuidance._meta.targetDate as the line's end
+               point. Remove this comment once it's wired up. -->
+          <div class="tl-row">
+            <div class="tl-row-date">Example date</div>
+            <div class="tl-connector"><div class="tl-dot-full td-now"></div><div class="tl-line-full"></div></div>
+            <div class="tl-content">
+              <div class="tl-task">Example step <span class="tl-urgency u-now">Do this now</span></div>
+              <div class="tl-detail">
+                <div class="src-block sb-gov" style="margin-bottom:0;padding:10px 12px 10px 38px">
+                  <div class="src-icon" style="top:10px">G</div>
+                  Example official-source note.
+                  <div class="src-footer">Source: example.gov</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      <!-- UPLOAD SECTION -->
+      <div class="upload-section">
+        <div class="us-header">
+          <h2>Upload your documents for review</h2>
+          <p>Upload what you have and we'll check each document against your checklist — flagging missing items, expired dates, and incomplete translations.</p>
+        </div>
+
+        <input type="file" id="fileInput" multiple style="display:none">
+<div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+  <div class="uz-icon"><i class="ti ti-cloud-upload"></i></div>
+  <div class="uz-title">Drop files here or click to browse</div>
+  <div class="uz-sub">PDF, JPG, PNG — max 20 MB per file</div>
+</div>
+<div id="doc-mapping"></div>
+<button class="btn-p" style="margin:12px 0" onclick="submitReview()">Check my documents</button>
+
+        <div class="status-grid">
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+// ---------- CONFIG ----------
+const API_BASE = 'http://localhost:5000';
+
+const COUNTRIES = [
+  { label: "United States", code: "US" },
+  { label: "India", code: "IN" },
+  { label: "Turkey", code: "TK" },
+  { label: "France", code: "FR" },
+];
+
+const QUESTION_BANK = {
+  age_at_enrollment: { text: "What will your age be when your studies start?", type: "number", shortLabel: "Age at enrollment" },
+  funding_source: { text: "How will you fund your studies?", type: "choice", shortLabel: "Funding source",
+    options: [["full_scholarship","Full scholarship"],["partial_scholarship","Partial scholarship"],
+      ["savings","Personal savings"],["parental","Parental support"],
+      ["german_sponsor","German sponsor"],["education_loan","Education loan"]] },
+  prior_eu_statutory_insurance: { text: "Were you previously covered by EU statutory health insurance?", type: "bool", shortLabel: "Prior EU insurance" },
+  program_language: { text: "What language is your program taught in?", type: "choice", shortLabel: "Program language",
+    options: [["english","English"],["german","German"],["mixed","Mixed"]] },
+  prior_degree_in_english: { text: "Was your prior degree taught entirely in English?", type: "bool", shortLabel: "Prior degree in English" },
+  university_accepts_moi: { text: "Does your target university accept a Medium of Instruction (MOI) letter instead of a language test?", type: "bool", shortLabel: "MOI accepted" },
+  has_german_credential: { text: "Do you hold a German-language degree, Abitur, or Feststellungsprüfung?", type: "bool", shortLabel: "German credential" },
+  has_german_academic_credential: { text: "Do you hold a German-language degree, Abitur, or Feststellungsprüfung?", type: "bool", shortLabel: "German credential" },
+  has_dsd_ii: { text: "Do you hold a DSD II certificate?", type: "bool", shortLabel: "DSD II certificate" },
+  aps_exempt: { text: "Are you exempt from the APS certificate requirement?", type: "bool", shortLabel: "APS exempt" },
+  visa_stage_insurance_choice: { text: "Which health-insurance option did you choose for your visa application?", type: "choice", shortLabel: "Insurance choice (visa stage)",
+    options: [["travel_insurance","Travel insurance"],["pre_arranged_gkv","Pre-arranged statutory insurance (GKV)"],["at11_form","AT11 form"]] },
+};
+function questionFor(attrId) {
+  return QUESTION_BANK[attrId] || { text: "Please provide: " + attrId.replace(/_/g, " "), type: "text", shortLabel: attrId.replace(/_/g, " ") };
+}
+
+// ---------- STATE ----------
+let country = null;
+let targetDate = null;
+let profile = {};
+let pendingAttrId = null;
+let pendingKind = null;   // 'country' | 'targetDate' | 'question'
+let pendingOptions = null;
+
+// ---------- CHAT UI HELPERS ----------
+function addMsg(who, html, chips){
+  const thread = document.getElementById('chatThread');
+  const row = document.createElement('div');
+  row.className = 'cmsg' + (who==='user' ? ' u' : '');
+  const av = document.createElement('div');
+  av.className = 'cm-av ' + (who==='user' ? 'usr' : 'bot');
+  av.innerHTML = who==='user' ? '<i class="ti ti-user" style="font-size:13px"></i>' : 'B';
+  const bub = document.createElement('div');
+  bub.className = 'cm-bub';
+  bub.innerHTML = html.replace(/\n/g,'<br>');
+  if(chips && chips.length){
+    const cr = document.createElement('div');
+    cr.className = 'chips';
+    chips.forEach(c=>{
+      const btn = document.createElement('button');
+      btn.className = 'chip';
+      btn.textContent = c;
+      btn.onclick = ()=> chipSend(c);
+      cr.appendChild(btn);
+    });
+    bub.appendChild(cr);
+  }
+  row.appendChild(av);
+  row.appendChild(bub);
+  thread.appendChild(row);
+  thread.scrollTop = 99999;
+}
+function disableAllChips(){
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.disabled = true; c.style.opacity = '0.45'; c.style.cursor = 'default'; c.onclick = null;
+  });
+}
+
+// ---------- PROFILE SIDEBAR ----------
+function renderProfileSidebar(){
+  const box = document.getElementById('profile-fields');
+  box.innerHTML = '';
+  const rows = [];
+  if (country) rows.push(['Country', COUNTRIES.find(c=>c.code===country)?.label || country]);
+  if (targetDate) rows.push(['Target move date', targetDate]);
+  Object.entries(profile).forEach(([key, val]) => {
+    const label = questionFor(key).shortLabel;
+    const display = (typeof val === 'boolean') ? (val ? 'Yes' : 'No') : val;
+    rows.push([label, display]);
+  });
+  rows.forEach(([label, val]) => {
+    const div = document.createElement('div');
+    div.className = 'ps-field';
+    div.innerHTML = `<div class="ps-label">${label}</div><div class="ps-val">${val}</div>`;
+    box.appendChild(div);
+  });
+}
+
+// ---------- CHAT FLOW ----------
+function chipSend(val){ disableAllChips(); addMsg('user', val); handleAnswer(val); }
+function handleSend(){
+  const inp = document.getElementById('mainInp');
+  const val = inp.value.trim();
+  if(!val) return;
+  inp.value = '';
+  disableAllChips();
+  addMsg('user', val);
+  handleAnswer(val);
+}
+
+function handleAnswer(rawValue){
+  if (pendingKind === 'country') {
+    const match = COUNTRIES.find(c => c.label === rawValue);
+    country = match ? match.code : rawValue;
+    renderProfileSidebar();
+    askTargetDate();
+    return;
+  }
+  if (pendingKind === 'targetDate') {
+    targetDate = rawValue;
+    renderProfileSidebar();
+    askNext();
+    return;
+  }
+  // pendingKind === 'question'
+  let value = rawValue;
+  if (pendingOptions) {
+    const match = pendingOptions.find(([val, label]) => label === rawValue);
+    if (match) value = match[0] === 'true' ? true : match[0] === 'false' ? false : match[0];
+  } else if (!isNaN(rawValue) && rawValue.trim() !== '') {
+    value = Number(rawValue);
+  }
+  profile[pendingAttrId] = value;
+  pendingOptions = null;
+  renderProfileSidebar();
+  askNext();
+}
+
+function askCountry(){
+  pendingKind = 'country';
+  addMsg('bot', "Hi! Which country are you a citizen of?", COUNTRIES.map(c => c.label));
+}
+
+function askTargetDate(){
+  pendingKind = 'targetDate';
+  addMsg('bot', 'When are you planning to move to / start studying in Germany? (e.g. "October 2026")', []);
+}
+
+async function askNext(){
+  const res = await fetch(`${API_BASE}/guidance`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ country, profile }),
+  });
+  const data = await res.json();
+
+  if (data.unanswered_questions.length === 0) {
+    window.latestGuidance = data;
+    addMsg('bot', 'Great — I have everything I need! Click below to view your report.');
+    document.getElementById('proceedBtn').disabled = false;
+    return;
+  }
+
+  pendingKind = 'question';
+  const attrId = data.unanswered_questions[0];
+  pendingAttrId = attrId;
+  const q = questionFor(attrId);
+
+  if (q.type === 'choice') {
+    pendingOptions = q.options;
+    addMsg('bot', q.text, q.options.map(o => o[1]));
+  } else if (q.type === 'bool') {
+    pendingOptions = [['true','Yes'], ['false','No']];
+    addMsg('bot', q.text, ['Yes', 'No']);
+  } else {
+    pendingOptions = null;
+    addMsg('bot', q.text, []);
+  }
+}
+
+// ---------- REPORT: HERO ----------
+function renderHero(data){
+  const ageVal = profile.age_at_enrollment ? `, age ${profile.age_at_enrollment}` : '';
+  document.getElementById('rh-applicant').textContent = `Applicant${ageVal}`;
+  document.getElementById('rh-country').textContent =
+    `Applying as: ${COUNTRIES.find(c=>c.code===country)?.label || country}`;
+  document.getElementById('rh-target').textContent =
+    targetDate ? `Target: ${targetDate}` : 'Target: not specified';
+  document.getElementById('rh-generated').textContent =
+    `Generated ${new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`;
+  document.getElementById('rh-title').textContent =
+    data.category_label || `Visa Guidance — ${data.applicant_country}`;
+  document.getElementById('rh-summary').textContent =
+    'A personalised guide based on your answers. This report combines official government requirements with practical community experience. Each item is marked by source type.';
+  document.getElementById('timeline-sub').textContent =
+    targetDate ? `Based on your target move date: ${targetDate}` : 'Based on your answers';
+}
+
+// ---------- REPORT: CRITICAL ALERTS ----------
+function renderCriticalAlerts(data){
+  document.getElementById('critical-alerts-title').innerHTML =
+    `<i class="ti ti-alert-triangle"></i>Critical alerts for ${COUNTRIES.find(c=>c.code===country)?.label || country} applicants`;
+
+  const box = document.getElementById('critical-alerts');
+  box.innerHTML = '';
+
+  if (!data.requirements || data.requirements.length === 0) {
+    box.innerHTML = `<div class="alert al-info"><i class="ti ti-info-circle"></i>
+      <div class="alert-text">No visa or residence-permit checklist applies to your situation —
+      see "Practical next steps" below for what to actually do.</div></div>`;
+    return;
+  }
+
+  const withTimeline = data.requirements
+    .map(r => ({ req: r, doc: r.fulfill_with[0] }))
+    .filter(x => x.doc && x.doc.timeline);
+  withTimeline.sort((a, b) => (b.doc.timeline.est_weeks || 0) - (a.doc.timeline.est_weeks || 0));
+
+  withTimeline.slice(0, 2).forEach(({ req, doc }) => {
+    const t = doc.timeline;
+    const alert = document.createElement('div');
+    alert.className = 'alert al-warn';
+    alert.innerHTML = `<i class="ti ti-alert-triangle"></i>
+      <div class="alert-text"><strong>${req.label} — start early.</strong>
+      ${t.start_by || ''} Official processing: ${t.official_wait || 'see source'}.</div>`;
+    box.appendChild(alert);
+
+    if (t.real_world_notes) {
+      const tip = document.createElement('div');
+      tip.className = 'src-block sb-tp';
+      tip.innerHTML = `<div class="src-icon">T</div>${t.real_world_notes}
+        <div class="src-footer">Source: ${t.community_source || 'community reports'}</div>`;
+      box.appendChild(tip);
+    }
+  });
+}
+
+// ---------- REPORT: PROCESS STEPS ----------
+function renderProcessSteps(data){
+  const box = document.getElementById('process-steps-list');
+  box.innerHTML = '';
+  (data.process_steps || []).slice().sort((a,b)=>(a.sequence||0)-(b.sequence||0)).forEach((step, i) => {
+    const card = document.createElement('div');
+    card.className = 'doc-card';
+    card.innerHTML = `
+      <div class="dc-header">
+        <div class="dc-num">${i+1}</div>
+        <div style="flex:1">
+          <div class="dc-name">${step.label}</div>
+          <div class="dc-label">${step.when || ''}</div>
+        </div>
+      </div>
+      <div class="dc-body">
+        <div class="src-block sb-gov">
+          <div class="src-icon">G</div>
+          Official timing: ${step.official_wait || 'see source'}.
+          <div class="src-footer">Source: <a href="${step.official_source}" target="_blank">${step.official_source}</a></div>
+        </div>
+        ${step.real_world_notes ? `<div class="src-block sb-tp">
+          <div class="src-icon">T</div>${step.real_world_notes}
+          <div class="src-footer">Source: ${step.community_source || ''}</div>
+        </div>` : ''}
+      </div>`;
+    box.appendChild(card);
+  });
+}
+
+// ---------- REPORT: DOCUMENT CHECKLIST + ORCHESTRATION ----------
+function renderGuidanceReport(data) {
+  data._meta = { country, targetDate, profile }; // handy for Person 8, and for debugging
+  renderHero(data);
+  renderCriticalAlerts(data);
+
+  const grid = document.querySelector('.doc-grid');
+  grid.innerHTML = '';
+  if (!data.requirements || data.requirements.length === 0) {
+    grid.innerHTML = `<div class="src-block sb-ai">
+      <div class="src-icon">AI</div>
+      No document checklist applies for your situation — see "Practical next steps" below.
+    </div>`;
+  } else {
+    data.requirements.forEach((req, i) => {
+      const primary = req.fulfill_with[0];
+      const card = document.createElement('div');
+      card.className = 'doc-card';
+      card.innerHTML = `
+        <div class="dc-header">
+          <div class="dc-num">${i + 1}</div>
+          <div style="flex:1"><div class="dc-name">${req.label}</div></div>
+        </div>
+        <div class="dc-body">
+          <div class="src-block sb-gov">
+            <div class="src-icon">G</div>
+            ${primary.how_to_obtain || ''}
+            <div class="src-footer">Source: <a href="${primary.source}" target="_blank">${primary.source}</a></div>
+          </div>
+        </div>`;
+      grid.appendChild(card);
+    });
+  }
+
+  renderProcessSteps(data);
+}
+
+// ---------- REVIEW (Path 2) ----------
+function statItem(kind, name, note) {
+  const div = document.createElement('div');
+  div.className = `stat-item ${kind}`;
+  div.innerHTML = `<div><div class="si-name">${name}</div><div class="si-note">${note}</div></div>`;
+  return div;
+}
+function renderReviewReport(data) {
+  const grid = document.querySelector('.status-grid');
+  grid.innerHTML = '';
+  data.missing_documents.forEach(docId => grid.appendChild(statItem('miss', docId, 'Not uploaded')));
+  data.empty_fields.forEach(f => grid.appendChild(statItem('warn', `${f.doc_id} — ${f.label}`, 'Field is empty')));
+  data.inconsistencies.forEach(c => grid.appendChild(statItem('miss',
+    `${c.doc_a} vs ${c.doc_b} — ${c.field}`, `"${c.value_a}" ≠ "${c.value_b}"`)));
+  data.name_matches.filter(m => m.verdict === 'mismatch').forEach(m => grid.appendChild(statItem('warn',
+    `Name mismatch: ${m.doc_a} vs ${m.doc_b}`, `"${m.value_a}" vs "${m.value_b}"`)));
+  if (data.missing_documents.length === 0 && data.empty_fields.length === 0 && data.inconsistencies.length === 0) {
+    grid.appendChild(statItem('ok', 'All documents look complete', ''));
+  }
+}
+
+let selectedFiles = [];
+function wireUpload(){
+  const fileInput = document.getElementById('fileInput');
+  if (!fileInput) return;
+  fileInput.addEventListener('change', (e) => {
+    selectedFiles = Array.from(e.target.files);
+    const mapDiv = document.getElementById('doc-mapping');
+    mapDiv.innerHTML = '';
+    const allDocIds = window.latestGuidance.requirements.flatMap(r => r.fulfill_with.map(f => [f.doc_id, f.label]));
+    selectedFiles.forEach((file, i) => {
+      const select = document.createElement('select');
+      select.id = `docid-${i}`;
+      allDocIds.forEach(([id, label]) => {
+        const opt = document.createElement('option');
+        opt.value = id; opt.textContent = label;
+        select.appendChild(opt);
+      });
+      const row = document.createElement('div');
+      row.innerHTML = `<span>${file.name} → </span>`;
+      row.appendChild(select);
+      mapDiv.appendChild(row);
+    });
+  });
+}
+async function submitReview() {
+  const form = new FormData();
+  form.append('country', country);
+  form.append('profile', JSON.stringify(profile));
+  selectedFiles.forEach((file, i) => {
+    const docId = document.getElementById(`docid-${i}`).value;
+    form.append(docId, file);
+  });
+  const res = await fetch(`${API_BASE}/check`, { method: 'POST', body: form });
+  const data = await res.json();
+  renderReviewReport(data);
+}
+
+// ---------- TABS ----------
+function showTab(i){
+  document.querySelectorAll('.panel').forEach((p,idx)=>p.classList.toggle('on',idx===i));
+  document.querySelectorAll('.tnav').forEach((t,idx)=>{
+    t.classList.remove('on','done');
+    if(idx===i) t.classList.add('on');
+    else if(idx<i) t.classList.add('done');
+  });
+  const nums = document.querySelectorAll('.tnav-num');
+  nums.forEach((n,idx)=>{
+    if(idx<i) n.innerHTML='<i class="ti ti-check" style="font-size:10px"></i>';
+    else n.textContent=idx+1;
+  });
+  if (i === 1 && window.latestGuidance) {
+    renderGuidanceReport(window.latestGuidance);
+  }
+  window.scrollTo(0,0);
+}
+
+// ---------- START ----------
+window.addEventListener('load', () => {
+  wireUpload();
+  setTimeout(askCountry, 300);
+});
+document.getElementById('mainInp').addEventListener('keydown', e => {
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
+});
+</script>
+</body>
+</html>
