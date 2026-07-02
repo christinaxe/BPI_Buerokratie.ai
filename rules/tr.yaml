@@ -1,4 +1,4 @@
-# TR-citizen rule set  (file MUST be named tr.yaml — engine loads rules/<code>.yaml)
+# TR-citizen rule set — engine loads rules/<code>.yaml)
 #
 # Category 3: National visa (Visum D) required before travel — residence
 # permit applied for after arrival in Germany. Turkish applicants pass
@@ -216,7 +216,7 @@ documents:
     label: "National visa application (Visum D, via iDATA / CSP)"
     source_type: digital_pdf
     required: true
-    source: "https://idata.com.tr"
+    source: "https://tuerkei.diplo.de/tr-de/service/05-visaeinreise/2616402-2616402, https://idata.com.tr"
     how_to_obtain: >
       Complete the CSP online application (digital.diplo.de), pass consular
       pre-review, then book and attend the iDATA appointment in Turkey for
@@ -227,8 +227,8 @@ documents:
       phase: pre_departure
       est_weeks: 9
       start_by: "Submit CSP ~8–14 weeks before intended travel; book iDATA after pre-review clears"
-      official_wait: "Visa processing officially 30–90 days from submission; iDATA service fee ~€12–32"
-      official_source: "https://idata.com.tr"
+      official_wait: "Visa processing officially 30–90 days from submission; consular visa fee usually €75; iDATA service fee ~€12–32"
+      official_source: "https://tuerkei.diplo.de/tr-de/service/05-visaeinreise/2616402-2616402"
       real_world_notes: >
         Istanbul and Ankara are the highest-volume posts — expect longer waits
         than Izmir or Bursa. One aggregator cites 2–5 months for Turkish
@@ -245,17 +245,18 @@ documents:
     label: "Biometric passport photos"
     source_type: digital_pdf
     required: true
-    source: "https://www.germany.info/us-en/service/visa/student-visa/1626404"
+    source: "https://tuerkei.diplo.de/tr-de/service/05-visaeinreise/2616402-2616402"
     how_to_obtain: >
-      2 identical, recent biometric photos (35x45mm, white background, face
-      centred). Available at most photo studios and some pharmacies.
+      1 recent biometric photo (35x45mm, not older than 6 months, face
+      centred) per the German mission in Turkey. Available at most photo
+      studios and some pharmacies.
     timeline:
       sequence: 8
       phase: pre_departure
       est_weeks: 1
       start_by: "A few days before your iDATA appointment — photos must be recent"
       official_wait: "Same-day at most photo studios"
-      official_source: "https://www.germany.info/us-en/service/visa/student-visa/1626404"
+      official_source: "https://tuerkei.diplo.de/tr-de/service/05-visaeinreise/2616402-2616402"
       real_world_notes: >
         Take photos right before the appointment so they are clearly recent.
         Bring the physical prints.
@@ -617,7 +618,7 @@ documents:
     source_type: digital_pdf
     required: true
     applies_when: "funding_source in [savings, partial_scholarship, education_loan]"
-    source: "https://www.expatrio.com/de/, https://www.coracle.de/, https://www.fintiba.com/de"
+    source: "https://www.auswaertiges-amt.de/en/sperrkonto/388600, https://www.expatrio.com/de/, https://www.coracle.de/, https://www.fintiba.com/de"
     how_to_obtain: >
       Open a Sperrkonto with Expatrio, Coracle, or Fintiba. Funds release at
       €992/month.
@@ -627,9 +628,11 @@ documents:
       est_weeks: 4
       start_by: "T − 16 to 20 weeks before your appointment"
       official_wait: "Account open in 1–3 business days; wire clears in 3–7 days; confirmation 1–2 weeks after funds arrive. Total ~3–4 weeks."
-      official_source: "https://www.fintiba.com/de"
+      official_source: "https://www.auswaertiges-amt.de/en/sperrkonto/388600"
       real_world_notes: >
-        Required amount: €11,904/year (2026). Expatrio is consistently
+        Required amount: €11,904/year (€992/month), current value for 2026,
+        set annually by the Federal Foreign Office at the maximum BAföG rate.
+        Expatrio is consistently
         described as smooth. For partial scholarships, the Sperrkonto must
         cover the remaining gap; for education loans it is funded via loan
         disbursement and paired with the loan sanction letter.
@@ -725,7 +728,7 @@ documents:
     label: "Proof of residence / registration in Germany (Anmeldebescheinigung)"
     source_type: digital_pdf
     required: true
-    source: "https://www.iamexpat.de/expat-info/official-issues/registration-germany-anmeldung"
+    source: "https://service.berlin.de/dienstleistung/120686/en/"
     how_to_obtain: >
       Register your address at the local Bürgeramt within 14 days of moving in.
       The Anmeldebescheinigung is issued during the appointment; you need a
@@ -736,7 +739,7 @@ documents:
       est_weeks: 4
       start_by: "Within 14 days of moving in — book the appointment the day you confirm your address"
       official_wait: "Appointment wait 2–6 weeks in large cities; walk-ins at some offices; issued on the spot"
-      official_source: "https://www.iamexpat.de/expat-info/official-issues/registration-germany-anmeldung"
+      official_source: "https://service.berlin.de/dienstleistung/120686/en/"
       real_world_notes: >
         Everything chains off this document — GKV/PKV enrolment, university
         enrolment, and the Ausländerbehörde appointment all require it.
@@ -749,21 +752,24 @@ documents:
     label: "Proof of payment of residence permit fee"
     source_type: digital_pdf
     required: true
-    source: "https://www.expatrio.com/studying-germany/german-residence-permit"
+    source: "https://service.berlin.de/dienstleistung/305244/en/"
     how_to_obtain: >
-      The fee is paid in cash or by card at your Ausländerbehörde appointment;
-      a receipt is issued on the spot.
+      The fee is paid at your Ausländerbehörde appointment (or online in
+      advance where offered); a receipt is issued on the spot.
     timeline:
       sequence: 14
       phase: post_arrival
       est_weeks: 8
       start_by: "Paid at your Ausländerbehörde appointment"
       official_wait: "No advance wait — paid and receipted on the day; processing after appointment 4–8 weeks"
-      official_source: "https://www.expatrio.com/studying-germany/german-residence-permit"
+      official_source: "https://service.berlin.de/dienstleistung/305244/en/"
       real_world_notes: >
-        Fee ~€100 first application, ~€93 renewals. Check whether your office
-        accepts card; some require cash. The Fiktionsbescheinigung covers you
-        legally until the eAT card arrives.
+        Turkish nationals pay a reduced fee under the EEC–Turkey Association
+        Agreement (ARB 1/80): per the Berlin Immigration Office, €27.60 up to
+        age 24 and €46.00 from age 24, for both initial issue and renewal —
+        far below the general €100 (initial) / €93 (renewal) eAT fee. Check
+        whether your office accepts card; some require cash. The
+        Fiktionsbescheinigung covers you legally until the eAT card arrives.
       community_source: "r/germany"
     fields: []
 
@@ -844,7 +850,7 @@ process_steps:
     est_weeks: 4
     when: "Within 14 days of moving in (legally required)"
     official_wait: "Appointment wait 2–6 weeks in large cities; appointment itself 5–10 minutes"
-    official_source: "https://www.iamexpat.de/expat-info/official-issues/registration-germany-anmeldung"
+    official_source: "https://service.berlin.de/dienstleistung/120686/en/"
     real_world_notes: >
       Book immediately upon securing accommodation. Required for GKV/PKV
       enrolment, university enrolment, and the Ausländerbehörde.
@@ -870,7 +876,7 @@ process_steps:
     est_weeks: 8
     when: "Apply before the D-visa expires (within ~3 months of entry)"
     official_wait: "Appointment wait 2–8 weeks by city; processing after appointment 4–8 weeks"
-    official_source: "https://www.expatrio.com/studying-germany/german-residence-permit"
+    official_source: "https://service.berlin.de/dienstleistung/305244/en/"
     real_world_notes: >
       Book immediately after Anmeldung. A Fiktionsbescheinigung is issued if the
       appointment falls after the visa expires. Same city-by-city variability
