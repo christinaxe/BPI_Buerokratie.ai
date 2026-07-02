@@ -74,12 +74,14 @@ documents:
     label: "Valid passport or French national ID card (carte nationale d'identité)"
     source_type: digital_pdf
     required: false
-    source: "https://www.study-in-germany.com/en/plan-your-studies/requirements/visa/"
+    source: "https://www.study-in-germany.com/en/plan-your-studies/requirements/visa/, https://www.service-public.gouv.fr/particuliers/vosdroits/F32303?lang=en"
     how_to_obtain: >
       You already hold this — there is nothing to apply for. Just confirm it
       stays valid for your whole stay: a French ID card issued since August
-      2021 is valid 10 years for an adult; older-format cards (issued
-      2004–2021) are valid 15 years. A passport works equally well.
+      2021 is valid 10 years for an adult; older-format cards issued to adults
+      between January 2004 and December 2013 had their 10-year validity
+      automatically extended to 15 years (cards issued 2014–August 2021 are
+      valid 10 years). A passport works equally well.
     notes: >
       Listed here only for completeness — under EU freedom of movement, a
       valid ID card or passport is the entire "travel document" requirement.
@@ -174,13 +176,16 @@ documents:
       official_source: "https://www.health-insurance.de/student/m10/"
       real_world_notes: >
         This is the option most French students use — it's free and keeps
-        your French/EU statutory cover. The one trap: the moment you take
-        any job in Germany, even a minijob, German social-security rules
-        ("Beschäftigungsstaatsprinzip") apply and your EHIC alone is no
-        longer sufficient — you'd then need to switch to German GKV at the
-        student rate (~€120–130/month). If you plan to work substantially
-        alongside your studies, ask the insurer directly which option
-        applies to you.
+        your French/EU statutory cover. The one trap: once you take up
+        employment in Germany, German social-security rules
+        ("Beschäftigungsstaatsprinzip") generally apply and your EHIC alone
+        is no longer sufficient — you'd then need to switch to German GKV at
+        the student rate (~€120–130/month). A genuine minijob (marginal
+        employment, currently ≤ ~€556/month) is exempt from social-security
+        contributions and may let you stay on your EHIC, but this is a common
+        source of confusion — if you plan to work at all alongside your
+        studies, ask the insurer directly which option applies to you.
+      official_source: "https://www.health-insurance.de/student/eu-eea/"
       community_source: "r/germany, r/Auswandern, r/StudyInGermany"
     fields:
       - {id: insurer_name, label: "Issuing German insurer (TK/AOK/Barmer)", required: true}
