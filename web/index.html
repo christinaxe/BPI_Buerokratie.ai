@@ -183,25 +183,40 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .alert-text{font-size:13px;color:var(--ink2);line-height:1.6}
 .alert-text strong{color:var(--ink);font-weight:500}
 
-/* upload section (simplified in report view) */
+/* upload section */
 .upload-section{margin-top:40px;padding-top:28px;border-top:1px solid var(--border)}
 .us-header{margin-bottom:20px}
 .us-header h2{font-size:20px;font-weight:700;margin-bottom:6px}
 .us-header p{font-size:14px;color:var(--ink2);line-height:1.6}
 
-.upload-zone{border:2px dashed var(--border2);border-radius:var(--r);padding:36px 24px;text-align:center;cursor:pointer;transition:all .15s;margin-bottom:16px}
-.upload-zone:hover{border-color:var(--brand);background:var(--brand-bg)}
-.uz-icon{font-size:36px;color:var(--ink3);margin-bottom:8px}
-.uz-title{font-size:14px;font-weight:500;color:var(--ink);margin-bottom:4px}
-.uz-sub{font-size:12px;color:var(--ink3)}
+.upload-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.upload-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border:1px solid var(--border);border-radius:var(--r2);background:#fff}
+.ur-label{font-size:13px;font-weight:500;color:var(--ink);flex:1}
+.ur-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.btn-upload{font-family:var(--ff);font-size:12px;font-weight:500;padding:6px 14px;border-radius:var(--r2);border:1px solid var(--brand-border);background:#fff;color:var(--brand);cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .12s;white-space:nowrap}
+.btn-upload:hover{background:var(--brand);color:#fff}
+.btn-upload.uploaded{background:var(--success-bg);border-color:var(--success);color:var(--success)}
+.file-label{font-size:12px;color:var(--ink3);font-family:var(--fm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.file-label.has-file{color:var(--success)}
 
-.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat-item{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:var(--r2);border:1px solid var(--border);background:#fff;border-left-width:3px}
-.stat-item.ok{border-left-color:var(--success)}
-.stat-item.warn{border-left-color:#D4A017}
-.stat-item.miss{border-left-color:var(--danger);opacity:.8}
-.si-name{font-size:12px;font-weight:500;color:var(--ink)}
-.si-note{font-size:11px;color:var(--ink3);margin-top:1px}
+.status-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:16px}
+.review-summary{font-size:13px;color:var(--ink2);margin:0 0 8px}
+.review-section-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:8px 0 4px;display:flex;align-items:center;gap:5px;margin-top:8px}
+.review-section-label.danger{color:var(--danger)}
+.review-section-label.warning{color:var(--warn)}
+.sc-card{background:#fff;border:1px solid var(--border);border-left:3px solid var(--border);border-radius:var(--r2);padding:14px 16px}
+.sc-card.danger{border-left-color:var(--danger);background:var(--danger-bg)}
+.sc-card.warning{border-left-color:#D4A017;background:var(--warn-bg)}
+.sc-card.ok{border-left-color:var(--success);background:var(--success-bg)}
+.sc-header{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px}
+.sc-card.danger .sc-header{color:var(--danger)}
+.sc-card.warning .sc-header{color:var(--warn)}
+.sc-card.ok .sc-header{color:var(--success)}
+.sc-field-list{list-style:none;padding:0;margin:0 0 10px}
+.sc-field-row{font-size:12.5px;color:var(--ink2);padding:4px 0;line-height:1.55}
+.sc-field-row+.sc-field-row{border-top:1px solid rgba(0,0,0,.06)}
+.sc-action{font-family:var(--ff);font-size:12px;font-weight:500;color:var(--brand);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.sc-action:hover{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -214,8 +229,11 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
     <button class="tnav on" id="tab0" onclick="showTab(0)">
       <span class="tnav-num" id="tn0">1</span> Tell us about you
     </button>
-    <button class="tnav" id="tab1" onclick="">
+    <button class="tnav" id="tab1" onclick="showTab(1)">
       <span class="tnav-num" id="tn1">2</span> Your personal report
+    </button>
+    <button class="tnav" id="tab2" onclick="showTab(2)">
+      <span class="tnav-num" id="tn2">3</span> Check my documents
     </button>
   </div>
 
@@ -285,178 +303,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       <div class="r-section">
         <div class="r-section-title"><i class="ti ti-checklist"></i>Document checklist</div>
         <div class="r-section-sub">All documents you must bring to your visa appointment</div>
-        <div class="doc-grid">
-
-          <div class="doc-card">
-            <div class="dc-header">
-              <div class="dc-num">1</div>
-              <div style="flex:1">
-                <div class="dc-name">Valid national passport</div>
-                <div class="dc-label">With at least 2 blank pages and valid 6+ months beyond intended stay</div>
-              </div>
-              <span class="dc-badge b-req">Required</span>
-            </div>
-            <div class="dc-body">
-              <div class="src-block sb-gov" style="margin-bottom:0">
-                <div class="src-icon">G</div>
-                Original passport + 2 photocopies of the data page. Passport must be valid for the entire duration of your stay. If your passport expires before your programme ends, renew it first.
-                <div class="src-footer">Source: German Embassy New Delhi · BAMF §16b guidance</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="doc-card">
-            <div class="dc-header">
-              <div class="dc-num">2</div>
-              <div style="flex:1">
-                <div class="dc-name">University admission letter (Zulassungsbescheid)</div>
-                <div class="dc-label">Official acceptance from TU Berlin, in German or English</div>
-              </div>
-              <span class="dc-badge b-req">Required</span>
-            </div>
-            <div class="dc-body">
-              <div class="src-block sb-gov" style="margin-bottom:6px">
-                <div class="src-icon">G</div>
-                Must state the programme name, degree level, and start date. Conditional acceptance letters are generally not accepted — you need final (unconditional) admission.
-                <div class="src-footer">Source: German Embassy India visa checklist · BAMF</div>
-              </div>
-              <div class="src-block sb-tp" style="margin-bottom:0">
-                <div class="src-icon">T</div>
-                <strong>Applicant tip:</strong> TU Berlin typically sends digital admission letters. Print it and also save a PDF backup. Some consulates ask for a certified copy — bring one just in case.
-                <div class="src-footer">Source: TU Berlin international student Discord · Toytown Germany forum (2025)</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="doc-card">
-            <div class="dc-header">
-              <div class="dc-num">3</div>
-              <div style="flex:1">
-                <div class="dc-name">APS certificate</div>
-                <div class="dc-label">Akademische Prüfstelle — mandatory for Indian nationals</div>
-              </div>
-              <span class="dc-badge b-req">Required</span>
-            </div>
-            <div class="dc-body">
-              <div class="src-block sb-gov" style="margin-bottom:6px">
-                <div class="src-icon">G</div>
-                The APS verifies the authenticity of Indian academic qualifications. Submit all degree certificates, transcripts, and mark sheets. Processing time: 4–12 weeks after complete document submission.
-                <div class="src-footer">Source: aps-india.de · German Embassy New Delhi (mandatory since 2021)</div>
-              </div>
-              <div class="src-block sb-tp" style="margin-bottom:0">
-                <div class="src-icon">T</div>
-                <strong>From past applicants:</strong> The APS interview is straightforward but prepare to explain any gaps in your education. Bring originals of every certificate — they inspect them in person. Fee was ₹15,000 in 2025. The certificate is valid indefinitely once issued.
-                <div class="src-footer">Source: r/GermanyVisa · APS India Facebook group · India to Germany WhatsApp community (aggregated 2024–2026)</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="doc-card">
-            <div class="dc-header">
-              <div class="dc-num">4</div>
-              <div style="flex:1">
-                <div class="dc-name">Proof of financial resources (Sperrkonto)</div>
-                <div class="dc-label">Blocked account with minimum €11,904 (2025 rate — verify annually)</div>
-              </div>
-              <span class="dc-badge b-req">Required</span>
-            </div>
-            <div class="dc-body">
-              <div class="src-block sb-gov" style="margin-bottom:6px">
-                <div class="src-icon">G</div>
-                You must demonstrate you can fund your stay. A Sperrkonto (blocked account) is the standard method. Minimum amount is updated annually — confirm the current figure at bamf.de before opening the account. Accepted providers: Coracle, Fintiba, Deutsche Bank.
-                <div class="src-footer">Source: BAMF · §16b AufenthG · German Embassy financial proof requirements</div>
-              </div>
-              <div class="src-block sb-tp" style="margin-bottom:0">
-                <div class="src-icon">T</div>
-                <strong>Community recommendation:</strong> Coracle and Fintiba are the most popular with Indian students — fully online process, no German bank account required, and faster setup (usually 5–7 business days). Some students report Deutsche Bank India delays. Keep the Sperrkonto confirmation letter — you'll need it again for your Aufenthaltstitel in Germany.
-                <div class="src-footer">Source: r/germany · TU Berlin student Telegram group · Expatica Germany guide (2025)</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="doc-card">
-            <div class="dc-header">
-              <div class="dc-num">5</div>
-              <div style="flex:1">
-                <div class="dc-name">Academic degree + transcripts with certified translation</div>
-                <div class="dc-label">All degrees, certified German translation by sworn translator</div>
-              </div>
-              <span class="dc-badge b-req">Required</span>
-            </div>
-            <div class="dc-body">
-              <div class="src-block sb-gov" style="margin-bottom:6px">
-                <div class="src-icon">G</div>
-                All academic documents must be accompanied by a <strong>beglaubigte Übersetzung</strong> (certified translation) into German, produced by a sworn translator (vereidigter Übersetzer). Standard translations by general translators are not accepted.
-                <div class="src-footer">Source: German Embassy India document checklist · DAAD guidance on document submission</div>
-              </div>
-              <div class="src-block sb-tp" style="margin-bottom:0">
-                <div class="src-icon">T</div>
-                <strong>Practical advice:</strong> Sworn translators in India registered with the German Embassy can be found via the embassy website. Typical cost: ₹2,000–4,000 per page. Turnaround: 5–10 days. Order translations as soon as your APS process starts — don't wait. Some students use translators in Germany after arrival, but you need them for the visa.
-                <div class="src-footer">Source: r/germany wiki · German Embassy New Delhi certified translator list · Toytown Germany (2024)</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="doc-card">
-            <div class="dc-header">
-              <div class="dc-num">6</div>
-              <div style="flex:1">
-                <div class="dc-name">Health insurance certificate</div>
-                <div class="dc-label">Travel insurance valid for Schengen for the visa appointment; switch to GKV after arrival</div>
-              </div>
-              <span class="dc-badge b-req">Required</span>
-            </div>
-            <div class="dc-body">
-              <div class="src-block sb-gov" style="margin-bottom:6px">
-                <div class="src-icon">G</div>
-                For the visa application, you need travel health insurance covering at least €30,000 valid for Germany/Schengen. After arrival, students at German universities must enrol in statutory health insurance (GKV) — this replaces your travel insurance.
-                <div class="src-footer">Source: §16b AufenthG · BAMF · German Embassy checklist</div>
-              </div>
-              <div class="src-block sb-tp" style="margin-bottom:0">
-                <div class="src-icon">T</div>
-                <strong>Student tip:</strong> HDFC Ergo and Care Health are popular with Indian students for the interim period. Once in Germany, enrol with TK (Techniker Krankenkasse) or AOK — most students choose TK. The university's international office can help. GKV as a student costs approx. €110–130/month.
-                <div class="src-footer">Source: r/germany · TU Berlin international office FAQ · Make it in Germany (official German government portal)</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="doc-card">
-            <div class="dc-header">
-              <div class="dc-num">7</div>
-              <div style="flex:1">
-                <div class="dc-name">Language proficiency certificate</div>
-                <div class="dc-label">IELTS / TOEFL for English-taught programmes</div>
-              </div>
-              <span class="dc-badge b-cond">Conditional</span>
-            </div>
-            <div class="dc-body">
-              <div class="src-block sb-gov" style="margin-bottom:0">
-                <div class="src-icon">G</div>
-                Required if your bachelor's was not taught in English. TU Berlin's M.Sc. CS requires IELTS ≥ 6.5 or TOEFL iBT ≥ 90, or equivalent. The visa officer may ask for this to confirm eligibility.
-                <div class="src-footer">Source: TU Berlin admission requirements · German Embassy India visa FAQ</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="doc-card">
-            <div class="dc-header">
-              <div class="dc-num">8</div>
-              <div style="flex:1">
-                <div class="dc-name">Biometric passport photos (35×45 mm)</div>
-                <div class="dc-label">2 recent photos, white background, no glasses</div>
-              </div>
-              <span class="dc-badge b-cond">Conditional</span>
-            </div>
-            <div class="dc-body">
-              <div class="src-block sb-gov" style="margin-bottom:0">
-                <div class="src-icon">G</div>
-                Standard Schengen biometric photo requirements apply. Photos must be taken within the last 6 months.
-                <div class="src-footer">Source: German Embassy New Delhi · §60 AufenthV</div>
-              </div>
-            </div>
-          </div>
-
-        </div>
+        <div class="doc-grid" id="document-checklist-list"></div>
       </div>
 
       <!-- TIMELINE -->
@@ -489,29 +336,32 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
           <div class="vtl-db" id="vtl-d-body"></div>
         </div>
 
-      <!-- UPLOAD SECTION -->
-      <div class="upload-section">
-        <div class="us-header">
-          <h2>Upload your documents for review</h2>
-          <p>Upload what you have and we'll check each document against your checklist — flagging missing items, expired dates, and incomplete translations.</p>
-        </div>
-
-        <input type="file" id="fileInput" multiple style="display:none">
-<div class="upload-zone" onclick="document.getElementById('fileInput').click()">
-  <div class="uz-icon"><i class="ti ti-cloud-upload"></i></div>
-  <div class="uz-title">Drop files here or click to browse</div>
-  <div class="uz-sub">PDF, JPG, PNG — max 20 MB per file</div>
-</div>
-<div id="doc-mapping"></div>
-<button class="btn-p" style="margin:12px 0" onclick="submitReview()">Check my documents</button>
-
-        <div class="status-grid">
-
-        </div>
+      <div style="padding:32px 0 8px;border-top:1px solid var(--border);margin-top:8px">
+        <button class="btn-p" onclick="showTab(2)">
+          <i class="ti ti-upload"></i> Upload & check my documents →
+        </button>
       </div>
-
     </div>
   </div>
+  </div>
+
+  <!-- PANEL 3: CHECK MY DOCUMENTS -->
+  <div class="panel" id="panel2">
+    <div class="report-wrap">
+      <div class="report-hero" style="margin-bottom:24px;padding-bottom:20px">
+        <h1 style="font-size:22px">Check my documents</h1>
+        <p class="summary">Upload each document below. We'll check them against your checklist and flag anything missing, empty, or inconsistent.</p>
+      </div>
+      <div class="doc-grid" id="upload-list"></div>
+      <div style="margin-top:24px">
+        <button class="btn-p" onclick="submitReview()">
+          <i class="ti ti-shield-check"></i> Review my documents
+        </button>
+      </div>
+      <div class="status-grid" id="status-grid" style="margin-top:16px"></div>
+    </div>
+  </div>
+
 </div>
 <script>
 // ---------- CONFIG ----------
@@ -783,7 +633,7 @@ function renderGuidanceReport(data) {
   renderHero(data);
   renderCriticalAlerts(data);
 
-  const grid = document.querySelector('.doc-grid');
+  const grid = document.getElementById('document-checklist-list');
   grid.innerHTML = '';
   if (!data.requirements || data.requirements.length === 0) {
     grid.innerHTML = `<div class="src-block sb-ai">
@@ -793,12 +643,14 @@ function renderGuidanceReport(data) {
   } else {
     data.requirements.forEach((req, i) => {
       const primary = req.fulfill_with[0];
+      const docId = primary.doc_id;
       const card = document.createElement('div');
       card.className = 'doc-card';
       card.innerHTML = `
         <div class="dc-header">
           <div class="dc-num">${i + 1}</div>
           <div style="flex:1"><div class="dc-name">${req.label}</div></div>
+          <span class="dc-badge ${primary.is_conditional ? 'b-cond' : 'b-req'}">${primary.is_conditional ? 'Conditional' : 'Required'}</span>
         </div>
         <div class="dc-body">
           <div class="src-block sb-gov">
@@ -806,6 +658,12 @@ function renderGuidanceReport(data) {
             ${primary.how_to_obtain || ''}
             <div class="src-footer">Source: <a href="${primary.source}" target="_blank">${primary.source}</a></div>
           </div>
+          ${primary.timeline?.real_world_notes ? `
+          <div class="src-block sb-tp" style="margin-bottom:0">
+            <div class="src-icon">T</div>
+            ${primary.timeline.real_world_notes}
+            ${primary.timeline.community_source ? `<div class="src-footer">Source: ${primary.timeline.community_source}</div>` : ''}
+          </div>` : ''}
         </div>`;
       grid.appendChild(card);
     });
@@ -816,61 +674,349 @@ function renderGuidanceReport(data) {
 }
 
 // ---------- REVIEW (Path 2) ----------
-function statItem(kind, name, note) {
-  const div = document.createElement('div');
-  div.className = `stat-item ${kind}`;
-  div.innerHTML = `<div><div class="si-name">${name}</div><div class="si-note">${note}</div></div>`;
-  return div;
-}
-function renderReviewReport(data) {
-  const grid = document.querySelector('.status-grid');
-  grid.innerHTML = '';
-  data.missing_documents.forEach(docId => grid.appendChild(statItem('miss', docId, 'Not uploaded')));
-  data.empty_fields.forEach(f => grid.appendChild(statItem('warn', `${f.doc_id} — ${f.label}`, 'Field is empty')));
-  data.inconsistencies.forEach(c => grid.appendChild(statItem('miss',
-    `${c.doc_a} vs ${c.doc_b} — ${c.field}`, `"${c.value_a}" ≠ "${c.value_b}"`)));
-  data.name_matches.filter(m => m.verdict === 'mismatch').forEach(m => grid.appendChild(statItem('warn',
-    `Name mismatch: ${m.doc_a} vs ${m.doc_b}`, `"${m.value_a}" vs "${m.value_b}"`)));
-  if (data.missing_documents.length === 0 && data.empty_fields.length === 0 && data.inconsistencies.length === 0) {
-    grid.appendChild(statItem('ok', 'All documents look complete', ''));
-  }
-}
+const docFiles = {};
 
-let selectedFiles = [];
-function wireUpload(){
-  const fileInput = document.getElementById('fileInput');
-  if (!fileInput) return;
-  fileInput.addEventListener('change', (e) => {
-    selectedFiles = Array.from(e.target.files);
-    const mapDiv = document.getElementById('doc-mapping');
-    mapDiv.innerHTML = '';
-    const allDocIds = window.latestGuidance.requirements.flatMap(r => r.fulfill_with.map(f => [f.doc_id, f.label]));
-    selectedFiles.forEach((file, i) => {
-      const select = document.createElement('select');
-      select.id = `docid-${i}`;
-      allDocIds.forEach(([id, label]) => {
-        const opt = document.createElement('option');
-        opt.value = id; opt.textContent = label;
-        select.appendChild(opt);
-      });
-      const row = document.createElement('div');
-      row.innerHTML = `<span>${file.name} → </span>`;
-      row.appendChild(select);
-      mapDiv.appendChild(row);
-    });
+function renderUploadSection(data) {
+  const list = document.getElementById('upload-list');
+  if (!list) return;
+  list.innerHTML = '';
+
+  (data.requirements || []).forEach(function(req, i) {
+    const primary = req.fulfill_with[0];
+    if (!primary) return;
+    const docId = primary.doc_id;
+
+    const card = document.createElement('div');
+    card.className = 'doc-card';
+
+    // header
+    const header = document.createElement('div');
+    header.className = 'dc-header';
+    header.innerHTML = '<div class="dc-num">' + (i + 1) + '</div>'
+      + '<div style="flex:1"><div class="dc-name">' + req.label + '</div></div>'
+      + '<span class="dc-badge ' + (primary.is_conditional ? 'b-cond' : 'b-req') + '">'
+      + (primary.is_conditional ? 'Conditional' : 'Required') + '</span>';
+    card.appendChild(header);
+
+    // body
+    const body = document.createElement('div');
+    body.className = 'dc-body';
+
+    const govBlock = document.createElement('div');
+    govBlock.className = 'src-block sb-gov';
+    govBlock.innerHTML = '<div class="src-icon">G</div>'
+      + (primary.how_to_obtain || '')
+      + '<div class="src-footer">Source: <a href="' + (primary.source || '') + '" target="_blank">' + (primary.source || '') + '</a></div>';
+    body.appendChild(govBlock);
+
+    if (primary.timeline && primary.timeline.real_world_notes) {
+      const tpBlock = document.createElement('div');
+      tpBlock.className = 'src-block sb-tp';
+      tpBlock.style.marginBottom = '0';
+      tpBlock.innerHTML = '<div class="src-icon">T</div>'
+        + primary.timeline.real_world_notes
+        + (primary.timeline.community_source
+          ? '<div class="src-footer">Source: ' + primary.timeline.community_source + '</div>'
+          : '');
+      body.appendChild(tpBlock);
+    }
+    card.appendChild(body);
+
+    // upload row
+    const uploadRow = document.createElement('div');
+    uploadRow.className = 'upload-row';
+    uploadRow.style.cssText = 'border-top:1px solid var(--border);border-radius:0';
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.id = 'file-input-' + docId;
+    input.accept = '.pdf,.jpg,.png';
+    input.style.display = 'none';
+    input.addEventListener('change', function() { handleDocFile(docId, this); });
+
+    const btn = document.createElement('button');
+    btn.className = 'btn-upload';
+    btn.id = 'btn-upload-' + docId;
+    btn.innerHTML = '<i class="ti ti-upload"></i> Upload';
+    btn.addEventListener('click', function() { input.click(); });
+
+    const label = document.createElement('span');
+    label.className = 'file-label';
+    label.id = 'file-label-' + docId;
+    label.textContent = 'No file chosen';
+
+    uploadRow.appendChild(input);
+    uploadRow.appendChild(btn);
+    uploadRow.appendChild(label);
+    card.appendChild(uploadRow);
+
+    list.appendChild(card);
   });
 }
+
+function triggerDocUpload(docId) {
+  document.getElementById(`file-input-${docId}`).click();
+}
+
+function handleDocFile(docId, input) {
+  const file = input.files[0];
+  if (!file) return;
+  docFiles[docId] = file;
+  const label = document.getElementById(`file-label-${docId}`);
+  label.textContent = file.name;
+  label.classList.add('has-file');
+  const btn = document.getElementById(`btn-upload-${docId}`);
+  btn.classList.add('uploaded');
+  btn.innerHTML = '<i class="ti ti-check"></i> Uploaded';
+}
+
+// ---------- REVIEW RESULTS ----------
+const DOC_LABELS = {
+  passport: 'Passport',
+  national_visa_form: 'National visa form',
+  biometric_photos: 'Biometric photos',
+  admission_letter: 'Admission letter',
+  public_gkv: 'Health insurance certificate',
+  blocked_account: 'Blocked account statement',
+  proof_of_german_residence: 'Proof of German residence',
+  residence_permit_fee: 'Residence permit fee receipt',
+};
+
+const FIELD_LABELS = {
+  surname: 'Surname',
+  given_names: 'Given names',
+  nationality: 'Nationality',
+  date_of_birth: 'Date of birth',
+  passport_number: 'Passport number',
+  amount_eur: 'Blocked amount (EUR)',
+  bank_name: 'Bank name',
+  insurer_name: 'Insurer name',
+  university_name: 'University name',
+  program_name: 'Programme name',
+  semester_start: 'Semester start date',
+  registered_address: 'Registered address',
+};
+
+function docLabel(id) { return DOC_LABELS[id] || id.replace(/_/g, ' '); }
+function fldLabel(id, fallback) { return FIELD_LABELS[id] || fallback || id.replace(/_/g, ' '); }
+
+function groupMismatches(inconsistencies, nameMatches) {
+  const all = [
+    ...(inconsistencies || []),
+    ...(nameMatches || []).filter(m => m.verdict === 'mismatch'),
+  ];
+  if (!all.length) return [];
+
+  // Accumulate field → {docId: value} across all pairwise findings
+  const fieldMap = {};
+  all.forEach(m => {
+    if (!fieldMap[m.field]) fieldMap[m.field] = {};
+    fieldMap[m.field][m.doc_a] = m.value_a;
+    fieldMap[m.field][m.doc_b] = m.value_b;
+  });
+
+  // Determine guilty doc via majority vote; fall back to sorted-doc-pair key
+  const cards = {};
+  Object.entries(fieldMap).forEach(function(entry) {
+    const field = entry[0], docValues = entry[1];
+    const entries = Object.entries(docValues);
+    let guiltyDoc = null;
+
+    if (entries.length >= 3) {
+      const counts = {};
+      entries.forEach(function(e) { counts[e[1]] = (counts[e[1]] || 0) + 1; });
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+      if (top[1] >= 2) {
+        const outliers = entries.filter(e => e[1] !== top[0]).map(e => e[0]);
+        if (outliers.length === 1) guiltyDoc = outliers[0];
+      }
+    }
+
+    const key = guiltyDoc || entries.map(e => e[0]).sort().join('|');
+    if (!cards[key]) cards[key] = { guiltyDoc, fields: [] };
+    cards[key].fields.push({ field, docValues });
+  });
+
+  return Object.values(cards);
+}
+
+function mismatchSentence(field, docValues) {
+  const label = fldLabel(field);
+  const entries = Object.entries(docValues);
+  if (entries.length === 2) {
+    return label + ': ' + docLabel(entries[0][0]) + ' shows “' + entries[0][1] + '”, '
+      + docLabel(entries[1][0]) + ' shows “' + entries[1][1] + '”.';
+  }
+  // Majority case: two or more agree, one outlier
+  const counts = {};
+  entries.forEach(e => { counts[e[1]] = (counts[e[1]] || 0) + 1; });
+  const topVal = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+  const majorDocs = entries.filter(e => e[1] === topVal).map(e => docLabel(e[0]));
+  const minorDocs = entries.filter(e => e[1] !== topVal);
+  const verb = majorDocs.length > 1 ? 'both show' : 'shows';
+  const minorStr = minorDocs.map(e => docLabel(e[0]) + ' shows “' + e[1] + '”').join(', ');
+  return label + ': ' + majorDocs.join(' and ') + ' ' + verb + ' “' + topVal + '”. ' + minorStr + '.';
+}
+
+function makeReviewCard(kind, headerText, bodyLines, actionText, onAction) {
+  const card = document.createElement('div');
+  card.className = 'sc-card ' + kind;
+
+  const hdr = document.createElement('div');
+  hdr.className = 'sc-header';
+  hdr.textContent = headerText;
+  card.appendChild(hdr);
+
+  const ul = document.createElement('ul');
+  ul.className = 'sc-field-list';
+  bodyLines.forEach(function(line) {
+    const li = document.createElement('li');
+    li.className = 'sc-field-row';
+    li.textContent = line;
+    ul.appendChild(li);
+  });
+  card.appendChild(ul);
+
+  const btn = document.createElement('button');
+  btn.className = 'sc-action';
+  btn.textContent = actionText;
+  btn.addEventListener('click', onAction);
+  card.appendChild(btn);
+
+  return card;
+}
+
+function renderReviewReport(data, totalUploaded) {
+  const grid = document.getElementById('status-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const mismatchGroups = groupMismatches(data.inconsistencies, data.name_matches);
+  const missing = data.missing_documents || [];
+  const empty = data.empty_fields || [];
+
+  // Docs involved in at least one cross-doc comparison
+  const comparedSet = new Set();
+  (data.inconsistencies || []).forEach(c => { comparedSet.add(c.doc_a); comparedSet.add(c.doc_b); });
+  (data.name_matches || []).forEach(m => { comparedSet.add(m.doc_a); comparedSet.add(m.doc_b); });
+  const neverCompared = Object.keys(docFiles).filter(id => !comparedSet.has(id));
+  if (neverCompared.length > 0) {
+    console.warn(
+      '[buerokratie] These documents were not involved in any cross-doc field comparison ' +
+      '(no shared field IDs with other documents — consider adding to consistency rules if overlap exists): ' +
+      neverCompared.map(docLabel).join(', ')
+    );
+  }
+
+  // Affected document count
+  const affectedSet = new Set();
+  mismatchGroups.forEach(g => g.fields.forEach(f => Object.keys(f.docValues).forEach(d => affectedSet.add(d))));
+  missing.forEach(d => affectedSet.add(d));
+  empty.forEach(e => affectedSet.add(e.doc_id));
+
+  const totalIssues = mismatchGroups.length + missing.length + empty.length;
+  const n = totalUploaded || affectedSet.size;
+
+  if (totalIssues > 0) {
+    const cleanCount = n - affectedSet.size;
+    const summary = document.createElement('p');
+    summary.className = 'review-summary';
+    let text = 'Found ' + totalIssues + ' ' + (totalIssues === 1 ? 'issue' : 'issues')
+      + ' in ' + affectedSet.size + ' of your ' + n + ' ' + (n === 1 ? 'document' : 'documents') + '.';
+    if (cleanCount > 0) {
+      text += ' The other ' + cleanCount + ' ' + (cleanCount === 1 ? 'looks' : 'look') + ' good.';
+    }
+    summary.textContent = text;
+    grid.appendChild(summary);
+  }
+
+  // Section 1: Fix before you apply
+  if (mismatchGroups.length > 0) {
+    const lbl = document.createElement('div');
+    lbl.className = 'review-section-label danger';
+    lbl.innerHTML = '<i class="ti ti-alert-circle"></i> Fix before you apply';
+    grid.appendChild(lbl);
+
+    mismatchGroups.forEach(function(grp) {
+      const lines = grp.fields.map(f => mismatchSentence(f.field, f.docValues));
+      let header;
+      if (grp.guiltyDoc) {
+        header = 'Your ' + docLabel(grp.guiltyDoc) + ' looks incorrect';
+      } else {
+        const docs = [...new Set(grp.fields.flatMap(f => Object.keys(f.docValues)))];
+        header = 'Conflict between ' + docs.map(docLabel).join(' and ');
+      }
+      grid.appendChild(makeReviewCard('danger', header, lines, 'Confirm which is correct →', function() {}));
+    });
+  }
+
+  // Section 2: Fill in missing info
+  if (missing.length > 0 || empty.length > 0) {
+    const lbl = document.createElement('div');
+    lbl.className = 'review-section-label warning';
+    lbl.innerHTML = '<i class="ti ti-alert-triangle"></i> Fill in missing info';
+    grid.appendChild(lbl);
+
+    missing.forEach(function(docId) {
+      grid.appendChild(makeReviewCard(
+        'warning',
+        docLabel(docId) + ' is missing',
+        ['This document was not uploaded. You’ll need it for your application.'],
+        'Upload document →',
+        function() { var inp = document.getElementById('file-input-' + docId); if (inp) inp.click(); }
+      ));
+    });
+
+    // Group empty fields by doc
+    const emptyByDoc = {};
+    empty.forEach(function(e) {
+      if (!emptyByDoc[e.doc_id]) emptyByDoc[e.doc_id] = [];
+      emptyByDoc[e.doc_id].push(e);
+    });
+    Object.entries(emptyByDoc).forEach(function(entry) {
+      const docId = entry[0], fields = entry[1];
+      const lines = fields.map(e => fldLabel(e.field_id, e.label) + ' is blank. Fill in the correct value before submitting.');
+      grid.appendChild(makeReviewCard(
+        'warning',
+        docLabel(docId) + ' has empty fields',
+        lines,
+        'Check document →',
+        function() {}
+      ));
+    });
+  }
+
+  if (totalIssues === 0) {
+    const card = document.createElement('div');
+    card.className = 'sc-card ok';
+    const hdr = document.createElement('div');
+    hdr.className = 'sc-header';
+    hdr.textContent = 'All documents look complete';
+    const ul = document.createElement('ul');
+    ul.className = 'sc-field-list';
+    const li = document.createElement('li');
+    li.className = 'sc-field-row';
+    li.textContent = 'No issues found. Your documents appear consistent and complete.';
+    ul.appendChild(li);
+    card.appendChild(hdr);
+    card.appendChild(ul);
+    grid.appendChild(card);
+  }
+
+  grid.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
 async function submitReview() {
   const form = new FormData();
   form.append('country', country);
   form.append('profile', JSON.stringify(profile));
-  selectedFiles.forEach((file, i) => {
-    const docId = document.getElementById(`docid-${i}`).value;
+  Object.entries(docFiles).forEach(([docId, file]) => {
     form.append(docId, file);
   });
+  const totalUploaded = Object.keys(docFiles).length;
   const res = await fetch(`${API_BASE}/check`, { method: 'POST', body: form });
   const data = await res.json();
-  renderReviewReport(data);
+  renderReviewReport(data, totalUploaded);
 }
 
 // ---------- VISUAL TIMELINE ----------
@@ -1112,12 +1258,22 @@ function showTab(i){
   if (i === 1 && window.latestGuidance) {
     renderGuidanceReport(window.latestGuidance);
   }
+  if (i === 2) {
+    const list = document.getElementById('upload-list');
+    if (window.latestGuidance) {
+      renderUploadSection(window.latestGuidance);
+    } else {
+      list.innerHTML = `<div class="src-block sb-ai" style="margin-bottom:0">
+        <div class="src-icon">AI</div>
+        Please complete the questionnaire in Tab 1 first to see your document checklist here.
+      </div>`;
+    }
+  }
   window.scrollTo(0,0);
 }
 
 // ---------- START ----------
 window.addEventListener('load', () => {
-  wireUpload();
   setTimeout(askCountry, 300);
 });
 document.getElementById('mainInp').addEventListener('keydown', e => {
