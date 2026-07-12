@@ -675,7 +675,7 @@ documents:
     source_type: digital_pdf
     required: true
     applies_when: "funding_source == parental"
-    source: "https://www.auswaertiges-amt.de/en/visa-service/buergerservice/faq/-/606756"
+    source: "https://www.fintiba.com/de/germany/visa/financial-proof"
     how_to_obtain: >
       Gather 6–12 months of parents' bank statements, 2–3 years of income tax
       returns, salary slips, and a formal declaration of financial support.
@@ -685,7 +685,7 @@ documents:
       est_weeks: 3
       start_by: "6–8 weeks before your appointment"
       official_wait: "Self-gathered — allow 2–4 weeks for statements and certified translations"
-      official_source: "https://www.auswaertiges-amt.de/en/visa-service/buergerservice/faq/-/606756"
+      official_source: "https://www.fintiba.com/de/germany/visa/financial-proof"
       real_world_notes: >
         Ensure statements are recent and clearly show sufficient funds for the
         full study period. Certified German translations may be required.
@@ -699,7 +699,7 @@ documents:
     source_type: digital_pdf
     required: true
     applies_when: "funding_source == german_sponsor"
-    source: "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/migration/verpflichtungserklaerung.html"
+    source: "https://service.berlin.de/dienstleistung/326540/"
     how_to_obtain: >
       Your sponsor in Germany completes this form in person at a German
       Ausländerbehörde and provides proof of sufficient income/assets.
@@ -709,7 +709,7 @@ documents:
       est_weeks: 3
       start_by: "At least 8 weeks before your appointment — sponsor must appear in person"
       official_wait: "Processing varies by Ausländerbehörde — typically 2–4 weeks"
-      official_source: "https://www.bmi.bund.de/SharedDocs/downloads/DE/veroeffentlichungen/themen/migration/verpflichtungserklaerung.html"
+      official_source: "https://www.reddit.com/r/askberliners/comments/1erxd32/processing_time_for_verpflichtungserkl%C3%A4rung_now/"
       real_world_notes: >
         The sponsor cannot do this remotely — coordinate early. Ensure their
         income documentation is current and covers your full intended stay.
@@ -844,11 +844,11 @@ process_steps:
     est_weeks: 4
     when: "Within 14 days of moving in (legally required)"
     official_wait: "Appointment wait 2–6 weeks in large cities; appointment itself 5–10 minutes"
-    official_source: "https://www.iamexpat.de/expat-info/official-issues/registration-germany-anmeldung"
+    official_source: "https://www.iamexpat.de/guides/just-arrived-in-germany"
     real_world_notes: >
       Book immediately upon securing accommodation. Required for GKV/PKV
       enrolment, university enrolment, and the Ausländerbehörde.
-    community_source: "r/germany"
+    community_source: "https://www.reddit.com/r/germany/comments/rwu6lu/do_i_necessarily_have_to_do_anmeldung_within_14/?tl=de"
 
   - id: university_enrollment
     sequence: 13
@@ -861,7 +861,7 @@ process_steps:
     real_world_notes: >
       Get your Immatrikulationsbescheinigung immediately — it is required for
       health-insurance enrolment and the Ausländerbehörde appointment.
-    community_source: "r/germany"
+    community_source: "https://www.reddit.com/r/germany/comments/1f4v1f8/enrollment_in_a_university_without_taking_any/"
 
   - id: auslaenderbehoerde_residence_permit
     sequence: 15
@@ -875,7 +875,7 @@ process_steps:
       Book immediately after Anmeldung. A Fiktionsbescheinigung is issued if the
       appointment falls after the visa expires. Same city-by-city variability
       as for other nationalities.
-    community_source: "r/germany"
+    community_source: "https://www.reddit.com/r/germany/comments/1epmtu2/what_to_do_if_schengen_visa_expires_while_waiting/"
 
 # NOTE: funding_source values that fail every applies_when above (none of the
 # proof_of_funds branches match) mean the requirement cannot be met — engines
