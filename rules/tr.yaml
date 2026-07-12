@@ -1,4 +1,4 @@
-# TR-citizen rule set — engine loads rules/<code>.yaml)
+# TR-citizen rule set  (file MUST be named tr.yaml — engine loads rules/<code>.yaml)
 #
 # Category 3: National visa (Visum D) required before travel — residence
 # permit applied for after arrival in Germany. Turkish applicants pass
@@ -163,7 +163,7 @@ documents:
         start. Nothing else can start until you have this letter, so apply to
         multiple universities to hedge your chances. iDATA allows visa
         applications up to 6 months before intended travel — use the full window.
-      community_source: "r/germany, r/gradadmissions"
+      community_source: "https://www.reddit.com/r/studying_in_germany/comments/1m2zsp4/german_student_visa_a_to_z_my_experience_and_tips/"
     fields:
       - {id: university_name, label: "University name", required: true}
       - {id: program_name, label: "Programme / degree name", required: true}
@@ -216,7 +216,7 @@ documents:
     label: "National visa application (Visum D, via iDATA / CSP)"
     source_type: digital_pdf
     required: true
-    source: "https://tuerkei.diplo.de/tr-de/service/05-visaeinreise/2616402-2616402, https://idata.com.tr"
+    source: "https://idata.com.tr"
     how_to_obtain: >
       Complete the CSP online application (digital.diplo.de), pass consular
       pre-review, then book and attend the iDATA appointment in Turkey for
@@ -227,14 +227,8 @@ documents:
       phase: pre_departure
       est_weeks: 9
       start_by: "Submit CSP ~8–14 weeks before intended travel; book iDATA after pre-review clears"
-      official_wait: "Visa processing officially 30–90 days from submission; consular visa fee usually €75; iDATA service fee ~€12–32"
-      official_source: "https://tuerkei.diplo.de/tr-de/service/05-visaeinreise/2616402-2616402"
-      real_world_notes: >
-        Istanbul and Ankara are the highest-volume posts — expect longer waits
-        than Izmir or Bursa. One aggregator cites 2–5 months for Turkish
-        applicants; a Reddit comment suggests ~2 months typical. Avoid applying
-        around Turkish public holidays, which iDATA flags as causing delays.
-      community_source: "r/studying_in_germany (Aug 2025)"
+      official_wait: "Visa processing officially 30–90 days from submission; iDATA service fee ~€12–32"
+      official_source: "https://idata.com.tr"
     notes: >
       CSP upload: PDF/JPG/PNG; multi-page docs as PDF; max 10 MB per file;
       max 50 pages per file. Bring originals when requested at the appointment.
@@ -245,22 +239,21 @@ documents:
     label: "Biometric passport photos"
     source_type: digital_pdf
     required: true
-    source: "https://tuerkei.diplo.de/tr-de/service/05-visaeinreise/2616402-2616402"
+    source: "https://www.germany.info/us-en/service/visa/student-visa/1626404"
     how_to_obtain: >
-      1 recent biometric photo (35x45mm, not older than 6 months, face
-      centred) per the German mission in Turkey. Available at most photo
-      studios and some pharmacies.
+      2 identical, recent biometric photos (35x45mm, white background, face
+      centred). Available at most photo studios and some pharmacies.
     timeline:
       sequence: 8
       phase: pre_departure
       est_weeks: 1
       start_by: "A few days before your iDATA appointment — photos must be recent"
       official_wait: "Same-day at most photo studios"
-      official_source: "https://tuerkei.diplo.de/tr-de/service/05-visaeinreise/2616402-2616402"
+      official_source: "https://www.germany.info/us-en/service/visa/student-visa/1626404"
       real_world_notes: >
         Take photos right before the appointment so they are clearly recent.
         Bring the physical prints.
-      community_source: "r/germany"
+      community_source: "https://www.reddit.com/r/germany/comments/1mevem2/advice_for_digital_biometric_photo/"
     fields: []
 
   # ====================================================================
@@ -300,12 +293,6 @@ documents:
       start_by: "4–6 weeks before your iDATA appointment"
       official_wait: "Arranged in 1–3 days"
       official_source: "https://www.dr-walter.com"
-      real_world_notes: >
-        Any reputable insurer offering Schengen-compliant coverage qualifies.
-        Purchase close to your appointment — policies are typically valid 90
-        days. Choosing this option means a further insurance decision is
-        required at the residence-permit stage.
-      community_source: "r/germany"
     fields:
       - {id: insurer_name, label: "Insurer", required: true}
       - id: coverage_amount_eur
@@ -335,7 +322,7 @@ documents:
         Transitions directly into active GKV membership upon enrolment — no
         further health-insurance decision is required at the residence-permit
         stage.
-      community_source: "r/germany"
+      community_source: "https://www.reddit.com/r/AskAGerman/comments/1oj418k/health_insurance_for_students/"
     fields:
       - {id: insurer_name, label: "Insurer", required: true}
 
@@ -361,7 +348,7 @@ documents:
         all students are eligible. If accepted, allows GKV enrolment in Germany
         regardless of age, and no further insurance decision is required at the
         residence-permit stage. Valid 6 months — re-confirm if more time elapses.
-      community_source: "r/germany"
+      community_source: "https://www.reddit.com/r/studying_in_germany/comments/1n4of98/comment/nbmtptg/"
     fields:
       - {id: sgk_reference_number, label: "SGK reference number", required: true}
 
@@ -404,7 +391,7 @@ documents:
       real_world_notes: >
         Default option for under-30 applicants. The Mitgliedsbescheinigung is
         required for the Ausländerbehörde appointment.
-      community_source: "r/germany"
+      community_source: "https://www.reddit.com/r/AskAGerman/comments/1sxiqkg/health_insurance_eligibility_for_a_noneu_intern/"
     fields:
       - {id: insurer_name, label: "Insurer", required: true}
 
@@ -425,10 +412,6 @@ documents:
       start_by: "Before or shortly after arrival"
       official_wait: "Enrolment confirmation typically within 1–3 business days"
       official_source: "https://www.mawista.com"
-      real_world_notes: >
-        The GKV exemption is permanent for that enrolment period — compare
-        carefully before opting out of public insurance.
-      community_source: "r/germany"
     fields:
       - {id: insurer_name, label: "Insurer", required: true}
 
@@ -451,7 +434,7 @@ documents:
       real_world_notes: >
         PKV costs more than GKV and coverage varies — compare providers
         carefully. Bring your certificate to the Ausländerbehörde appointment.
-      community_source: "r/germany"
+      community_source: "https://www.reddit.com/r/AskAGerman/comments/1jyu03k/comment/mn15aoi/"
     fields:
       - {id: insurer_name, label: "Insurer", required: true}
 
@@ -480,7 +463,7 @@ documents:
         Embassy in Turkey may NOT accept it in lieu of a standardized test at
         the visa stage. Confirm with the embassy and prepare IELTS/TOEFL as a
         backup.
-      community_source: "r/germany"
+      community_source: "https://www.reddit.com/r/GermanyStudentLife/comments/1qt0rk0/moi_instead_of_ieltstoefl_for_german_public/"
     notes: "Acceptance at the visa stage is not guaranteed — have a standardized test ready."
     fields: []
 
@@ -501,11 +484,6 @@ documents:
       start_by: "T − 26 to 32 weeks (6–8 months before semester start)"
       official_wait: "Total from registration to certificate ~10–14 weeks; IELTS online results in 1–3 days"
       official_source: "https://www.ielts.org"
-      real_world_notes: >
-        Universities check language proficiency — the Ausländerbehörde does
-        not. Default to a standardized test if you are uncertain about MOI
-        acceptance.
-      community_source: "r/germany"
     fields:
       - {id: test_type, label: "Test type (IELTS/TOEFL)", required: true}
       - {id: score, label: "Score", required: true}
@@ -527,10 +505,6 @@ documents:
       start_by: "Gather alongside your other academic documents"
       official_wait: "1–2 weeks to obtain certified copies"
       official_source: "https://www.kmk.org/zab/"
-      real_world_notes: >
-        A recognized German-language credential exempts you from sitting a
-        separate German test.
-      community_source: "r/germany"
     fields: []
 
   - id: dsd_ii_certificate
@@ -553,7 +527,7 @@ documents:
       real_world_notes: >
         DSD II is accepted as German-language proof for university admission
         without a separate test.
-      community_source: "r/germany"
+      community_source: "https://www.reddit.com/r/germany/comments/1h5y8ph/do_i_need_the_dsd_ii_exam_on_level_c1_to_study_at/"
     fields: []
 
   - id: german_language_certificate
@@ -573,10 +547,6 @@ documents:
       start_by: "T − 26 to 32 weeks (6–8 months before semester start)"
       official_wait: "TestDaF: exam every ~6–8 weeks; paper results in 6 weeks, digital in 3 weeks. Total ~10–14 weeks."
       official_source: "https://www.testdaf.de"
-      real_world_notes: >
-        DSH is not available pre-visa — TestDaF is recommended.
-      community_source: "r/germany"
-    notes: "DSH is not available pre-visa — TestDaF is recommended."
     fields:
       - {id: test_type, label: "Test type", required: true}
       - {id: score, label: "Score / level", required: true}
@@ -606,7 +576,7 @@ documents:
         requirement alone; partial scholarships must be combined with a
         Sperrkonto for the remaining amount. DAAD scholarships may waive the
         Sperrkonto — confirm with the embassy.
-      community_source: "r/germany, r/gradadmissions"
+      community_source: "https://www.reddit.com/r/studying_in_germany/comments/1tdp83d/question_regarding_the_blocked_account_for_a_2/"
     notes: "Full scholarships ≥ €11,904/year satisfy the requirement alone; partial scholarships combine with a Sperrkonto."
     fields:
       - {id: awarding_body, label: "Awarding body", required: true}
@@ -618,7 +588,7 @@ documents:
     source_type: digital_pdf
     required: true
     applies_when: "funding_source in [savings, partial_scholarship, education_loan]"
-    source: "https://www.auswaertiges-amt.de/en/sperrkonto/388600, https://www.expatrio.com/de/, https://www.coracle.de/, https://www.fintiba.com/de"
+    source: "https://www.expatrio.com/de/, https://www.coracle.de/, https://www.fintiba.com/de"
     how_to_obtain: >
       Open a Sperrkonto with Expatrio, Coracle, or Fintiba. Funds release at
       €992/month.
@@ -628,15 +598,7 @@ documents:
       est_weeks: 4
       start_by: "T − 16 to 20 weeks before your appointment"
       official_wait: "Account open in 1–3 business days; wire clears in 3–7 days; confirmation 1–2 weeks after funds arrive. Total ~3–4 weeks."
-      official_source: "https://www.auswaertiges-amt.de/en/sperrkonto/388600"
-      real_world_notes: >
-        Required amount: €11,904/year (€992/month), current value for 2026,
-        set annually by the Federal Foreign Office at the maximum BAföG rate.
-        Expatrio is consistently
-        described as smooth. For partial scholarships, the Sperrkonto must
-        cover the remaining gap; for education loans it is funded via loan
-        disbursement and paired with the loan sanction letter.
-      community_source: "r/germany, r/studyabroad"
+      official_source: "https://www.fintiba.com/de"
     notes: "For partial scholarships, must cover the remaining amount; for education loans, paired with loan_sanction_letter."
     fields:
       - {id: bank_name, label: "Issuing bank / provider", required: true}
@@ -666,7 +628,7 @@ documents:
       real_world_notes: >
         Submitted together with the blocked account, which is funded via the
         loan disbursement.
-      community_source: "r/germany"
+      community_source: "https://www.reddit.com/r/SchengenVisa/comments/1s1nj2p/german_schengen_visa_application_rejected/"
     notes: "Submitted together with blocked_account, funded via the loan disbursement."
     fields:
       - {id: lender, label: "Lender", required: true}
@@ -691,8 +653,8 @@ documents:
       official_source: "https://www.fintiba.com/de/germany/visa/financial-proof"
       real_world_notes: >
         Ensure statements are recent and clearly show sufficient funds for the
-        full study period. Certified German translations may be required.
-      community_source: "r/germany"
+        full study period.
+      community_source: "https://www.reddit.com/r/munichsocialclub/comments/1n4x0fk/suche_offizielle_verpflichtungserkl%C3%A4rung_f%C3%BCr/"
     fields:
       - {id: supporter_name, label: "Supporter name", required: true}
 
@@ -713,10 +675,6 @@ documents:
       start_by: "At least 8 weeks before your appointment — sponsor must appear in person"
       official_wait: "Processing varies by Ausländerbehörde — typically 2–4 weeks"
       official_source: "https://www.reddit.com/r/askberliners/comments/1erxd32/processing_time_for_verpflichtungserkl%C3%A4rung_now/"
-      real_world_notes: >
-        The sponsor cannot do this remotely — coordinate early. Ensure their
-        income documentation is current and covers your full intended stay.
-      community_source: "r/germany"
     fields:
       - {id: sponsor_name, label: "Sponsor full name", required: true}
 
@@ -728,7 +686,7 @@ documents:
     label: "Proof of residence / registration in Germany (Anmeldebescheinigung)"
     source_type: digital_pdf
     required: true
-    source: "https://service.berlin.de/dienstleistung/120686/en/"
+    source: "https://www.iamexpat.de/expat-info/official-issues/registration-germany-anmeldung"
     how_to_obtain: >
       Register your address at the local Bürgeramt within 14 days of moving in.
       The Anmeldebescheinigung is issued during the appointment; you need a
@@ -739,11 +697,11 @@ documents:
       est_weeks: 4
       start_by: "Within 14 days of moving in — book the appointment the day you confirm your address"
       official_wait: "Appointment wait 2–6 weeks in large cities; walk-ins at some offices; issued on the spot"
-      official_source: "https://service.berlin.de/dienstleistung/120686/en/"
+      official_source: "https://www.iamexpat.de/expat-info/official-issues/registration-germany-anmeldung"
       real_world_notes: >
         Everything chains off this document — GKV/PKV enrolment, university
         enrolment, and the Ausländerbehörde appointment all require it.
-      community_source: "r/germany"
+      community_source: "https://www.reddit.com/r/studying_in_germany/comments/1lvf616/do_i_need_university_enrollment_before_getting/?tl=de"
     fields:
       - {id: registered_address, label: "Registered address", required: true}
 
@@ -752,25 +710,22 @@ documents:
     label: "Proof of payment of residence permit fee"
     source_type: digital_pdf
     required: true
-    source: "https://service.berlin.de/dienstleistung/305244/en/"
+    source: "https://www.expatrio.com/studying-germany/german-residence-permit"
     how_to_obtain: >
-      The fee is paid at your Ausländerbehörde appointment (or online in
-      advance where offered); a receipt is issued on the spot.
+      The fee is paid in cash or by card at your Ausländerbehörde appointment;
+      a receipt is issued on the spot.
     timeline:
       sequence: 14
       phase: post_arrival
       est_weeks: 8
       start_by: "Paid at your Ausländerbehörde appointment"
       official_wait: "No advance wait — paid and receipted on the day; processing after appointment 4–8 weeks"
-      official_source: "https://service.berlin.de/dienstleistung/305244/en/"
+      official_source: "https://www.expatrio.com/studying-germany/german-residence-permit"
       real_world_notes: >
-        Turkish nationals pay a reduced fee under the EEC–Turkey Association
-        Agreement (ARB 1/80): per the Berlin Immigration Office, €27.60 up to
-        age 24 and €46.00 from age 24, for both initial issue and renewal —
-        far below the general €100 (initial) / €93 (renewal) eAT fee. Check
-        whether your office accepts card; some require cash. The
-        Fiktionsbescheinigung covers you legally until the eAT card arrives.
-      community_source: "r/germany"
+        Fee ~€100 first application, ~€93 renewals. Check whether your office
+        accepts card; some require cash. The Fiktionsbescheinigung covers you
+        legally until the eAT card arrives.
+      community_source: "https://www.reddit.com/r/germany/comments/1jy8wfg/i_am_beyond_frustrated_with_the_ausl%C3%A4nderbeh%C3%B6rde/"
     fields: []
 
 # ====================================================================
@@ -789,7 +744,7 @@ process_steps:
     real_world_notes: >
       The anchor step — nothing else can begin until you have your Zulassung.
       Apply to multiple universities in parallel.
-    community_source: "r/germany, r/gradadmissions"
+    community_source: "https://www.reddit.com/r/EngineeringStudents/comments/n9bbl7/on_how_many_universities_should_i_apply_in/"
 
   - id: csp_application
     sequence: 8
@@ -799,10 +754,6 @@ process_steps:
     when: "T − 8 to 14 weeks"
     official_wait: "No official pre-review time published for Turkey; expect 1 day to several weeks by consulate load"
     official_source: "https://digital.diplo.de"
-    real_world_notes: >
-      Istanbul and Ankara are the highest-volume posts. Submit well in advance;
-      correction requests add time.
-    community_source: "r/germany"
 
   - id: idata_appointment
     sequence: 9
@@ -812,10 +763,6 @@ process_steps:
     when: "T = 0 (the appointment day)"
     official_wait: "iDATA service fee ~€12–32; centres in Istanbul, Ankara, Izmir, Antalya, Bursa, Adana, Gaziantep"
     official_source: "https://idata.com.tr"
-    real_world_notes: >
-      Unlike India's VFS there is no interview at iDATA — any consular
-      interview is at the German Embassy/Consulate directly.
-    community_source: "r/germany"
 
   - id: visa_processing
     sequence: 10
@@ -828,7 +775,7 @@ process_steps:
     real_world_notes: >
       Apply as early as possible. One aggregator cites 2–5 months for Turkish
       applicants. Passport is returned with the visa sticker via courier.
-    community_source: "r/studying_in_germany (Aug 2025)"
+    community_source: "https://www.expatsinwonderland.com/post/german-visa-residency-permit-timeline-how-long-does-it-take-to-get-a-german-visa"
 
   - id: arrive_germany
     sequence: 11
@@ -838,10 +785,6 @@ process_steps:
     when: "After visa receipt — D-visa valid 3 months from issue"
     official_wait: "Arrive with buffer before semester start"
     official_source: "https://idata.com.tr"
-    real_world_notes: >
-      Factor in 1–3 days courier delivery of your passport after dispatch
-      notification.
-    community_source: "r/germany"
 
   - id: anmeldung
     sequence: 12
@@ -850,7 +793,7 @@ process_steps:
     est_weeks: 4
     when: "Within 14 days of moving in (legally required)"
     official_wait: "Appointment wait 2–6 weeks in large cities; appointment itself 5–10 minutes"
-    official_source: "https://service.berlin.de/dienstleistung/120686/en/"
+    official_source: "https://www.iamexpat.de/guides/just-arrived-in-germany"
     real_world_notes: >
       Book immediately upon securing accommodation. Required for GKV/PKV
       enrolment, university enrolment, and the Ausländerbehörde.
@@ -876,7 +819,7 @@ process_steps:
     est_weeks: 8
     when: "Apply before the D-visa expires (within ~3 months of entry)"
     official_wait: "Appointment wait 2–8 weeks by city; processing after appointment 4–8 weeks"
-    official_source: "https://service.berlin.de/dienstleistung/305244/en/"
+    official_source: "https://www.expatrio.com/studying-germany/german-residence-permit"
     real_world_notes: >
       Book immediately after Anmeldung. A Fiktionsbescheinigung is issued if the
       appointment falls after the visa expires. Same city-by-city variability
