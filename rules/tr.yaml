@@ -850,11 +850,7 @@ process_steps:
     est_weeks: 4
     when: "Within 14 days of moving in (legally required)"
     official_wait: "Appointment wait 2–6 weeks in large cities; appointment itself 5–10 minutes"
-<<<<<<< HEAD
-    official_source: "https://www.iamexpat.de/guides/just-arrived-in-germany"
-=======
     official_source: "https://service.berlin.de/dienstleistung/120686/en/"
->>>>>>> a78aec414deaf23b9b6a1792724d9a05ab101495
     real_world_notes: >
       Book immediately upon securing accommodation. Required for GKV/PKV
       enrolment, university enrolment, and the Ausländerbehörde.
