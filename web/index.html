@@ -199,6 +199,21 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .file-label{font-size:12px;color:var(--ink3);font-family:var(--fm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
 .file-label.has-file{color:var(--success)}
 
+/* readiness score widget */
+.readiness-widget{display:flex;gap:24px;align-items:center;padding:20px 24px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;margin-bottom:20px}
+@media(max-width:480px){.readiness-widget{flex-direction:column;align-items:flex-start;gap:16px}}
+.readiness-circle{position:relative;flex-shrink:0;width:110px;height:110px}
+.readiness-circle svg{display:block}
+.score-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.readiness-score-num{font-size:28px;font-weight:700;line-height:1}
+.readiness-score-sub{font-size:10px;color:var(--ink3);margin-top:1px}
+.readiness-bars{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+.readiness-verdict{font-size:15px;font-weight:700;margin-bottom:4px}
+.rbar-row{display:flex;flex-direction:column;gap:4px}
+.rbar-label-row{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2)}
+.rbar-track{height:6px;background:var(--border2);border-radius:3px;overflow:hidden}
+.rbar-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
 .status-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:16px}
 .review-summary{font-size:13px;color:var(--ink2);margin:0 0 8px}
 .review-section-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:8px 0 4px;display:flex;align-items:center;gap:5px;margin-top:8px}
@@ -358,7 +373,8 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
           <i class="ti ti-shield-check"></i> Review my documents
         </button>
       </div>
-      <div class="status-grid" id="status-grid" style="margin-top:16px"></div>
+      <div id="readiness-score" style="display:none;margin-top:24px"></div>
+      <div class="status-grid" id="status-grid"></div>
     </div>
   </div>
 
@@ -558,6 +574,12 @@ function renderHero(data){
     targetDate ? `Based on your target move date: ${targetDate}` : 'Based on your answers';
 }
 
+function communityLink(src) {
+  if (!src) return '';
+  if (src.startsWith('http')) return `<a href="${src}" target="_blank" rel="noopener">${src}</a>`;
+  return src;
+}
+
 // ---------- REPORT: CRITICAL ALERTS ----------
 function renderCriticalAlerts(data){
   document.getElementById('critical-alerts-title').innerHTML =
@@ -591,7 +613,7 @@ function renderCriticalAlerts(data){
       const tip = document.createElement('div');
       tip.className = 'src-block sb-tp';
       tip.innerHTML = `<div class="src-icon">T</div>${t.real_world_notes}
-        <div class="src-footer">Source: ${t.community_source || 'community reports'}</div>`;
+        <div class="src-footer">Source: ${communityLink(t.community_source) || 'community reports'}</div>`;
       box.appendChild(tip);
     }
   });
@@ -620,7 +642,7 @@ function renderProcessSteps(data){
         </div>
         ${step.real_world_notes ? `<div class="src-block sb-tp">
           <div class="src-icon">T</div>${step.real_world_notes}
-          <div class="src-footer">Source: ${step.community_source || ''}</div>
+          <div class="src-footer">Source: ${communityLink(step.community_source) || ''}</div>
         </div>` : ''}
       </div>`;
     box.appendChild(card);
@@ -662,7 +684,7 @@ function renderGuidanceReport(data) {
           <div class="src-block sb-tp" style="margin-bottom:0">
             <div class="src-icon">T</div>
             ${primary.timeline.real_world_notes}
-            ${primary.timeline.community_source ? `<div class="src-footer">Source: ${primary.timeline.community_source}</div>` : ''}
+            ${primary.timeline.community_source ? `<div class="src-footer">Source: ${communityLink(primary.timeline.community_source)}</div>` : ''}
           </div>` : ''}
         </div>`;
       grid.appendChild(card);
@@ -675,11 +697,13 @@ function renderGuidanceReport(data) {
 
 // ---------- REVIEW (Path 2) ----------
 const docFiles = {};
+let totalRequired = 0;
 
 function renderUploadSection(data) {
   const list = document.getElementById('upload-list');
   if (!list) return;
   list.innerHTML = '';
+  totalRequired = (data.requirements || []).length;
 
   (data.requirements || []).forEach(function(req, i) {
     const primary = req.fulfill_with[0];
@@ -716,7 +740,7 @@ function renderUploadSection(data) {
       tpBlock.innerHTML = '<div class="src-icon">T</div>'
         + primary.timeline.real_world_notes
         + (primary.timeline.community_source
-          ? '<div class="src-footer">Source: ' + primary.timeline.community_source + '</div>'
+          ? '<div class="src-footer">Source: ' + communityLink(primary.timeline.community_source) + '</div>'
           : '');
       body.appendChild(tpBlock);
     }
@@ -886,6 +910,69 @@ function makeReviewCard(kind, headerText, bodyLines, actionText, onAction) {
   return card;
 }
 
+// ---------- READINESS SCORE ----------
+function readinessColor(pct) {
+  if (pct >= 80) return 'var(--success)';
+  if (pct >= 50) return '#f59e0b';
+  return 'var(--danger)';
+}
+
+function renderReadinessScore(checkData, uploadedCount, total) {
+  const el = document.getElementById('readiness-score');
+  if (!el) return;
+
+  const uploadPct = total > 0 ? Math.min(100, Math.round(uploadedCount / total * 100)) : 100;
+
+  const qualityDeductions =
+    (checkData.missing_documents  || []).length * 10 +
+    (checkData.empty_fields        || []).length * 8  +
+    (checkData.inconsistencies     || []).length * 15 +
+    (checkData.llm_findings        || []).filter(f => f.verdict && f.verdict !== 'pass').length * 5;
+  const qualityPct = Math.max(0, 100 - qualityDeductions);
+
+  const final = Math.round(uploadPct * 0.4 + qualityPct * 0.6);
+  const color  = readinessColor(final);
+  const verdict = final >= 80 ? 'Ready to apply'
+                : final >= 50 ? 'Almost ready'
+                : 'Needs attention';
+
+  const R = 45, CIRC = +(2 * Math.PI * R).toFixed(2);
+  const dash = (final / 100 * CIRC).toFixed(2);
+
+  el.style.display = '';
+  el.innerHTML = `<div class="readiness-widget">
+    <div class="readiness-circle">
+      <svg width="110" height="110" viewBox="0 0 110 110">
+        <circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--border2)" stroke-width="8"/>
+        <circle cx="55" cy="55" r="${R}" fill="none" stroke="${color}" stroke-width="8"
+          stroke-dasharray="${dash} ${CIRC}" stroke-linecap="round"
+          style="transform:rotate(-90deg);transform-origin:55px 55px"/>
+      </svg>
+      <div class="score-text">
+        <span class="readiness-score-num" style="color:${color}">${final}</span>
+        <span class="readiness-score-sub">/ 100</span>
+      </div>
+    </div>
+    <div class="readiness-bars">
+      <div class="readiness-verdict" style="color:${color}">${verdict}</div>
+      <div class="rbar-row">
+        <div class="rbar-label-row">
+          <span>Coverage</span>
+          <span>${uploadedCount} of ${total} documents uploaded</span>
+        </div>
+        <div class="rbar-track"><div class="rbar-fill" style="width:${uploadPct}%;background:${readinessColor(uploadPct)}"></div></div>
+      </div>
+      <div class="rbar-row">
+        <div class="rbar-label-row">
+          <span>Quality</span>
+          <span>${qualityPct}%</span>
+        </div>
+        <div class="rbar-track"><div class="rbar-fill" style="width:${qualityPct}%;background:${readinessColor(qualityPct)}"></div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderReviewReport(data, totalUploaded) {
   const grid = document.getElementById('status-grid');
   if (!grid) return;
@@ -1016,6 +1103,7 @@ async function submitReview() {
   const totalUploaded = Object.keys(docFiles).length;
   const res = await fetch(`${API_BASE}/check`, { method: 'POST', body: form });
   const data = await res.json();
+  renderReadinessScore(data, totalUploaded, totalRequired);
   renderReviewReport(data, totalUploaded);
 }
 
@@ -1228,7 +1316,7 @@ function openVtlDetail(idx, wrap) {
     tpEl.className = 'src-block sb-tp';
     tpEl.style.marginBottom = '0';
     tpEl.innerHTML = `<div class="src-icon">T</div>${item.real_world_notes}` +
-      (item.community_source ? `<div class="src-footer">Source: ${item.community_source}</div>` : '');
+      (item.community_source ? `<div class="src-footer">Source: ${communityLink(item.community_source)}</div>` : '');
     body.appendChild(tpEl);
   }
 
