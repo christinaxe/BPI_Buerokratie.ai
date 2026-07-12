@@ -28,6 +28,7 @@ def _doc_to_option(doc: DocumentRule) -> dict:
         "source": doc.source,
         "how_to_obtain": doc.how_to_obtain,
         "timeline": doc.timeline,
+        "is_conditional": doc.applies_when is not None,
     }
 
 
