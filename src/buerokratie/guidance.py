@@ -83,10 +83,20 @@ def build_guidance(
             else:
                 fulfill_with.append(_doc_to_option(doc))
 
+        # True only if every way of fulfilling this requirement is something
+        # the applicant is physically unable to obtain before arriving in
+        # Germany (e.g. a residence permit). Drives the split between the
+        # "upload now" checklist and the "you'll need this after you
+        # register" list on the frontend — see rules.is_post_arrival_only.
+        post_arrival_only = bool(docs) and all(
+            rules.is_post_arrival_only(doc) for doc in docs
+        )
+
         requirements.append({
             "requirement_id": req_id,
             "label": label,
             "fulfill_with": fulfill_with,
+            "post_arrival_only": post_arrival_only,
         })
 
     unanswered = sorted(a for a in needed_attrs if a not in profile)

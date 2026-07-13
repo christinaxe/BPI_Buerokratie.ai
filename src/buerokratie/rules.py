@@ -85,6 +85,29 @@ class CountryRules:
     def attribute_ids(self) -> set[str]:
         return {a.id for a in self.profile_schema}
 
+    def is_post_arrival_only(self, doc: DocumentRule) -> bool:
+        """True when *doc* can only ever be satisfied by document(s) the
+        applicant is physically unable to obtain before landing in Germany
+        (e.g. a residence permit, or an Anmeldebescheinigung).
+
+        For a ``one_of`` group this is true only if *every* alternative is
+        post-arrival — if at least one alternative (e.g. private insurance
+        bought from abroad) can be obtained pre-departure, the requirement
+        is still something the applicant can act on now, so it stays in the
+        pre-departure checklist.
+        """
+        if doc.one_of:
+            alts = [self.document(alt_id) for alt_id in doc.one_of]
+            alts = [a for a in alts if a is not None]
+            if not alts:
+                return False
+            return all(_phase(a) == "post_arrival" for a in alts)
+        return _phase(doc) == "post_arrival"
+
+
+def _phase(doc: DocumentRule) -> Optional[str]:
+    return (doc.timeline or {}).get("phase") if doc.timeline else None
+
 
 def load_country_rules(country_code: str, rules_dir: Path = RULES_DIR) -> CountryRules:
     """Read `rules/<code>.yaml` and return a validated CountryRules."""

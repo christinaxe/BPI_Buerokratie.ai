@@ -95,6 +95,12 @@ def run_deterministic(
             needed_attrs |= _aw.referenced_attributes(doc.applies_when, attr_ids)
         if not _doc_applies(doc, profile, attr_ids):
             continue
+        if rules.is_post_arrival_only(doc):
+            # The applicant cannot possibly have this yet (e.g. residence
+            # permit, Anmeldebescheinigung) — don't flag it as "missing" at
+            # document-check time. It's surfaced separately as a post-arrival
+            # to-do list instead (see guidance.build_guidance).
+            continue
         if doc.one_of:
             if not any(alt in manifest_doc_ids for alt in doc.one_of):
                 missing.append(doc.id)

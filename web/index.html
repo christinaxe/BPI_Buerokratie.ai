@@ -365,7 +365,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
     <div class="report-wrap">
       <div class="report-hero" style="margin-bottom:24px;padding-bottom:20px">
         <h1 style="font-size:22px">Check my documents</h1>
-        <p class="summary">Upload each document below. We'll check them against your checklist and flag anything missing, empty, or inconsistent.</p>
+        <p class="summary">Upload whatever you already have — it's fine if some are still missing. We'll check what you upload and show a readiness score; you can always come back and add more later.</p>
       </div>
       <div class="doc-grid" id="upload-list"></div>
       <div style="margin-top:24px">
@@ -375,6 +375,12 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       </div>
       <div id="readiness-score" style="display:none;margin-top:24px"></div>
       <div class="status-grid" id="status-grid"></div>
+
+      <div class="r-section" id="post-arrival-section" style="display:none;margin-top:40px;padding-top:28px;border-top:1px solid var(--border)">
+        <div class="r-section-title"><i class="ti ti-calendar-event"></i>After you register in Germany</div>
+        <div class="r-section-sub">You can't get these until you've arrived — nothing to upload here yet, just so you know what's coming</div>
+        <div class="doc-grid" id="post-arrival-list"></div>
+      </div>
     </div>
   </div>
 
@@ -671,7 +677,7 @@ function renderGuidanceReport(data) {
       card.innerHTML = `
         <div class="dc-header">
           <div class="dc-num">${i + 1}</div>
-          <div style="flex:1"><div class="dc-name">${req.label}</div></div>
+          <div style="flex:1"><div class="dc-name">${req.label}</div>${req.post_arrival_only ? '<div class="dc-label">You\'ll get this after arriving in Germany</div>' : ''}</div>
           <span class="dc-badge ${primary.is_conditional ? 'b-cond' : 'b-req'}">${primary.is_conditional ? 'Conditional' : 'Required'}</span>
         </div>
         <div class="dc-body">
@@ -703,9 +709,18 @@ function renderUploadSection(data) {
   const list = document.getElementById('upload-list');
   if (!list) return;
   list.innerHTML = '';
-  totalRequired = (data.requirements || []).length;
 
-  (data.requirements || []).forEach(function(req, i) {
+  const allReqs = data.requirements || [];
+  // Only ask the user to upload documents they could plausibly have right
+  // now. Anything only obtainable after registering in Germany (residence
+  // permit, Anmeldebescheinigung, GKV confirmation, ...) is never something
+  // they can upload at this stage — asking for it just blocks them.
+  const uploadableReqs = allReqs.filter(req => !req.post_arrival_only);
+  const postArrivalReqs = allReqs.filter(req => req.post_arrival_only);
+
+  totalRequired = uploadableReqs.length;
+
+  uploadableReqs.forEach(function(req, i) {
     const primary = req.fulfill_with[0];
     if (!primary) return;
     const docId = primary.doc_id;
@@ -773,6 +788,50 @@ function renderUploadSection(data) {
     uploadRow.appendChild(btn);
     uploadRow.appendChild(label);
     card.appendChild(uploadRow);
+
+    list.appendChild(card);
+  });
+
+  renderPostArrivalList(postArrivalReqs);
+}
+
+// Simple, read-only reminder list — no upload controls, since the applicant
+// cannot obtain these documents until after they've registered in Germany.
+function renderPostArrivalList(reqs) {
+  const section = document.getElementById('post-arrival-section');
+  const list = document.getElementById('post-arrival-list');
+  if (!section || !list) return;
+  list.innerHTML = '';
+
+  if (!reqs.length) {
+    section.style.display = 'none';
+    return;
+  }
+  section.style.display = '';
+
+  reqs.forEach(function(req, i) {
+    const primary = req.fulfill_with[0];
+    if (!primary) return;
+
+    const card = document.createElement('div');
+    card.className = 'doc-card';
+
+    const header = document.createElement('div');
+    header.className = 'dc-header';
+    header.innerHTML = '<div class="dc-num">' + (i + 1) + '</div>'
+      + '<div style="flex:1"><div class="dc-name">' + req.label + '</div>'
+      + '<div class="dc-label">You\'ll get this after arriving in Germany</div></div>';
+    card.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'dc-body';
+    const govBlock = document.createElement('div');
+    govBlock.className = 'src-block sb-gov';
+    govBlock.style.marginBottom = '0';
+    govBlock.innerHTML = '<div class="src-icon">G</div>'
+      + (primary.how_to_obtain || '');
+    body.appendChild(govBlock);
+    card.appendChild(body);
 
     list.appendChild(card);
   });
