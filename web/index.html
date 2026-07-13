@@ -387,7 +387,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 </div>
 <script>
 // ---------- CONFIG ----------
-const API_BASE = 'http://localhost:5000';
+const API_BASE = 'http://localhost:5001';
 
 const COUNTRIES = [
   { label: "United States", code: "US" },
@@ -1041,6 +1041,12 @@ function renderReviewReport(data, totalUploaded) {
   const missing = data.missing_documents || [];
   const empty = data.empty_fields || [];
 
+  // LLM plausibility flags (absent when the report ran without the LLM).
+  // invalid = clearly wrong (an issue); suspicious = advisory only.
+  const llmFindings = data.llm_findings || [];
+  const invalidFindings = llmFindings.filter(f => f.verdict === 'invalid');
+  const suspiciousFindings = llmFindings.filter(f => f.verdict === 'suspicious');
+
   // Docs involved in at least one cross-doc comparison
   const comparedSet = new Set();
   (data.inconsistencies || []).forEach(c => { comparedSet.add(c.doc_a); comparedSet.add(c.doc_b); });
@@ -1059,8 +1065,9 @@ function renderReviewReport(data, totalUploaded) {
   mismatchGroups.forEach(g => g.fields.forEach(f => Object.keys(f.docValues).forEach(d => affectedSet.add(d))));
   missing.forEach(d => affectedSet.add(d));
   empty.forEach(e => affectedSet.add(e.doc_id));
+  invalidFindings.forEach(f => affectedSet.add(f.doc_id));
 
-  const totalIssues = mismatchGroups.length + missing.length + empty.length;
+  const totalIssues = mismatchGroups.length + missing.length + empty.length + invalidFindings.length;
   const n = totalUploaded || affectedSet.size;
 
   if (totalIssues > 0) {
@@ -1077,7 +1084,7 @@ function renderReviewReport(data, totalUploaded) {
   }
 
   // Section 1: Fix before you apply
-  if (mismatchGroups.length > 0) {
+  if (mismatchGroups.length > 0 || invalidFindings.length > 0) {
     const lbl = document.createElement('div');
     lbl.className = 'review-section-label danger';
     lbl.innerHTML = '<i class="ti ti-alert-circle"></i> Fix before you apply';
@@ -1094,18 +1101,31 @@ function renderReviewReport(data, totalUploaded) {
       }
       grid.appendChild(makeReviewCard('danger', header, lines, 'Confirm which is correct →', function() {}));
     });
+
+    // LLM flagged the value as clearly invalid
+    invalidFindings.forEach(function(f) {
+      const lines = [f.explanation];
+      if (f.suggestion) lines.push('Suggestion: ' + f.suggestion);
+      grid.appendChild(makeReviewCard(
+        'danger',
+        docLabel(f.doc_id) + ': ' + fldLabel(f.field_id) + ' looks invalid',
+        lines,
+        'Check document →',
+        function() {}
+      ));
+    });
   }
 
   // Section 2: Fill in missing info
   if (missing.length > 0 || empty.length > 0) {
     const lbl = document.createElement('div');
-    lbl.className = 'review-section-label warning';
+    lbl.className = 'review-section-label danger';
     lbl.innerHTML = '<i class="ti ti-alert-triangle"></i> Fill in missing info';
     grid.appendChild(lbl);
 
     missing.forEach(function(docId) {
       grid.appendChild(makeReviewCard(
-        'warning',
+        'danger',
         docLabel(docId) + ' is missing',
         ['This document was not uploaded. You’ll need it for your application.'],
         'Upload document →',
@@ -1123,7 +1143,7 @@ function renderReviewReport(data, totalUploaded) {
       const docId = entry[0], fields = entry[1];
       const lines = fields.map(e => fldLabel(e.field_id, e.label) + ' is blank. Fill in the correct value before submitting.');
       grid.appendChild(makeReviewCard(
-        'warning',
+        'danger',
         docLabel(docId) + ' has empty fields',
         lines,
         'Check document →',
@@ -1132,7 +1152,27 @@ function renderReviewReport(data, totalUploaded) {
     });
   }
 
-  if (totalIssues === 0) {
+  // Section 3: Double-check these — advisory LLM plausibility flags (yellow)
+  if (suspiciousFindings.length > 0) {
+    const lbl = document.createElement('div');
+    lbl.className = 'review-section-label warning';
+    lbl.innerHTML = '<i class="ti ti-alert-triangle"></i> Double-check these';
+    grid.appendChild(lbl);
+
+    suspiciousFindings.forEach(function(f) {
+      const lines = [f.explanation];
+      if (f.suggestion) lines.push('Suggestion: ' + f.suggestion);
+      grid.appendChild(makeReviewCard(
+        'warning',
+        docLabel(f.doc_id) + ': ' + fldLabel(f.field_id),
+        lines,
+        'Check document →',
+        function() {}
+      ));
+    });
+  }
+
+  if (totalIssues === 0 && suspiciousFindings.length === 0) {
     const card = document.createElement('div');
     card.className = 'sc-card ok';
     const hdr = document.createElement('div');

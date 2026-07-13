@@ -1,5 +1,6 @@
 from flask import Flask, request, jsonify
 from buerokratie.pipeline import run_guidance, run_check
+from buerokratie.llm.client import LMStudioConfigError
 from dataclasses import asdict
 import tempfile, os, json
 
@@ -28,8 +29,13 @@ def check():
         path = os.path.join(tmpdir, f.filename)
         f.save(path)
         files.append((path, key))
-    report = run_check(country, profile, files, skip_llm=True)
+    # run the plausibility LLM when LM Studio is reachable; fall back to
+    # deterministic-only (no llm_findings) if it isn't, so the demo still works.
+    try:
+        report = run_check(country, profile, files, skip_llm=False)
+    except LMStudioConfigError:
+        report = run_check(country, profile, files, skip_llm=True)
     return jsonify(asdict(report))
 
 if __name__ == "__main__":
-    app.run(port=5000, debug=True)
+    app.run(port=5001, debug=True)
