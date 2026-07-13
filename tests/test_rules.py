@@ -27,6 +27,12 @@ def test_in_rules_load_cleanly():
     assert rules.document("aps_certificate") is not None
 
 
+def test_tr_rules_load_cleanly():
+    rules = load_country_rules("tr")
+    assert rules.country == "TR"
+    assert rules.document("blocked_account") is not None
+
+
 def test_one_of_resolves_to_existing_docs():
     rules = load_country_rules("us")
     group = rules.document("health_insurance_under30")

@@ -1,19 +1,21 @@
 """Generate the two Path-2 (Review) demo folders for the live demo.
 
-  demo/clean/   — a complete, internally-consistent US application. The engine
-                  should find nothing wrong: every problem list comes back empty.
-  demo/broken/  — the same application with three problems deliberately planted
-                  (see PLANTED_PROBLEMS below). The engine should flag each one.
+  demo/clean/   - a complete, internally-consistent Turkish application. The
+                  engine should find nothing wrong: every problem list comes
+                  back empty.
+  demo/broken/  - the same application with four problems deliberately planted
+                  (see the comments above _broken_docs). The engine should flag
+                  each one.
 
-Run it (from the repo root):
+Run it from the repo root:
 
     python -m demo.generate_demo
 
 It writes synthetic AcroForm PDFs plus a manifest.json into each folder, the
 same shape `python -m buerokratie <folder>` consumes. The PDFs are built against
-the *current* rules/us.yaml required-document set, not the older test fixtures.
+the current rules/tr.yaml required-document set, not the older test fixtures.
 
-Every page carries a "SYNTHETIC DEMO DATA — NOT REAL" watermark so a stray file
+Every page carries a "SYNTHETIC DEMO DATA - NOT REAL" watermark so a stray file
 can never be mistaken for a real document. This generator is intentionally
 self-contained (it does not import the test fixtures) so the demo folder is a
 standalone deliverable.
@@ -28,18 +30,17 @@ from reportlab.lib.pagesizes import LETTER
 from reportlab.pdfgen import canvas
 
 HERE = Path(__file__).parent
-PROFILE = {"age_at_enrollment": 24, "funding_source": "savings"}
 
-# What we deliberately break in demo/broken (kept here so Person 4's acceptance
-# check can assert exactly these and nothing else):
-#   1. name mismatch     — surname on the visa form ("Smith") != passport ("Doe")
-#                          -> surfaces in name_matches (advisory)
-#   2. identity conflict — nationality on the visa form ("GBR") != passport ("USA")
-#                          -> surfaces in inconsistencies (high-confidence)
-#   3. empty required    — blocked_account amount_eur left blank
-#                          -> surfaces in empty_fields
-#   4. missing document  — biometric_photos.pdf omitted entirely
-#                          -> surfaces in missing_documents
+PROFILE = {
+    "age_at_enrollment": 24,
+    "visa_stage_insurance_choice": "pre_arranged_gkv",
+    "program_language": "english",
+    "prior_degree_in_english": True,
+    "university_accepts_moi": True,
+    "has_german_academic_credential": False,
+    "has_dsd_ii": False,
+    "funding_source": "savings",
+}
 
 
 def _watermark(c: canvas.Canvas) -> None:
@@ -57,9 +58,9 @@ def _make_pdf(out_path: Path, title: str, fields: list[tuple[str, str, str]]) ->
     """Build a one-page PDF with text labels and AcroForm text fields.
 
     `fields` is a list of (field_id, display_label, value) tuples. field_id is
-    what pypdf reports back as the AcroForm field name and MUST match the field
-    id in rules/us.yaml so the extractor can read it. A document with no fields
-    (e.g. biometric_photos) just gets a titled page.
+    what pypdf reports back as the AcroForm field name and must match the field
+    id in rules/tr.yaml so the extractor can read it. A document with no fields
+    just gets a titled page.
     """
     out_path.parent.mkdir(parents=True, exist_ok=True)
     c = canvas.Canvas(str(out_path), pagesize=LETTER)
@@ -75,10 +76,15 @@ def _make_pdf(out_path: Path, title: str, fields: list[tuple[str, str, str]]) ->
         c.acroForm.textfield(
             name=fid,
             value=value,
-            x=240, y=y - 4, width=260, height=18,
-            borderWidth=0, fillColor=lightgrey,
+            x=240,
+            y=y - 4,
+            width=260,
+            height=18,
+            borderWidth=0,
+            fillColor=lightgrey,
             forceBorder=False,
-            fontName="Helvetica", fontSize=11,
+            fontName="Helvetica",
+            fontSize=11,
         )
         y -= 32
 
@@ -86,60 +92,109 @@ def _make_pdf(out_path: Path, title: str, fields: list[tuple[str, str, str]]) ->
     c.save()
 
 
-# ---- Document content -----------------------------------------------------
-# Each entry: doc_id -> (filename, title, [(field_id, label, value), ...])
-# doc_ids match the required documents in rules/us.yaml for an under-30 /
-# savings applicant. Two no-field docs (biometric_photos, residence_permit_fee)
-# are still required as *documents* — their mere presence is what's checked.
-
+# Document content. Doc IDs match the required documents in rules/tr.yaml for
+# an under-30 Turkish applicant who chooses pre-arranged GKV, English-medium
+# proof via MOI, and savings via a blocked account.
 def _clean_docs() -> dict[str, tuple[str, str, list[tuple[str, str, str]]]]:
     return {
-        "passport": ("passport.pdf", "Passport — bio page (synthetic)", [
-            ("surname", "Surname", "Doe"),
-            ("given_names", "Given names", "Jane Q"),
-            ("date_of_birth", "Date of birth (YYYY-MM-DD)", "1999-04-12"),
-            ("passport_number", "Passport number", "A12345678"),
-            ("nationality", "Nationality", "USA"),
-        ]),
-        "national_visa_form": ("national_visa_form.pdf", "National visa application (synthetic)", [
-            ("surname", "Surname", "Doe"),
-            ("given_names", "Given names", "Jane Q"),
-            ("nationality", "Nationality", "USA"),
-        ]),
-        "biometric_photos": ("biometric_photos.pdf", "Biometric passport photos (synthetic)", []),
-        "admission_letter": ("admission_letter.pdf", "University admission letter (synthetic)", [
-            ("university_name", "University name", "Example State University"),
-            ("program_name", "Programme / degree name", "M.Sc. Computer Science"),
-            ("semester_start", "Semester start date", "2025-10-01"),
-        ]),
-        "public_gkv": ("public_gkv.pdf", "Public health insurance (synthetic)", [
-            ("insurer_name", "Insurer", "Techniker Krankenkasse"),
-        ]),
-        "blocked_account": ("blocked_account.pdf", "Blocked-account confirmation (synthetic)", [
-            ("bank_name", "Issuing bank", "Example Bank GmbH"),
-            ("amount_eur", "Amount (EUR)", "11904.00"),
-        ]),
-        "proof_of_german_residence": ("proof_of_german_residence.pdf", "Anmeldebescheinigung (synthetic)", [
-            ("registered_address", "Registered address", "Musterstrasse 1, 10115 Berlin"),
-        ]),
-        "residence_permit_fee": ("residence_permit_fee.pdf", "Residence permit fee receipt (synthetic)", []),
+        "passport": (
+            "passport.pdf",
+            "Passport - bio page (synthetic)",
+            [
+                ("surname", "Surname", "Yilmaz"),
+                ("given_names", "Given names", "Elif"),
+                ("date_of_birth", "Date of birth (YYYY-MM-DD)", "1999-04-12"),
+                ("passport_number", "Passport number", "U12345678"),
+                ("nationality", "Nationality", "TUR"),
+            ],
+        ),
+        "national_visa_form": (
+            "national_visa_form.pdf",
+            "National visa application (synthetic)",
+            [
+                ("surname", "Surname", "Yilmaz"),
+                ("given_names", "Given names", "Elif"),
+                ("nationality", "Nationality", "TUR"),
+            ],
+        ),
+        "biometric_photos": (
+            "biometric_photos.pdf",
+            "Biometric passport photos (synthetic)",
+            [],
+        ),
+        "admission_letter": (
+            "admission_letter.pdf",
+            "University admission letter (synthetic)",
+            [
+                ("university_name", "University name", "Technische Universitaet Berlin"),
+                ("program_name", "Programme / degree name", "M.Sc. Data Engineering"),
+                ("semester_start", "Semester start date", "2025-10-01"),
+            ],
+        ),
+        "transcript_of_records": (
+            "transcript_of_records.pdf",
+            "Transcript of Records (synthetic)",
+            [
+                ("issuing_institution", "Issuing institution", "Istanbul Technical University"),
+                ("degree_program", "Degree programme", "Computer Engineering"),
+                ("cgpa", "Cumulative GPA", "3.42"),
+                ("graduation_status", "Graduation status", "Completed"),
+            ],
+        ),
+        "pre_arranged_gkv": (
+            "pre_arranged_gkv.pdf",
+            "Pre-arranged GKV confirmation (synthetic)",
+            [("insurer_name", "Insurer", "Techniker Krankenkasse")],
+        ),
+        "moi_letter": (
+            "moi_letter.pdf",
+            "Medium of Instruction letter (synthetic)",
+            [],
+        ),
+        "blocked_account": (
+            "blocked_account.pdf",
+            "Blocked-account confirmation (synthetic)",
+            [
+                ("bank_name", "Issuing bank / provider", "Fintiba GmbH"),
+                ("amount_eur", "Amount (EUR)", "11904.00"),
+            ],
+        ),
+        "proof_of_german_residence": (
+            "proof_of_german_residence.pdf",
+            "Anmeldebescheinigung (synthetic)",
+            [("registered_address", "Registered address", "Musterstrasse 1, 10115 Berlin")],
+        ),
+        "residence_permit_fee": (
+            "residence_permit_fee.pdf",
+            "Residence permit fee receipt (synthetic)",
+            [],
+        ),
     }
 
 
 def _broken_docs() -> dict[str, tuple[str, str, list[tuple[str, str, str]]]]:
     docs = _clean_docs()
-    # 1 + 2: planted name mismatch (Smith) and nationality conflict (GBR) on the visa form
-    docs["national_visa_form"] = ("national_visa_form.pdf", "National visa application (synthetic)", [
-        ("surname", "Surname", "Smith"),
-        ("given_names", "Given names", "Jane Q"),
-        ("nationality", "Nationality", "GBR"),
-    ])
-    # 3: empty required field — blocked-account amount left blank
-    docs["blocked_account"] = ("blocked_account.pdf", "Blocked-account confirmation (synthetic)", [
-        ("bank_name", "Issuing bank", "Example Bank GmbH"),
-        ("amount_eur", "Amount (EUR)", ""),
-    ])
-    # 4: missing document — drop the biometric photos entirely
+    # 1 + 2: planted name mismatch (Demir) and nationality conflict (GBR) on
+    # the visa form.
+    docs["national_visa_form"] = (
+        "national_visa_form.pdf",
+        "National visa application (synthetic)",
+        [
+            ("surname", "Surname", "Demir"),
+            ("given_names", "Given names", "Elif"),
+            ("nationality", "Nationality", "GBR"),
+        ],
+    )
+    # 3: empty required field - blocked-account amount left blank.
+    docs["blocked_account"] = (
+        "blocked_account.pdf",
+        "Blocked-account confirmation (synthetic)",
+        [
+            ("bank_name", "Issuing bank / provider", "Fintiba GmbH"),
+            ("amount_eur", "Amount (EUR)", ""),
+        ],
+    )
+    # 4: missing document - drop the biometric photos entirely.
     del docs["biometric_photos"]
     return docs
 
@@ -151,7 +206,7 @@ def _write_folder(name: str, docs: dict) -> Path:
     for doc_id, (filename, title, fields) in docs.items():
         _make_pdf(base / filename, title, fields)
         files.append({"path": filename, "doc_id": doc_id})
-    manifest = {"applicant_country": "US", "profile": PROFILE, "files": files}
+    manifest = {"applicant_country": "TR", "profile": PROFILE, "files": files}
     (base / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return base
 
@@ -160,7 +215,7 @@ def generate_all() -> None:
     clean = _write_folder("clean", _clean_docs())
     broken = _write_folder("broken", _broken_docs())
     print(f"Wrote {clean} ({len(_clean_docs())} docs)")
-    print(f"Wrote {broken} ({len(_broken_docs())} docs — biometric_photos omitted)")
+    print(f"Wrote {broken} ({len(_broken_docs())} docs - biometric_photos omitted)")
 
 
 if __name__ == "__main__":
