@@ -364,11 +364,11 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
   <div class="panel" id="panel2">
     <div class="report-wrap">
       <div class="report-hero" style="margin-bottom:24px;padding-bottom:20px">
-        <h1 style="font-size:22px">Check my documents</h1>
-        <p class="summary">Upload whatever you already have — it's fine if some are still missing. We'll check what you upload and show a readiness score; you can always come back and add more later.</p>
+        <h1 style="font-size:22px" id="upload-title">Check my documents</h1>
+        <p class="summary" id="upload-summary">Upload whatever you already have — it's fine if some are still missing. We'll check what you upload and show a readiness score; you can always come back and add more later.</p>
       </div>
       <div class="doc-grid" id="upload-list"></div>
-      <div style="margin-top:24px">
+      <div style="margin-top:24px" id="review-btn-wrap">
         <button class="btn-p" onclick="submitReview()">
           <i class="ti ti-shield-check"></i> Review my documents
         </button>
@@ -710,7 +710,33 @@ function renderUploadSection(data) {
   if (!list) return;
   list.innerHTML = '';
 
+  const titleEl = document.getElementById('upload-title');
+  const summaryEl = document.getElementById('upload-summary');
+  const btnWrap = document.getElementById('review-btn-wrap');
+
   const allReqs = data.requirements || [];
+
+  // Some countries (e.g. France, as an EU/EEA member) have no visa or
+  // residence-permit checklist at all — every document in that rule set is
+  // `required: false`, so run_guidance() returns an empty requirements list.
+  // There is nothing to upload or check in that case, so say so plainly
+  // instead of showing an empty upload panel with a "Review" button that
+  // has nothing to review.
+  if (allReqs.length === 0) {
+    if (titleEl) titleEl.textContent = 'No documents required';
+    if (summaryEl) {
+      summaryEl.textContent = `${COUNTRIES.find(c => c.code === country)?.label || 'Your'} citizens don't need a visa or residence permit for Germany, so there's no document checklist to upload or check here. See "Practical next steps" on your report for what to actually do instead.`;
+    }
+    if (btnWrap) btnWrap.style.display = 'none';
+    totalRequired = 0;
+    renderPostArrivalList([]);
+    return;
+  }
+
+  if (titleEl) titleEl.textContent = 'Check my documents';
+  if (summaryEl) summaryEl.textContent = "Upload whatever you already have — it's fine if some are still missing. We'll check what you upload and show a readiness score; you can always come back and add more later.";
+  if (btnWrap) btnWrap.style.display = '';
+
   // Only ask the user to upload documents they could plausibly have right
   // now. Anything only obtainable after registering in Germany (residence
   // permit, Anmeldebescheinigung, GKV confirmation, ...) is never something
