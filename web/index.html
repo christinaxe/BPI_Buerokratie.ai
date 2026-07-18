@@ -369,7 +369,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       </div>
       <div class="doc-grid" id="upload-list"></div>
       <div style="margin-top:24px" id="review-btn-wrap">
-        <button class="btn-p" onclick="submitReview()">
+        <button class="btn-p" id="reviewBtn" onclick="submitReview()">
           <i class="ti ti-shield-check"></i> Review my documents
         </button>
       </div>
@@ -1219,17 +1219,30 @@ function renderReviewReport(data, totalUploaded) {
 }
 
 async function submitReview() {
-  const form = new FormData();
-  form.append('country', country);
-  form.append('profile', JSON.stringify(profile));
-  Object.entries(docFiles).forEach(([docId, file]) => {
-    form.append(docId, file);
-  });
-  const totalUploaded = Object.keys(docFiles).length;
-  const res = await fetch(`${API_BASE}/check`, { method: 'POST', body: form });
-  const data = await res.json();
-  renderReadinessScore(data, totalUploaded, totalRequired);
-  renderReviewReport(data, totalUploaded);
+  const btn = document.getElementById('reviewBtn');
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = 'Checking your documents <span class="dot-typing" style="margin-left:8px">'
+    + '<span class="dott" style="background:#fff"></span>'
+    + '<span class="dott" style="background:#fff"></span>'
+    + '<span class="dott" style="background:#fff"></span></span>';
+
+  try {
+    const form = new FormData();
+    form.append('country', country);
+    form.append('profile', JSON.stringify(profile));
+    Object.entries(docFiles).forEach(([docId, file]) => {
+      form.append(docId, file);
+    });
+    const totalUploaded = Object.keys(docFiles).length;
+    const res = await fetch(`${API_BASE}/check`, { method: 'POST', body: form });
+    const data = await res.json();
+    renderReadinessScore(data, totalUploaded, totalRequired);
+    renderReviewReport(data, totalUploaded);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
 }
 
 // ---------- VISUAL TIMELINE ----------
