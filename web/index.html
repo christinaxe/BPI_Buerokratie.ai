@@ -1012,7 +1012,7 @@ function renderReadinessScore(checkData, uploadedCount, total) {
     (checkData.missing_documents  || []).length * 10 +
     (checkData.empty_fields        || []).length * 8  +
     (checkData.inconsistencies     || []).length * 15 +
-    (checkData.llm_findings        || []).filter(f => f.verdict && f.verdict !== 'pass').length * 5;
+    (checkData.llm_findings        || []).filter(f => ['suspicious', 'invalid'].includes(f.verdict)).length * 5;
   const qualityPct = Math.max(0, 100 - qualityDeductions);
 
   const final = Math.round(uploadPct * 0.4 + qualityPct * 0.6);
