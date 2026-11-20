@@ -3,7 +3,6 @@
   "files": [
     {"path": "passport.pdf", "doc_id": "passport"},
     {"path": "transcript.pdf", "doc_id": "academic_transcript"},
-    {"path": "aps.pdf", "doc_id": "aps_certificate"},
-    {"path": "sponsor.pdf", "doc_id": "sponsor_letter"}
+    {"path": "aps.pdf", "doc_id": "aps_certificate"}
   ]
 }

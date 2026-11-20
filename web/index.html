@@ -906,7 +906,9 @@ const FIELD_LABELS = {
   registered_address: 'Registered address',
 };
 
-function docLabel(id) { return DOC_LABELS[id] || id.replace(/_/g, ' '); }
+// rule-file labels from the last /check response; fallback for ids not in DOC_LABELS
+let serverDocLabels = {};
+function docLabel(id) { return DOC_LABELS[id] || serverDocLabels[id] || id.replace(/_/g, ' '); }
 function fldLabel(id, fallback) { return FIELD_LABELS[id] || fallback || id.replace(/_/g, ' '); }
 
 function groupMismatches(inconsistencies, nameMatches) {
@@ -1237,6 +1239,7 @@ async function submitReview() {
     const totalUploaded = Object.keys(docFiles).length;
     const res = await fetch(`${API_BASE}/check`, { method: 'POST', body: form });
     const data = await res.json();
+    serverDocLabels = data.document_labels || {};
     renderReadinessScore(data, totalUploaded, totalRequired);
     renderReviewReport(data, totalUploaded);
   } finally {

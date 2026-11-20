@@ -1,9 +1,19 @@
 {
-  "missing_documents": [],
+  "missing_documents": [
+    "videx_form",
+    "biometric_photos",
+    "admission_letter",
+    "motivation_letter",
+    "cv"
+  ],
   "empty_field_ids": [
     "passport.date_of_birth",
+    "passport.nationality",
+    "passport.expiry_date",
+    "academic_transcript.qualification",
     "academic_transcript.gpa",
-    "aps_certificate.aps_number"
+    "aps_certificate.aps_number",
+    "aps_certificate.applicant_name"
   ],
   "llm_field_ids": [
     "passport.surname",
@@ -11,8 +21,6 @@
     "passport.passport_number",
     "academic_transcript.institution",
     "academic_transcript.graduation_date",
-    "aps_certificate.issued_date",
-    "sponsor_letter.sponsor_name",
-    "sponsor_letter.sponsor_relationship"
+    "aps_certificate.issued_date"
   ]
 }

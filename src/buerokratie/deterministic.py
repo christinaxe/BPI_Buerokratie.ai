@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Mapping, Optional
+from typing import Callable, Optional
 
 from . import applies_when as _aw
 from .manifest import Manifest
@@ -59,24 +59,12 @@ class DeterministicReport:
     extracted_fields: dict = field(default_factory=dict, compare=False, hash=False)
 
 
-def _doc_applies(doc: DocumentRule, profile: Mapping, attr_ids: set[str]) -> bool:
-    if doc.applies_when is None:
-        return True
-    return _aw.evaluate(doc.applies_when, profile, attributes=attr_ids)
-
-
 def run_deterministic(
     rules: CountryRules,
     manifest: Manifest,
     extract: Extractor,
-    profile: Optional[Mapping] = None,
 ) -> DeterministicReport:
-    # effective profile = manifest profile, overridden by any explicit arg
-    eff_profile = dict(manifest.profile or {})
-    if profile:
-        eff_profile.update(profile)
-    profile = eff_profile
-
+    profile = dict(manifest.profile or {})
     attr_ids = rules.attribute_ids()
     manifest_doc_ids = {e.doc_id for e in manifest.entries}
 
@@ -93,7 +81,7 @@ def run_deterministic(
             continue
         if doc.applies_when is not None:
             needed_attrs |= _aw.referenced_attributes(doc.applies_when, attr_ids)
-        if not _doc_applies(doc, profile, attr_ids):
+        if not rules.applies_to(doc, profile):
             continue
         if rules.is_post_arrival_only(doc):
             # The applicant cannot possibly have this yet (e.g. residence

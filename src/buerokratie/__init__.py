@@ -1,9 +1,9 @@
 """buerokratie.ai PoC — local visa-document verification and guidance.
 
 Two modes:
-  run_guidance(country, profile)     — Mode 1: return required documents +
-                                       timeline before any files are uploaded.
-  run_check(country, profile, files) — Mode 2: validate uploaded documents
+  run_guidance(country, profile)     — Guidance mode: return required documents
+                                       + timeline before any files are uploaded.
+  run_check(country, profile, files) — Check mode: validate uploaded documents
                                        against the profile's requirements.
 """
 

@@ -1,4 +1,4 @@
-"""Guidance mode (Mode 1): given a country + profile, return what documents are
+"""Guidance mode: given a country + profile, return what documents are
 required and the timeline for each — no uploaded files needed.
 
 The same applies_when logic used by the deterministic document-check engine
@@ -9,16 +9,10 @@ of *what is wrong with what you submitted*.
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Mapping, Optional
+from typing import Optional
 
 from . import applies_when as _aw
 from .rules import CountryRules, DocumentRule, load_country_rules
-
-
-def _doc_applies(doc: DocumentRule, profile: Mapping, attr_ids: set) -> bool:
-    if doc.applies_when is None:
-        return True
-    return _aw.evaluate(doc.applies_when, profile, attributes=attr_ids)
 
 
 def _doc_to_option(doc: DocumentRule) -> dict:
@@ -52,7 +46,7 @@ def build_guidance(
             continue
         if doc.applies_when is not None:
             needed_attrs |= _aw.referenced_attributes(doc.applies_when, attr_ids)
-        if _doc_applies(doc, profile, attr_ids):
+        if rules.applies_to(doc, profile):
             required_docs.append(doc)
 
     # Group by requirement_id (fall back to doc.id when not set)

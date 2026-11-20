@@ -5,9 +5,9 @@
     "national_visa_form.surname",
     "national_visa_form.given_names",
     "national_visa_form.nationality",
-    "academic_transcript.institution",
-    "academic_transcript.gpa",
-    "academic_transcript.graduation_date",
+    "admission_letter.university_name",
+    "admission_letter.program_name",
+    "admission_letter.semester_start",
     "public_gkv.insurer_name",
     "blocked_account.bank_name",
     "blocked_account.amount_eur"

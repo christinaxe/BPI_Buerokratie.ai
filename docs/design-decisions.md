@@ -57,9 +57,9 @@ age, nationality — from the visa form / passport MRZ) or `source: declared`
 no matter how good extraction gets — extraction shrinks the intake, never
 removes it.
 
-**Trade-offs:** Mode 1 must still collect declared attributes somehow (see #4).
+**Trade-offs:** Check mode must still collect declared attributes somehow (see #4).
 
-## 4. Mode 1 obtains declared attributes by a hybrid infer-or-ask
+## 4. Check mode obtains declared attributes by a hybrid infer-or-ask
 
 **Status:** Decided (not yet built)
 
@@ -160,14 +160,14 @@ than blocking.
 
 ## 10. Consistency: normalize before comparing; weight conflicts by confidence
 
-**Status:** Implemented as a module · not yet wired into the pipeline
+**Status:** Implemented (wired into `run_manifest`)
 
 **Context:** The same fact appears in different formats across documents (`USA`
 vs `US`; `23.02.2002` vs ISO).
 
 **Decision:** Normalize country codes and dates before comparing. Treat
-high-confidence conflicts (DOB, nationality) as flags; treat name differences as
-advisory. (Integrating this into the end-to-end report is on the roadmap.)
+high-confidence conflicts (DOB, nationality) as flags (`inconsistencies`); treat
+name differences as advisory (`name_matches`).
 
 **Why:** Prevents false conflicts from pure formatting differences.
 
@@ -300,6 +300,10 @@ surface. Any local UI (Flask/Streamlit/FastAPI) can wrap one function call.
 **Trade-offs:** The front-end must call into the package in-process (or write its
 own thin HTTP wrapper); there is no network API out of the box.
 
+**Update:** the prototype UI now uses such a wrapper, `buerokratie.server`
+(Flask, optional `[web]` extra). It only translates HTTP to `run_guidance` /
+`run_check`; the engine stays framework-agnostic.
+
 ## 18. The report surfaces `unanswered_questions`
 
 **Status:** Implemented
@@ -311,7 +315,7 @@ profile is valid (missing attributes evaluate to "not required", never error).
 **Decision:** Include `unanswered_questions` in the final `FullReport` / JSON
 output.
 
-**Why:** It's the machine-readable list a front-end needs to realize the Mode 1
+**Why:** It's the machine-readable list a front-end needs to realize the check-mode
 "ask only what's needed" intake — ask exactly those, then re-run.
 
 **Trade-offs:** None of note; it exposes information the engine already produced.

@@ -1,7 +1,7 @@
 """Final report assembly + JSON serialization.
 
 Pulls together the deterministic verdict and the LLM findings into one
-object the CLI can print. Also defines GuidanceReport for Mode 1 output.
+object the CLI can print. Also defines GuidanceReport for guidance-mode output.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from .llm import LLMFinding
 
 @dataclass(frozen=True)
 class GuidanceReport:
-    """Output of run_guidance() — Mode 1. Tells the applicant what they need,
+    """Output of run_guidance() (guidance mode). Tells the applicant what they need,
     how to get it, and when, before they have uploaded any documents."""
     applicant_country: str
     category: Optional[int]
@@ -45,6 +45,9 @@ class FullReport:
     # advisory name comparisons across documents (accounts for transliteration
     # and OCR noise — never hard-fails, always informational).
     name_matches: list[dict] = field(default_factory=list)
+    # doc_id -> human-readable label from the rule file, so callers can render
+    # any doc_id in this report without keeping their own label table.
+    document_labels: dict = field(default_factory=dict)
 
     def to_json(self, indent: int = 2) -> str:
         return json.dumps(asdict(self), indent=indent, ensure_ascii=False)
@@ -56,6 +59,7 @@ def build_report(
     findings: list[LLMFinding],
     inconsistencies: list[dict] | None = None,
     name_matches: list[dict] | None = None,
+    document_labels: dict | None = None,
 ) -> FullReport:
     return FullReport(
         applicant_country=country,
@@ -80,4 +84,5 @@ def build_report(
         unanswered_questions=list(det.unanswered_questions),
         inconsistencies=inconsistencies or [],
         name_matches=name_matches or [],
+        document_labels=document_labels or {},
     )
