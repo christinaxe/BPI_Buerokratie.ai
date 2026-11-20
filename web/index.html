@@ -61,6 +61,26 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .chip:hover{border-color:var(--brand);color:var(--brand)}
 .chip:disabled{opacity:.5;cursor:default}
 
+.pk-wrap{margin-top:10px;display:flex;flex-direction:column;gap:10px;max-width:260px}
+.pk-year-row{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--fm);font-size:13px;font-weight:500;color:var(--ink)}
+.pk-year-btn{width:24px;height:24px;border:1px solid var(--border2);border-radius:50%;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink2);flex-shrink:0}
+.pk-year-btn i{font-size:13px}
+.pk-year-btn:hover:not(:disabled){border-color:var(--brand);color:var(--brand)}
+.pk-year-btn:disabled{opacity:.35;cursor:default}
+.pk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pk-month{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-family:var(--ff);font-size:11.5px;font-weight:500;border:1px solid var(--border2);border-radius:var(--r2);background:#fff;cursor:pointer;color:var(--ink2);transition:all .12s}
+.pk-month:hover:not(:disabled){border-color:var(--brand);color:var(--brand)}
+.pk-month.sel{background:var(--brand);border-color:var(--brand);color:#fff}
+.pk-month:disabled{opacity:.5;cursor:default}
+.pk-confirm{align-self:flex-start;font-family:var(--ff);font-size:12px;font-weight:500;padding:7px 16px;border:none;border-radius:20px;cursor:pointer;background:var(--brand);color:#fff;transition:opacity .12s}
+.pk-confirm:disabled{opacity:.35;cursor:default}
+
+.age-wrap{margin-top:10px;display:flex;flex-direction:column;gap:10px;max-width:160px}
+.age-scroll{height:168px;overflow-y:auto;border:1px solid var(--border2);border-radius:var(--r2);background:#fff}
+.age-row{padding:7px 14px;font-family:var(--fm);font-size:13px;color:var(--ink2);cursor:pointer;text-align:center;transition:background .1s}
+.age-row:hover{background:var(--bg2)}
+.age-row.sel{background:var(--brand);color:#fff}
+
 .chat-inp-area{padding:16px 32px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;background:#fff}
 .cinp{flex:1;font-family:var(--ff);font-size:13px;border:1px solid var(--border2);border-radius:var(--r2);padding:9px 12px;background:#fff;color:var(--ink);resize:none;outline:none;min-height:38px;line-height:1.4}
 .cinp:focus{border-color:var(--brand)}
@@ -396,8 +416,10 @@ const COUNTRIES = [
   { label: "France", code: "FR" },
 ];
 
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
 const QUESTION_BANK = {
-  age_at_enrollment: { text: "What will your age be when your studies start?", type: "number", shortLabel: "Age at enrollment" },
+  age_at_enrollment: { text: "What will your age be when your studies start?", type: "age", shortLabel: "Age at enrollment" },
   funding_source: { text: "How will you fund your studies?", type: "choice", shortLabel: "Funding source",
     options: [["full_scholarship","Full scholarship"],["partial_scholarship","Partial scholarship"],
       ["savings","Personal savings"],["parental","Parental support"],
@@ -454,9 +476,106 @@ function addMsg(who, html, chips){
   thread.scrollTop = 99999;
 }
 function disableAllChips(){
-  document.querySelectorAll('.chip').forEach(c=>{
+  document.querySelectorAll('.chip, .pk-month, .pk-year-btn, .pk-confirm, .age-row').forEach(c=>{
     c.disabled = true; c.style.opacity = '0.45'; c.style.cursor = 'default'; c.onclick = null;
   });
+}
+
+function lastBotBubble(){
+  const thread = document.getElementById('chatThread');
+  return thread.lastElementChild.querySelector('.cm-bub');
+}
+
+function widgetSend(displayVal, rawVal){
+  disableAllChips();
+  addMsg('user', displayVal);
+  handleAnswer(rawVal);
+}
+
+function buildMonthYearPicker(bub){
+  const nowYear = new Date().getFullYear();
+  const minYear = nowYear - 2;
+  const maxYear = nowYear + 6;
+  let year = nowYear;
+  let selectedMonth = null;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'pk-wrap';
+
+  const yearRow = document.createElement('div');
+  yearRow.className = 'pk-year-row';
+  const prevBtn = document.createElement('button');
+  prevBtn.className = 'pk-year-btn';
+  prevBtn.innerHTML = '<i class="ti ti-chevron-left"></i>';
+  const yearLabel = document.createElement('span');
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'pk-year-btn';
+  nextBtn.innerHTML = '<i class="ti ti-chevron-right"></i>';
+  yearRow.append(prevBtn, yearLabel, nextBtn);
+
+  const grid = document.createElement('div');
+  grid.className = 'pk-grid';
+
+  const confirmBtn = document.createElement('button');
+  confirmBtn.className = 'pk-confirm';
+  confirmBtn.textContent = 'Select';
+  confirmBtn.disabled = true;
+
+  function render(){
+    yearLabel.textContent = year;
+    prevBtn.disabled = year <= minYear;
+    nextBtn.disabled = year >= maxYear;
+    grid.innerHTML = '';
+    MONTH_NAMES.forEach((name, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'pk-month' + (selectedMonth === idx ? ' sel' : '');
+      btn.textContent = name.slice(0, 3);
+      btn.onclick = () => { selectedMonth = idx; confirmBtn.disabled = false; render(); };
+      grid.appendChild(btn);
+    });
+  }
+  prevBtn.onclick = () => { if (year > minYear) { year--; render(); } };
+  nextBtn.onclick = () => { if (year < maxYear) { year++; render(); } };
+  confirmBtn.onclick = () => {
+    const val = `${MONTH_NAMES[selectedMonth]} ${year}`;
+    widgetSend(val, val);
+  };
+
+  render();
+  wrap.append(yearRow, grid, confirmBtn);
+  bub.appendChild(wrap);
+}
+
+function buildAgeWheel(bub){
+  let selectedAge = null;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'age-wrap';
+
+  const scroll = document.createElement('div');
+  scroll.className = 'age-scroll';
+
+  const confirmBtn = document.createElement('button');
+  confirmBtn.className = 'pk-confirm';
+  confirmBtn.textContent = 'Select';
+  confirmBtn.disabled = true;
+
+  for (let age = 16; age <= 99; age++) {
+    const row = document.createElement('div');
+    row.className = 'age-row';
+    row.textContent = age;
+    row.onclick = () => {
+      scroll.querySelectorAll('.age-row.sel').forEach(r => r.classList.remove('sel'));
+      row.classList.add('sel');
+      selectedAge = age;
+      confirmBtn.disabled = false;
+    };
+    scroll.appendChild(row);
+  }
+  confirmBtn.onclick = () => widgetSend(String(selectedAge), String(selectedAge));
+
+  wrap.append(scroll, confirmBtn);
+  bub.appendChild(wrap);
 }
 
 // ---------- PROFILE SIDEBAR ----------
@@ -527,6 +646,7 @@ function askCountry(){
 function askTargetDate(){
   pendingKind = 'targetDate';
   addMsg('bot', 'When are you planning to move to / start studying in Germany? (e.g. "October 2026")', []);
+  buildMonthYearPicker(lastBotBubble());
 }
 
 async function askNext(){
@@ -555,6 +675,10 @@ async function askNext(){
   } else if (q.type === 'bool') {
     pendingOptions = [['true','Yes'], ['false','No']];
     addMsg('bot', q.text, ['Yes', 'No']);
+  } else if (q.type === 'age') {
+    pendingOptions = null;
+    addMsg('bot', q.text, []);
+    buildAgeWheel(lastBotBubble());
   } else {
     pendingOptions = null;
     addMsg('bot', q.text, []);
