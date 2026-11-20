@@ -218,11 +218,7 @@ buerokratie.ai/
 │
 └── docs/
     ├── design-decisions.md       # the "why" behind each choice (ADR-style)
-    ├── PROJECT_OVERVIEW.md       # detailed architecture walkthrough
-    └── archive/                  # superseded design notes, kept for history
-        ├── README.md
-        ├── PLAN.md
-        └── decision-logic-design.md
+    └── PROJECT_OVERVIEW.md       # detailed architecture walkthrough
 ```
 
 _Package `__init__.py` files are omitted for brevity; `pip install -e` also

@@ -1,168 +1,24 @@
 # buerokratie.ai — Project Overview
 
-A complete, from-the-ground-up map of this codebase: what it does, how its
-pieces fit together, and where the rough edges are. Written from a full read
-of the source as of 2026-11-20, updated after the cleanup pass. This file is a snapshot,
-not a replacement for [`README.md`](../README.md) (the canonical entry point)
-or [`design-decisions.md`](design-decisions.md) (the ADR-style "why").
+A deep-dive into the module-level internals that complements
+[`README.md`](../README.md) (quickstart, project structure, data flow,
+configuration — the canonical entry point) and
+[`design-decisions.md`](design-decisions.md) (the ADR-style "why"). Read those
+first; this file picks up where they stop.
 
 ---
 
 ## 1. What this project is
 
-buerokratie.ai is a **local-first proof of concept** that helps a prospective
-international student navigate the German student-visa process. It has two
-jobs:
-
-1. **Guidance** — "I haven't applied yet, what do I need?" Given a country and
-   a few profile answers, produce a checklist of required documents, how to
-   obtain each, and a personalized timeline.
-2. **Check** — "I have some documents, are they in order?" Given uploaded
-   PDFs (and the same profile), verify presence, flag empty required fields,
-   run an LLM plausibility pass on filled values, and cross-check documents
-   against each other for conflicting facts (e.g. a date of birth that
-   disagrees between the passport and the visa form).
-
-Two rules keep the system trustworthy rather than "an LLM that sounds
-confident":
-
-- **Deterministic first, LLM second.** A rule engine (plain Python over
-  YAML-declared rules) decides *what is required* and *whether it's present
-  and filled*. The LLM is only ever asked to judge the *plausibility* of a
-  value that has already been deterministically extracted — it never decides
-  requirements, and a parse failure degrades to an honest `llm_parse_error`
-  rather than silently dropping the field.
-- **Rules are data, not code.** Each country is one YAML file under
-  `rules/`. Changing what's required for e.g. Indian applicants means editing
-  `rules/in.yaml`, not Python.
-
-The project currently covers four countries end-to-end: **US, India, Turkey,
-France** — each a distinct visa "category" (see §6).
-
----
+See [README §1](../README.md#1-what-it-does).
 
 ## 2. Repository layout
 
-```
-buerokratie.ai/
-├── README.md                 # canonical entry point: quickstart, API, config
-├── LICENSE                   # internal-use only
-├── pyproject.toml            # package metadata, deps, pytest config
-├── web/index.html            # single-file prototype frontend (chat → report → upload)
-├── demo/generate_demo.py     # demo PDF generator
-├── scripts/smoke_lm_studio.py  # one-shot LLM-backend sanity check
-│
-├── rules/                    # per-country rule sets — DATA, not code
-│   ├── us.yaml                 # Category 2: no visa, residence permit after arrival
-│   ├── in.yaml                 # Category 4: student visa + APS + residence permit
-│   ├── tr.yaml                 # Category 3: national visa + residence permit (two stages)
-│   └── fr.yaml                 # Category 1: EU freedom of movement, no visa checklist
-│
-├── src/buerokratie/
-│   ├── __init__.py             # public API: run, run_check, run_guidance, run_manifest
-│   ├── __main__.py              # CLI: python -m buerokratie <dir> [--country --profile --skip-llm]
-│   ├── server.py                # Flask API for web/: python -m buerokratie.server
-│   ├── config.py                # tunables + BK_LLM_* env overrides
-│   ├── pipeline.py              # orchestration: run / run_check / run_guidance / run_manifest
-│   ├── rules.py                 # YAML rule-set loader + schema validator
-│   ├── manifest.py              # builds a Manifest (folder / explicit inputs / manifest.json)
-│   ├── applies_when.py          # safe AST boolean evaluator over the profile
-│   ├── deterministic.py         # core engine: required? present? filled? → for-LLM
-│   ├── guidance.py               # guidance mode: requirements + timeline from a profile alone
-│   ├── consistency.py            # cross-document conflict checks (wired into run_manifest)
-│   ├── names.py                  # ICAO transliteration + Jaro-Winkler fuzzy name match
-│   ├── report.py                 # assembles FullReport / GuidanceReport, JSON serialization
-│   ├── extract/
-│   │   ├── __init__.py            # dispatch by DocumentRule.source_type
-│   │   ├── pdf_form.py             # AcroForm fields via pypdf (+ field_aliases)
-│   │   ├── pdf_text.py             # flat-text via pdfplumber (helper; NOT wired into dispatch)
-│   │   ├── ocr.py                  # Tesseract + pdf2image orchestration, MRZ band sweep
-│   │   └── mrz.py                  # TD3 passport MRZ parser + ICAO check digits
-│   └── llm/
-│       ├── client.py               # OpenAI-compatible client, LM Studio context-length guard
-│       ├── batcher.py               # packs fields into token-budgeted batches
-│       └── prompts.py               # system prompt + per-batch JSON payload
-│
-├── tests/                     # 16 test files, synthetic fixtures generated at session start
-└── docs/
-    ├── design-decisions.md      # ADR-style "why" (18 entries)
-    ├── PROJECT_OVERVIEW.md       # this file
-    └── archive/                  # superseded design notes
-```
-
-The README covers how to run things; this file is the deeper architecture map.
+See [README §3](../README.md#3-project-structure) for the file tree.
 
 ---
 
-## 3. The data flow, end to end
-
-### 3.1 Guidance mode (no documents yet)
-
-```
-country + profile answers (partial or empty)
-        │
-        ▼
- [ rules.py ]        load_country_rules(country) → validated CountryRules
-        │
-        ▼
- [ guidance.py ]     build_guidance(rules, profile):
-                       - which required docs' applies_when is satisfied by the profile
-                       - group by requirement_id (so "pick one of GKV/PKV" renders as one item)
-                       - split into "upload-now" vs. "post_arrival_only" (can't be obtained
-                         before landing in Germany, e.g. Anmeldebescheinigung)
-                       - collect unanswered_questions: declared attributes still needed
-        │
-        ▼
- GuidanceReport  (requirements, process_steps, unanswered_questions) → JSON
-```
-
-A caller (the chat UI) re-POSTs with the profile extended by one more answer
-each round, driven entirely by `unanswered_questions`, until that list is
-empty.
-
-### 3.2 Check mode (documents uploaded)
-
-```
-applicant documents (folder of PDFs, or uploads + chosen doc types)
-        │
-        ▼
- [ manifest.py ]     build a Manifest: files → document IDs (+ country, profile)
-                     three ways in: folder convention, explicit (path, doc_id) pairs
-                     from a frontend, or a hand-written manifest.json
-        │
-        ▼
- [ rules.py ]        load + validate the country's YAML rule set
-        │
-        ▼
- [ deterministic.py ]
-    1. missing required docs — only those whose applies_when is satisfied,
-       and skipping post_arrival_only docs (those are never "missing" at
-       check time, just not yet obtainable)
-    2. for every present, concrete document: dispatch extraction, check each
-       declared field for "filled" (rules.is_filled, source-aware), collect
-       empty required fields and non-empty fields "for LLM"
-    3. unanswered_questions — same bookkeeping as guidance mode
-        │
-        ▼
- [ llm/ ]            (skippable) batch non-empty fields, call an OpenAI-
-                     compatible endpoint, parse strict-JSON verdicts
-        │
-        ▼
- [ consistency.py ]  pairwise-compare every two successfully extracted
-                     documents' field dicts: nationality/DOB (high-confidence,
-                     normalized then compared) and surname/given_names
-                     (advisory, fuzzy via names.py)
-        │
-        ▼
- [ report.py ]       assemble FullReport → JSON
-```
-
-`run_manifest()` in `pipeline.py` is the single core function behind every
-entry point (`run` for a folder, `run_check` for in-memory frontend inputs).
-
----
-
-## 4. Public API surface
+## 3. Public API surface
 
 Exported from `src/buerokratie/__init__.py`:
 
@@ -210,9 +66,9 @@ scanned under the convention `filename stem == doc_id` (e.g. `passport.pdf` →
 
 ---
 
-## 5. Core engine internals
+## 4. Core engine internals
 
-### 5.1 Rule schema (`rules.py`)
+### 4.1 Rule schema (`rules.py`)
 
 A `CountryRules` object (parsed from `rules/<code>.yaml`, validated —
 duplicate IDs, dangling `one_of` references, unparseable `applies_when`, bad
@@ -242,7 +98,7 @@ arriving" (see `web/index.html`'s `post-arrival-section`).
 but requires ≥2 chars with at least one alphanumeric for OCR'd sources (so
 OCR noise like a lone `.` doesn't register as content).
 
-### 5.2 `applies_when` — the conditional-requirement language (`applies_when.py`)
+### 4.2 `applies_when` — the conditional-requirement language (`applies_when.py`)
 
 A deliberately tiny, **non-`eval`** boolean expression language parsed with
 `ast` and walked against a strict node whitelist (comparisons, `and`/`or`,
@@ -261,7 +117,7 @@ unanswered question means "not yet triggered", never an error); `true`/
 `referenced_attributes()` walks an expression to find which attributes it
 reads, used to compute `unanswered_questions`.
 
-### 5.3 Deterministic engine (`deterministic.py`)
+### 4.3 Deterministic engine (`deterministic.py`)
 
 Given `CountryRules` + `Manifest` + an `Extractor` callable, produces a
 `DeterministicReport`:
@@ -278,7 +134,26 @@ Given `CountryRules` + `Manifest` + an `Extractor` callable, produces a
 as a dataclass-compared field* (`compare=False, hash=False`) specifically so
 `run_manifest` can hand it to the consistency layer afterward.
 
-### 5.4 Extraction (`extract/`)
+### 4.4 Guidance mode (`guidance.py`)
+
+`build_guidance(rules, profile)` mirrors the deterministic engine's
+"which docs apply" logic but skips extraction entirely — there are no files
+yet, only a profile. For every required document whose `applies_when` holds:
+
+1. Group by `requirement_id` (so e.g. `public_gkv`/`private_pkv_exempt`
+   render as one "pick one" item, not two).
+2. Flag the group `post_arrival_only` when every alternative needs the
+   applicant to have already landed in Germany (via
+   `CountryRules.is_post_arrival_only`) — this is what drives the
+   upload-now vs. "you'll get this after arriving" split in the frontend.
+3. Collect `unanswered_questions` the same way `deterministic.py` does:
+   declared attributes referenced by an `applies_when` but absent from the
+   profile.
+
+The chat UI re-POSTs with one more profile answer each round, driven
+entirely by `unanswered_questions`, until that list is empty.
+
+### 4.5 Extraction (`extract/`)
 
 Dispatch by `rule.source_type`:
 - **`digital_pdf`** → `pdf_form.py`, AcroForm text fields via `pypdf`. If the
@@ -306,14 +181,13 @@ implements the ICAO Doc 9303 TD3 format (two 44-char lines, weighted
 `nationality`/`date_of_birth`/`document_number` plus per-field
 `checks: dict[str, bool]` and an `all_checks_pass` convenience property.
 
-### 5.5 LLM plausibility layer (`llm/`)
+### 4.6 LLM plausibility layer (`llm/`)
 
-- `config.py` — all settings environment-overridable (`BK_LLM_BASE_URL`,
-  `BK_LLM_MODEL`, `BK_LLM_API_KEY`, `BK_LLM_CONTEXT_WINDOW`,
-  `BK_LLM_VERIFY_CONTEXT`, `BK_LLM_BATCH_SIZE`, `BK_LLM_MAX_RESPONSE_TOKENS`,
-  `BK_LLM_TEMPERATURE`). Defaults target a local **LM Studio** server at
-  `localhost:1234` serving `google/gemma-4-e4b` — "simply what the original
-  author had loaded locally" (README), not a recommendation.
+- `config.py` — all settings environment-overridable (full table:
+  [README §6](../README.md#6-configuration--llm-backend)). Defaults target a
+  local **LM Studio** server at `localhost:1234` serving `google/gemma-4-e4b`
+  — "simply what the original author had loaded locally" (README), not a
+  recommendation.
 - `client.py` — `LLMClient.evaluate(fields)`: on first real call (unless
   disabled or a fake `completion_fn` is injected), hits LM Studio's
   `/api/v0/models` to confirm the model is loaded at ≥ the configured context
@@ -335,7 +209,7 @@ back to `skip_llm=True` on `LMStudioConfigError`, so the demo degrades
 gracefully when no local LLM is running rather than failing the whole
 request.
 
-### 5.6 Consistency & name matching (`consistency.py`, `names.py`)
+### 4.7 Consistency & name matching (`consistency.py`, `names.py`)
 
 Runs as part of `run_manifest` (pairwise over every two extracted documents'
 field dicts via `itertools.combinations`):
@@ -357,7 +231,7 @@ field dicts via `itertools.combinations`):
 
 ---
 
-## 6. The four country rule files
+## 5. The four country rule files
 
 | File | Country | Category | Visa before travel? | Residence permit? | Notable modeling |
 |---|---|---|---|---|---|
@@ -383,32 +257,15 @@ that `web/index.html` renders as separate "G" (government) / "T"
 
 ---
 
-## 7. The Flask server (`src/buerokratie/server.py`)
+## 6. The Flask server (`src/buerokratie/server.py`)
 
-A thin HTTP wrapper around the engine,
-intended for the local-only frontend:
+Routes, error handling, and how to run it are covered in
+[README §5.5](../README.md#55-web-demo--implemented-prototype). One detail
+not there: `flask` is an **optional** dependency (`pip install -e ".[web]"`)
+declared in `pyproject.toml` but not in the package's base `dependencies`, so
+the core engine never requires it.
 
-- `POST /guidance` — JSON body `{country, profile}` → `GuidanceReport` as
-  JSON (`asdict`).
-- `POST /check` — multipart form: `country`, JSON-encoded `profile`, and one
-  file per form field (field name = doc_id). Saves uploads, named by doc_id,
-  to a temporary directory that is deleted after the request,
-  calls `run_check(..., skip_llm=False)`, and **falls back to
-  `skip_llm=True`** if LM Studio isn't reachable, so the demo still works
-  without a local LLM running.
-- Bad input (unknown country, malformed profile JSON, missing fields) returns
-  `400 {"error": ...}`, mirroring the CLI's error handling.
-- Wide-open CORS (`Access-Control-Allow-Origin: *`) — fine for a localhost
-  demo, not something to carry into any real deployment.
-- Runs on **port 5001** (moved off 5000 per commit `51a1406`, presumably to
-  avoid a conflict — e.g. macOS AirPlay Receiver commonly squats on 5000).
-- `flask` is an **optional** dependency (`pip install -e ".[web]"`), declared
-  in `pyproject.toml` but not in base `dependencies`.
-
-Run it with `python -m buerokratie.server` (requires `pip install -e ".[web]"` first);
-`web/index.html` hardcodes `API_BASE = 'http://localhost:5001'`.
-
-## 8. The frontend prototype (`web/index.html`)
+## 7. The frontend prototype (`web/index.html`)
 
 A single self-contained HTML/CSS/JS file (no build step, no framework) — a
 three-tab guided flow:
@@ -455,17 +312,11 @@ external JS framework, vanilla DOM manipulation throughout.
 
 ---
 
-## 9. Testing
+## 8. Testing
 
-```
-pytest                        # full suite, fully offline, ~120 tests
-RUN_LM_STUDIO_TESTS=1 pytest  # also exercises the live LM Studio integration test
-```
+Invocation and fixture generation are in
+[README §8](../README.md#8-testing--development). Detail not there:
 
-- `tests/conftest.py` generates synthetic, watermarked PDFs at session start
-  (via `tests/fixtures/generate_fixtures.py`, using `reportlab`) — **no
-  binaries are committed**; this is also runnable standalone as
-  `python -m tests.fixtures.generate_fixtures`.
 - Each fixture applicant folder under `tests/fixtures/applications/` is
   **self-describing**: `manifest.json` (files → doc IDs + declared profile)
   paired with `expected.json` (the report the engine should produce, in a
@@ -485,28 +336,7 @@ RUN_LM_STUDIO_TESTS=1 pytest  # also exercises the live LM Studio integration te
 
 ---
 
-## 10. Configuration reference
-
-All in `src/buerokratie/config.py`, every value `os.getenv`-overridable:
-
-| Env var | Default | Purpose |
-|---|---|---|
-| `BK_LLM_BASE_URL` | `http://localhost:1234/v1` | OpenAI-compatible chat endpoint |
-| `BK_LLM_MODELS_URL` | `http://localhost:1234/api/v0/models` | LM Studio-specific models-list endpoint (context-length check only) |
-| `BK_LLM_MODEL` | `google/gemma-4-e4b` | Model name sent in the chat-completion request |
-| `BK_LLM_API_KEY` | `lm-studio` | Dummy — LM Studio ignores it |
-| `BK_LLM_CONTEXT_WINDOW` | `8192` | Minimum context length the loaded model must have |
-| `BK_LLM_VERIFY_CONTEXT` | `1` (on) | Set to `0`/`false` to skip the LM-Studio-specific context check (needed for non-LM-Studio backends) |
-| `BK_LLM_BATCH_SIZE` | `5` | Fields per single LLM call |
-| `BK_LLM_MAX_RESPONSE_TOKENS` | `1024` | Response token cap per batch |
-| `BK_LLM_TEMPERATURE` | `0.0` | Deterministic sampling |
-
-`scripts/smoke_lm_studio.py` is a one-shot CLI to sanity-check an LM Studio
-setup before running the full pipeline against it.
-
----
-
-## 11. Known gaps and rough edges (as of this snapshot)
+## 9. Known gaps and rough edges (as of this snapshot)
 
 - **`pdf_text.py`** is a deliberate `NotImplementedError` placeholder for
   flat-text extraction, not wired into `extract/__init__`'s dispatch — only `digital_pdf` (AcroForm) and `scanned_pdf`/`image` (OCR/MRZ)

@@ -407,7 +407,6 @@ const QUESTION_BANK = {
     options: [["english","English"],["german","German"],["mixed","Mixed"]] },
   prior_degree_in_english: { text: "Was your prior degree taught entirely in English?", type: "bool", shortLabel: "Prior degree in English" },
   university_accepts_moi: { text: "Does your target university accept a Medium of Instruction (MOI) letter instead of a language test?", type: "bool", shortLabel: "MOI accepted" },
-  has_german_credential: { text: "Do you hold a German-language degree, Abitur, or Feststellungsprüfung?", type: "bool", shortLabel: "German credential" },
   has_german_academic_credential: { text: "Do you hold a German-language degree, Abitur, or Feststellungsprüfung?", type: "bool", shortLabel: "German credential" },
   has_dsd_ii: { text: "Do you hold a DSD II certificate?", type: "bool", shortLabel: "DSD II certificate" },
   aps_exempt: { text: "Are you exempt from the APS certificate requirement?", type: "bool", shortLabel: "APS exempt" },
@@ -861,10 +860,6 @@ function renderPostArrivalList(reqs) {
 
     list.appendChild(card);
   });
-}
-
-function triggerDocUpload(docId) {
-  document.getElementById(`file-input-${docId}`).click();
 }
 
 function handleDocFile(docId, input) {
