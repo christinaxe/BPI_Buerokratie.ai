@@ -4,7 +4,7 @@
 > folders for missing documents, empty required fields, and cross-document
 > conflicts — deterministic engine first, LLM only for plausibility.
 
-**Status:** proof of concept · runs fully offline · CLI only · ~100 fast tests
+**Status:** proof of concept · runs fully offline · CLI + local web demo · ~120 fast tests
 (a few skip without local sample forms).
 
 This is the single starting point for the project. Architecture, setup, and
@@ -43,12 +43,13 @@ Two design rules keep it trustworthy:
 - **Rules are data, not code.** Each country is one YAML file in `rules/`.
   Changing requirements means editing YAML, not Python.
 
-The engine is built around two intended touchpoints:
+The engine has two modes, both implemented:
 
-- **Mode 1: Check** *(implemented)*: the applicant has documents; verify
-  presence, required fields, and (planned) consistency.
-- **Mode 2: Guidance** *(planned)*: the applicant has nothing yet; the same
-  deterministic engine lists the required documents from their profile.
+- **Guidance mode** (`run_guidance`): the applicant has nothing yet; the
+  deterministic engine lists the required documents, how to obtain them, and a
+  timeline, from their profile alone.
+- **Check mode** (`run_check` / CLI): the applicant has documents; verify
+  presence, required fields, plausibility (LLM), and cross-document consistency.
 
 The engine consumes an in-memory `Manifest` (which file is which document, plus
 the applicant's country and profile). That object can be built three ways:
@@ -122,6 +123,18 @@ print(report.to_json())
 `manifest.json` is still honored: if a folder contains one, `run` uses it as-is
 (this is how the self-describing test fixtures work).
 
+### Running the web demo
+
+```bash
+pip install -e ".[web]"
+python -m buerokratie.server      # Flask API on http://localhost:5001
+open web/index.html               # chat intake → guidance report → document check
+```
+
+`python -m demo.generate_demo` (needs the `[demo]` extra) writes a clean and a
+deliberately broken Turkish application under `demo/` to upload or run through
+the CLI.
+
 **Example output** (`python -m buerokratie tests/fixtures/applications/us_missing_passport --skip-llm`):
 
 ```json
@@ -131,7 +144,10 @@ print(report.to_json())
   "empty_fields": [],
   "extraction_errors": [],
   "llm_findings": [],
-  "unanswered_questions": []
+  "unanswered_questions": [],
+  "inconsistencies": [],
+  "name_matches": [],
+  "document_labels": {"passport": "Passport (bio page)", "...": "..."}
 }
 ```
 
@@ -151,25 +167,30 @@ buerokratie.ai/
 ├── LICENSE                       # internal-use notice
 ├── pyproject.toml                # package metadata, deps, pytest config
 ├── .gitignore                    # excludes .venv, caches, CLAUDE.md, PII fixtures
-├── CLAUDE.md                     # local agent notes (git-ignored, not shared)
 │
 ├── rules/                        # per-country rule sets — DATA, not code
-│   ├── us.yaml                   #   full example: profile_schema + applies_when
-│   └── in.yaml                   #   minimal flat example (no conditional logic)
+│   ├── us.yaml                   #   Cat. 2: no visa, residence permit after arrival
+│   ├── in.yaml                   #   Cat. 4: student visa + APS + residence permit (most branching)
+│   ├── tr.yaml                   #   Cat. 3: national visa, then residence permit (two stages)
+│   └── fr.yaml                   #   Cat. 1: EU citizen — no checklist, settling-in steps only
 │
+├── web/index.html                # single-file prototype UI (chat → report → document check)
+├── demo/generate_demo.py         # writes clean/broken Turkish demo applications
 ├── scripts/
 │   └── smoke_lm_studio.py        # one-shot LLM-backend sanity check
 │
 ├── src/buerokratie/
-│   ├── __init__.py               # exports run / run_check (the front-end seam)
+│   ├── __init__.py               # exports run / run_check / run_guidance
 │   ├── __main__.py               # CLI entry: python -m buerokratie <dir> [--country --profile --skip-llm]
+│   ├── server.py                 # Flask API for web/: python -m buerokratie.server
 │   ├── config.py                 # tunable constants + BK_LLM_* env overrides
-│   ├── pipeline.py               # run (folder), run_check (in-memory), run_manifest (core)
+│   ├── pipeline.py               # run (folder), run_check (in-memory), run_guidance, run_manifest (core)
 │   ├── rules.py                  # load + validate a country's YAML rule set
 │   ├── manifest.py               # build a Manifest (folder convention / explicit inputs / manifest.json)
 │   ├── applies_when.py           # safe boolean evaluator over the profile (AST, no eval)
 │   ├── deterministic.py          # core engine: required? present? filled? → for-LLM
-│   ├── consistency.py            # cross-document checks (built; not yet wired in)
+│   ├── guidance.py               # guidance mode: requirements + timeline from a profile
+│   ├── consistency.py            # cross-document checks (DOB, nationality, names)
 │   ├── names.py                  # ICAO transliteration + fuzzy name match (advisory)
 │   ├── report.py                 # assemble the final JSON report
 │   ├── extract/
@@ -185,7 +206,7 @@ buerokratie.ai/
 │
 ├── tests/
 │   ├── conftest.py               # generates synthetic fixtures on session start
-│   ├── test_*.py                 # unit + integration tests (13 files)
+│   ├── test_*.py                 # unit + integration tests (16 files)
 │   └── fixtures/
 │       ├── generate_fixtures.py  # builds watermarked synthetic PDFs (reportlab)
 │       ├── applications/         # self-describing cases: manifest.json + expected.json
@@ -197,10 +218,7 @@ buerokratie.ai/
 │
 └── docs/
     ├── design-decisions.md       # the "why" behind each choice (ADR-style)
-    └── archive/                  # superseded design notes, kept for history
-        ├── README.md
-        ├── PLAN.md
-        └── decision-logic-design.md
+    └── PROJECT_OVERVIEW.md       # detailed architecture walkthrough
 ```
 
 _Package `__init__.py` files are omitted for brevity; `pip install -e` also
@@ -230,12 +248,16 @@ applicant documents
  [ llm/ ]             plausibility check on non-empty fields (optional; --skip-llm)
         │
         ▼
- [ report.py ]        assemble JSON  ──►  stdout
+ [ consistency.py ]   compare every pair of documents: DOB/nationality
+                      (high-confidence) and names (advisory, via names.py)
+        │
+        ▼
+ [ report.py ]        assemble JSON  ──►  stdout / HTTP response
 ```
 
-`consistency.py` (cross-document conflict checks) and `names.py` (fuzzy name
-matching) are implemented and unit-tested as standalone modules, but are **not
-yet wired into this end-to-end flow** — that integration is on the [Roadmap](#9-roadmap).
+Guidance mode skips extraction entirely: `guidance.py` evaluates the same
+`applies_when` rules against the profile and returns the requirements, grouped
+by `requirement_id`, plus `process_steps` for the timeline.
 
 ## 5. Core components
 
@@ -284,15 +306,18 @@ Beyond the CLI, the package exposes `run_check(country, profile, files)` as a
 framework-agnostic entry point: a front-end builds the inputs from its own UI and
 gets the same report object back, without writing any file to disk.
 
-### 5.5 Frontend — *planned (TBD); backend seam ready*
+### 5.5 Web demo — *implemented (prototype)*
 
-A front-end MVP is planned (design conceptualized by a colleague) to replace the
-CLI with a guided experience where the user either chats or uploads documents
-and the system adapts. **Framework and stack are not yet chosen** (it will run on
-localhost). The backend already exposes everything it needs: `run_check(country,
-profile, files)` takes the upload's chosen doc types and profile answers and
-returns the report, whose `unanswered_questions` drives the next round of
-questions. See the [Roadmap](#9-roadmap) for the intended flow.
+`src/buerokratie/server.py` is a thin Flask wrapper (optional `[web]` extra)
+with two routes: `POST /guidance` (JSON `{country, profile}`) and `POST /check`
+(multipart: `country`, JSON `profile`, one file per doc_id). Bad input returns a
+400 with `{"error": ...}`; if LM Studio is unreachable, `/check` falls back to
+the deterministic-only report.
+
+`web/index.html` is a single-file prototype UI with no build step: a scripted
+chat asks exactly the `unanswered_questions` from `/guidance`, renders the
+report and timeline, then uploads documents to `/check` and shows a readiness
+score. Run instructions are in §2.
 
 ## 6. Configuration — LLM backend
 
@@ -351,37 +376,23 @@ real sample forms are present in `tests/fixtures/official/`.
 Near-term work packages (to be specced into tickets; technologies deliberately
 left open):
 
-- **Front-end MVP** *(localhost; stack TBD)* — guided UI that replaces the CLI.
-  The backend seam is ready: the front-end collects per-file document types via a
-  dropdown (and renames/labels each upload accordingly) plus the applicant's
-  country and the few `declared` profile answers, then calls
-  `run_check(country, profile, files)` and renders the JSON report. Likely a thin
-  local web layer (e.g. Flask/FastAPI/Streamlit) wrapping that call — the exact
-  framework, hosting, and CI are not yet chosen.
-  - *Drive the intake from `unanswered_questions`* — the report already tells the
-    UI which declared attributes are still missing; the front-end should ask
-    exactly those and re-run, realizing the Mode 1 "ask only what's needed" flow
-    (design decision #4).
-  - *Upload → doc-type mapping* — the dropdown selection is the source of truth
-    for each file's document ID; the filename convention (§2) is the CLI/testing
-    equivalent of the same contract.
+- **Production front-end** — the current `web/index.html` is a prototype; pick
+  a real stack, hosting and CI.
 - **Unified entry** — the user picks chat or document upload; the system adapts
   and guides them through either path.
 - **Application-timeline estimate** — after the document check, give an
   approximate timeline for the whole process. Likely an LLM over a curated
   knowledge base; approach and storage TBD.
-- **Wire in consistency + name matching** — integrate the existing
-  `consistency.py` and `names.py` modules into the end-to-end report.
 - **External LLM-provider guide** — OpenAI / Together / etc., building on the
   `BK_LLM_*` configuration above.
-- **More countries** — bring `rules/in.yaml` up to the conditional schema and
-  add the remaining countries in scope (each is a new YAML file).
+- **More countries** — add the remaining countries in scope (each is a new
+  YAML file).
 
 ## 10. Glossary
 
 | Term | Meaning |
 | --- | --- |
-| **Mode 1 / Mode 2** | Check (verify uploaded docs) / Guidance (list required docs from a profile). |
+| **Guidance / Check mode** | List required docs from a profile / verify uploaded docs. |
 | **manifest.json** | *Optional* per-applicant file → document-ID map, plus an optional declared profile. Auto-built from the folder/inputs when absent. |
 | **profile** | The applicant attributes requirements branch on (age, nationality, funding source). |
 | **`applies_when`** | A rule-file condition deciding whether a document is required for a given profile. |
@@ -403,7 +414,7 @@ left open):
 | **Project name** | buerokratie.ai |
 | **Repository URL** | _TBD_ |
 | **Primary contact / team** | _TBD_ |
-| **Last updated** | 2026-06-15 |
+| **Last updated** | 2026-11-20 |
 
 ## License
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Mapping, Optional
 
 import yaml
 
@@ -84,6 +84,12 @@ class CountryRules:
 
     def attribute_ids(self) -> set[str]:
         return {a.id for a in self.profile_schema}
+
+    def applies_to(self, doc: DocumentRule, profile: Mapping) -> bool:
+        """True when *doc*'s ``applies_when`` holds for *profile* (or it has none)."""
+        if doc.applies_when is None:
+            return True
+        return _aw.evaluate(doc.applies_when, profile, attributes=self.attribute_ids())
 
     def is_post_arrival_only(self, doc: DocumentRule) -> bool:
         """True when *doc* can only ever be satisfied by document(s) the

@@ -75,10 +75,11 @@ _US_VISA_FORM = ("national_visa_form.pdf", "National visa application (synthetic
     ("given_names", "Given names", "Jane Q"),
     ("nationality", "Nationality", "USA"),
 ])
-_US_TRANSCRIPT = ("transcript.pdf", "Academic transcript (synthetic)", [
-    ("institution", "Issuing institution", "Example State University"),
-    ("gpa", "GPA", "3.7"),
-    ("graduation_date", "Graduation date", "2022-05-15"),
+_US_PHOTOS = ("biometric_photos.pdf", "Biometric passport photos (synthetic)", [])
+_US_ADMISSION = ("admission_letter.pdf", "University admission letter (synthetic)", [
+    ("university_name", "University name", "Technische Universitaet Berlin"),
+    ("program_name", "Programme / degree name", "M.Sc. Data Engineering"),
+    ("semester_start", "Semester start date", "2025-10-01"),
 ])
 _US_GKV = ("public_gkv.pdf", "Public health insurance (synthetic)", [
     ("insurer_name", "Insurer", "Techniker Krankenkasse"),
@@ -91,14 +92,14 @@ _US_BLOCKED = ("blocked_account.pdf", "Blocked-account confirmation (synthetic)"
 
 def generate_us_complete() -> None:
     base = FIXTURES / "us_complete"
-    for name, title, fields in (_US_PASSPORT, _US_VISA_FORM, _US_TRANSCRIPT, _US_GKV, _US_BLOCKED):
+    for name, title, fields in (_US_PASSPORT, _US_VISA_FORM, _US_PHOTOS, _US_ADMISSION, _US_GKV, _US_BLOCKED):
         _make_pdf(base / name, title, fields)
 
 
 def generate_us_missing_passport() -> None:
     base = FIXTURES / "us_missing_passport"
     # everything except the passport
-    for name, title, fields in (_US_VISA_FORM, _US_TRANSCRIPT, _US_GKV, _US_BLOCKED):
+    for name, title, fields in (_US_VISA_FORM, _US_PHOTOS, _US_ADMISSION, _US_GKV, _US_BLOCKED):
         _make_pdf(base / name, title, fields)
 
 
@@ -129,14 +130,6 @@ def generate_in_empty_fields() -> None:
         [
             ("aps_number", "APS certificate number", ""),  # intentionally empty
             ("issued_date", "Issue date", "2024-02-14"),
-        ],
-    )
-    _make_pdf(
-        base / "sponsor.pdf",
-        "Sponsor declaration (synthetic)",
-        [
-            ("sponsor_name", "Sponsor full name", "Test Parent"),
-            ("sponsor_relationship", "Relationship to applicant", "Parent"),
         ],
     )
 

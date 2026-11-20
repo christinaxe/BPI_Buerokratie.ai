@@ -4,7 +4,8 @@
   "files": [
     {"path": "passport.pdf", "doc_id": "passport"},
     {"path": "national_visa_form.pdf", "doc_id": "national_visa_form"},
-    {"path": "transcript.pdf", "doc_id": "academic_transcript"},
+    {"path": "biometric_photos.pdf", "doc_id": "biometric_photos"},
+    {"path": "admission_letter.pdf", "doc_id": "admission_letter"},
     {"path": "public_gkv.pdf", "doc_id": "public_gkv"},
     {"path": "blocked_account.pdf", "doc_id": "blocked_account"}
   ]

@@ -68,7 +68,7 @@ profile_schema:
   - id: university_accepts_moi
     type: bool
     source: declared           # does the target German university accept an MOI letter?
-  - id: has_german_credential
+  - id: has_german_academic_credential
     type: bool
     source: declared           # prior German-language degree, Abitur, or Feststellungsprüfung
   - id: has_dsd_ii
@@ -708,7 +708,7 @@ documents:
     label: "Prior German-language academic credential"
     source_type: digital_pdf
     required: false
-    applies_when: "program_language == german and has_german_credential == true"
+    applies_when: "program_language == german and has_german_academic_credential == true"
     source: "https://www.hochschulstart.de/en/"
     how_to_obtain: >
       A prior German-language university degree, Abitur or equivalent from a
@@ -723,7 +723,7 @@ documents:
     label: "DSD II certificate (Deutsches Sprachdiplom II)"
     source_type: digital_pdf
     required: false
-    applies_when: "program_language == german and has_german_credential == false and has_dsd_ii == true"
+    applies_when: "program_language == german and has_german_academic_credential == false and has_dsd_ii == true"
     source: "https://www.kmk.org/themen/deutsches-sprachdiplom-der-kultusministerkonferenz.html"
     how_to_obtain: >
       Taken at approved German-affiliated schools abroad. If you hold a DSD II,

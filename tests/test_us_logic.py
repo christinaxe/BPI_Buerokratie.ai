@@ -12,7 +12,7 @@ from buerokratie.manifest import Manifest
 from buerokratie.rules import load_country_rules
 
 RULES = load_country_rules("us")
-CORE = {"passport", "national_visa_form", "academic_transcript"}
+CORE = {"passport", "national_visa_form", "biometric_photos", "admission_letter"}
 
 
 def required(profile):

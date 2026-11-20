@@ -34,9 +34,9 @@ def test_empty_field_returns_empty_string_or_none():
 
 
 def test_dispatch_routes_digital_pdf_to_form_extractor():
-    pdf = FIXTURES / "us_complete" / "transcript.pdf"
-    fields = dispatch_extract(_doc("academic_transcript", "digital_pdf"), pdf)
-    assert fields["institution"] == "Example State University"
+    pdf = FIXTURES / "us_complete" / "admission_letter.pdf"
+    fields = dispatch_extract(_doc("admission_letter", "digital_pdf"), pdf)
+    assert fields["university_name"] == "Technische Universitaet Berlin"
 
 
 def test_dispatch_rejects_unknown_source_type(tmp_path: Path):
@@ -46,5 +46,6 @@ def test_dispatch_rejects_unknown_source_type(tmp_path: Path):
 
 def test_ocr_raises_on_missing_file(tmp_path: Path):
     # OCR is now implemented (passport MRZ); a missing file is a clear error.
+    pytest.importorskip("pdf2image")  # OCR is an optional extra
     with pytest.raises(FileNotFoundError):
         ocr_extract(tmp_path / "scan.pdf")

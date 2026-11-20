@@ -407,7 +407,6 @@ const QUESTION_BANK = {
     options: [["english","English"],["german","German"],["mixed","Mixed"]] },
   prior_degree_in_english: { text: "Was your prior degree taught entirely in English?", type: "bool", shortLabel: "Prior degree in English" },
   university_accepts_moi: { text: "Does your target university accept a Medium of Instruction (MOI) letter instead of a language test?", type: "bool", shortLabel: "MOI accepted" },
-  has_german_credential: { text: "Do you hold a German-language degree, Abitur, or Feststellungsprüfung?", type: "bool", shortLabel: "German credential" },
   has_german_academic_credential: { text: "Do you hold a German-language degree, Abitur, or Feststellungsprüfung?", type: "bool", shortLabel: "German credential" },
   has_dsd_ii: { text: "Do you hold a DSD II certificate?", type: "bool", shortLabel: "DSD II certificate" },
   aps_exempt: { text: "Are you exempt from the APS certificate requirement?", type: "bool", shortLabel: "APS exempt" },
@@ -863,10 +862,6 @@ function renderPostArrivalList(reqs) {
   });
 }
 
-function triggerDocUpload(docId) {
-  document.getElementById(`file-input-${docId}`).click();
-}
-
 function handleDocFile(docId, input) {
   const file = input.files[0];
   if (!file) return;
@@ -906,7 +901,9 @@ const FIELD_LABELS = {
   registered_address: 'Registered address',
 };
 
-function docLabel(id) { return DOC_LABELS[id] || id.replace(/_/g, ' '); }
+// rule-file labels from the last /check response; fallback for ids not in DOC_LABELS
+let serverDocLabels = {};
+function docLabel(id) { return DOC_LABELS[id] || serverDocLabels[id] || id.replace(/_/g, ' '); }
 function fldLabel(id, fallback) { return FIELD_LABELS[id] || fallback || id.replace(/_/g, ' '); }
 
 function groupMismatches(inconsistencies, nameMatches) {
@@ -1237,6 +1234,7 @@ async function submitReview() {
     const totalUploaded = Object.keys(docFiles).length;
     const res = await fetch(`${API_BASE}/check`, { method: 'POST', body: form });
     const data = await res.json();
+    serverDocLabels = data.document_labels || {};
     renderReadinessScore(data, totalUploaded, totalRequired);
     renderReviewReport(data, totalUploaded);
   } finally {

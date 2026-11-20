@@ -27,6 +27,9 @@ test = [
     "pytest>=8.0",
     "reportlab>=4.0",
 ]
+demo = [
+    "reportlab>=4.0",
+]
 
 [project.scripts]
 buerokratie = "buerokratie.__main__:main"

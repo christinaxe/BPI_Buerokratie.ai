@@ -32,9 +32,9 @@ def test_us_missing_passport_pipeline():
     report = run(FIXTURES / "us_missing_passport", llm_client=_fake_llm())
     assert report.applicant_country == "US"
     assert "passport" in report.missing_documents
-    # transcript + blocked_account fields should have been evaluated
+    # admission letter + blocked_account fields should have been evaluated
     field_ids = {(f["doc_id"], f["field_id"]) for f in report.llm_findings}
-    assert ("academic_transcript", "institution") in field_ids
+    assert ("admission_letter", "university_name") in field_ids
     assert ("blocked_account", "bank_name") in field_ids
     # nothing from passport (it's missing)
     assert not any(d == "passport" for d, _ in field_ids)

@@ -25,9 +25,9 @@ _US_PASSPORT = {
     "passport_number": "A12345678", "nationality": "USA",
 }
 _US_VISA = {"surname": "Doe", "given_names": "Jane Q", "nationality": "USA"}
-_US_TRANSCRIPT = {
-    "institution": "Example State University", "gpa": "3.7",
-    "graduation_date": "2022-05-15",
+_US_ADMISSION = {
+    "university_name": "Technische Universitaet Berlin",
+    "program_name": "M.Sc. Data Engineering", "semester_start": "2025-10-01",
 }
 _US_GKV = {"insurer_name": "Techniker Krankenkasse"}
 _US_BLOCKED = {"bank_name": "Example Bank GmbH", "amount_eur": "11904.00"}
@@ -38,12 +38,14 @@ STUBS: dict[tuple[str, str], dict[str, Optional[str]]] = {
     # under-30 + savings applicant, everything present and valid
     ("us_complete", "passport"): _US_PASSPORT,
     ("us_complete", "national_visa_form"): _US_VISA,
-    ("us_complete", "academic_transcript"): _US_TRANSCRIPT,
+    ("us_complete", "biometric_photos"): {},
+    ("us_complete", "admission_letter"): _US_ADMISSION,
     ("us_complete", "public_gkv"): _US_GKV,
     ("us_complete", "blocked_account"): _US_BLOCKED,
     # passport missing → no extractor call for it; others filled
     ("us_missing_passport", "national_visa_form"): _US_VISA,
-    ("us_missing_passport", "academic_transcript"): _US_TRANSCRIPT,
+    ("us_missing_passport", "biometric_photos"): {},
+    ("us_missing_passport", "admission_letter"): _US_ADMISSION,
     ("us_missing_passport", "public_gkv"): _US_GKV,
     ("us_missing_passport", "blocked_account"): _US_BLOCKED,
     # india case: some fields empty so deterministic flags them
@@ -61,10 +63,6 @@ STUBS: dict[tuple[str, str], dict[str, Optional[str]]] = {
     ("in_empty_fields", "aps_certificate"): {
         "aps_number": "",             # empty
         "issued_date": "2024-02-14",
-    },
-    ("in_empty_fields", "sponsor_letter"): {
-        "sponsor_name": "Test Parent",
-        "sponsor_relationship": "Parent",
     },
 }
 
@@ -111,4 +109,4 @@ def test_extractor_failure_is_captured_not_raised():
     report = run_deterministic(rules, manifest, bad_extract)
     assert any(d == "passport" for d, _ in report.extraction_errors)
     # other docs still processed
-    assert any(f.doc_id == "academic_transcript" for f in report.fields_for_llm)
+    assert any(f.doc_id == "admission_letter" for f in report.fields_for_llm)

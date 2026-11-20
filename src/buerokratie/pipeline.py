@@ -1,10 +1,10 @@
 """End-to-end pipeline: load → extract → deterministic → LLM → report.
 
 Two distinct modes:
-  run_guidance(country, profile)         — Mode 1: no documents yet; return
-                                           required documents + timeline.
-  run_check(country, profile, files)     — Mode 2: documents uploaded; validate
-                                           presence and field completeness.
+  run_guidance(country, profile)         — Guidance mode: no documents yet;
+                                           return required documents + timeline.
+  run_check(country, profile, files)     — Check mode: documents uploaded;
+                                           validate presence and field completeness.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Optional
 
-from .consistency import check_consistency
+from .consistency import check_consistency, conflicts
 from .deterministic import run_deterministic
 from .guidance import run_guidance as _run_guidance
 from .llm.client import LLMClient
@@ -30,7 +30,7 @@ def run_guidance(
     country: str,
     profile: Optional[dict] = None,
 ) -> GuidanceReport:
-    """Mode 1 — guidance: no documents yet.
+    """Guidance mode: no documents yet.
 
     Takes a country code and the applicant's profile answers and returns the
     full set of required documents (branched on the profile), with timeline,
@@ -55,7 +55,7 @@ def run_manifest(
 ) -> FullReport:
     """The core: rules -> deterministic -> optional LLM -> report. Every entry
     point below resolves a Manifest however it likes, then hands it here."""
-    from .extract import extract as default_extract  # lazy: only needed for Mode 2
+    from .extract import extract as default_extract  # lazy: only needed for check mode
     rules = load_country_rules(manifest.applicant_country)
     det = run_deterministic(rules, manifest, default_extract)
 
@@ -72,7 +72,9 @@ def run_manifest(
     for (doc_a, fields_a), (doc_b, fields_b) in combinations(
         det.extracted_fields.items(), 2
     ):
-        for finding in check_consistency(fields_a, fields_b):
+        findings_ab = check_consistency(fields_a, fields_b)
+        hard = conflicts(findings_ab)
+        for finding in findings_ab:
             entry = {
                 "field": finding.field,
                 "doc_a": doc_a,
@@ -82,13 +84,14 @@ def run_manifest(
                 "verdict": finding.verdict,
                 "confidence": finding.confidence,
             }
-            if finding.confidence == "high" and finding.verdict == "mismatch":
+            if finding in hard:
                 inconsistencies.append(entry)
             elif finding.confidence == "advisory":
                 name_matches.append(entry)
 
     return build_report(
         manifest.applicant_country, det, findings,
+        document_labels={d.id: d.label for d in rules.documents},
         inconsistencies=inconsistencies,
         name_matches=name_matches,
     )
