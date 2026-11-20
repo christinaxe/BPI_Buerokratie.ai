@@ -219,6 +219,19 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .file-label{font-size:12px;color:var(--ink3);font-family:var(--fm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
 .file-label.has-file{color:var(--success)}
 
+/* bulk upload drop zone */
+.drop-zone{margin-bottom:20px;padding:28px 20px;border:2px dashed var(--border2);border-radius:var(--r);background:var(--bg2);text-align:center;cursor:pointer;transition:all .15s}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--brand);background:var(--brand-bg)}
+.drop-zone i{font-size:22px;color:var(--brand);margin-bottom:8px;display:block}
+.drop-zone .dz-title{font-size:13.5px;font-weight:500;color:var(--ink);margin-bottom:3px}
+.drop-zone .dz-sub{font-size:12px;color:var(--ink3)}
+.drop-zone.busy{cursor:default;pointer-events:none;opacity:.7}
+
+.unmatched-list{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.unmatched-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--warn);background:var(--warn-bg);border-radius:var(--r2)}
+.unmatched-row .um-name{flex:1;font-size:13px;color:var(--ink);font-family:var(--fm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unmatched-row select{font-family:var(--ff);font-size:12px;padding:6px 10px;border-radius:var(--r2);border:1px solid var(--border2);background:#fff;color:var(--ink);max-width:220px}
+
 /* readiness score widget */
 .readiness-widget{display:flex;gap:24px;align-items:center;padding:20px 24px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;margin-bottom:20px}
 @media(max-width:480px){.readiness-widget{flex-direction:column;align-items:flex-start;gap:16px}}
@@ -387,6 +400,13 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
         <h1 style="font-size:22px" id="upload-title">Check my documents</h1>
         <p class="summary" id="upload-summary">Upload whatever you already have — it's fine if some are still missing. We'll check what you upload and show a readiness score; you can always come back and add more later.</p>
       </div>
+      <div class="drop-zone" id="bulk-drop-zone">
+        <i class="ti ti-upload"></i>
+        <div class="dz-title">Drop all your documents here, or click to choose files</div>
+        <div class="dz-sub">We'll identify each one and place it below automatically</div>
+        <input type="file" id="bulk-file-input" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none" />
+      </div>
+      <div class="unmatched-list" id="unmatched-list"></div>
       <div class="doc-grid" id="upload-list"></div>
       <div style="margin-top:24px" id="review-btn-wrap">
         <button class="btn-p" id="reviewBtn" onclick="submitReview()">
@@ -827,6 +847,7 @@ function renderGuidanceReport(data) {
 // ---------- REVIEW (Path 2) ----------
 const docFiles = {};
 let totalRequired = 0;
+let currentUploadReqs = [];
 
 function renderUploadSection(data) {
   const list = document.getElementById('upload-list');
@@ -852,6 +873,7 @@ function renderUploadSection(data) {
     }
     if (btnWrap) btnWrap.style.display = 'none';
     totalRequired = 0;
+    currentUploadReqs = [];
     renderPostArrivalList([]);
     return;
   }
@@ -868,6 +890,8 @@ function renderUploadSection(data) {
   const postArrivalReqs = allReqs.filter(req => req.post_arrival_only);
 
   totalRequired = uploadableReqs.length;
+  currentUploadReqs = uploadableReqs;
+  document.getElementById('unmatched-list').innerHTML = '';
 
   uploadableReqs.forEach(function(req, i) {
     const primary = req.fulfill_with[0];
@@ -986,16 +1010,147 @@ function renderPostArrivalList(reqs) {
   });
 }
 
+function assignDocFile(docId, file) {
+  docFiles[docId] = file;
+  const label = document.getElementById(`file-label-${docId}`);
+  if (label) {
+    label.textContent = file.name;
+    label.classList.add('has-file');
+  }
+  const btn = document.getElementById(`btn-upload-${docId}`);
+  if (btn) {
+    btn.classList.add('uploaded');
+    btn.innerHTML = '<i class="ti ti-check"></i> Uploaded';
+  }
+  // a slot filled by one path (auto-match, manual dropdown, or the regular
+  // per-row upload button) must disappear from every other still-pending
+  // unmatched-file dropdown, so a leftover file can't be accidentally
+  // reassigned on top of it
+  document.querySelectorAll('#unmatched-list select').forEach(function(sel) {
+    Array.from(sel.options).forEach(function(opt) {
+      if (opt.value === docId) opt.remove();
+    });
+  });
+}
+
 function handleDocFile(docId, input) {
   const file = input.files[0];
   if (!file) return;
-  docFiles[docId] = file;
-  const label = document.getElementById(`file-label-${docId}`);
-  label.textContent = file.name;
-  label.classList.add('has-file');
-  const btn = document.getElementById(`btn-upload-${docId}`);
-  btn.classList.add('uploaded');
-  btn.innerHTML = '<i class="ti ti-check"></i> Uploaded';
+  assignDocFile(docId, file);
+}
+
+// ---------- BULK UPLOAD (drag-and-drop + auto-classify) ----------
+function openUploadRequirements() {
+  return currentUploadReqs.filter(function(req) {
+    const primary = req.fulfill_with[0];
+    return primary && !docFiles[primary.doc_id];
+  });
+}
+
+function setDropZoneBusy(busy) {
+  const zone = document.getElementById('bulk-drop-zone');
+  if (!zone) return;
+  zone.classList.toggle('busy', busy);
+  const title = zone.querySelector('.dz-title');
+  if (title) {
+    title.textContent = busy
+      ? 'Identifying your documents…'
+      : 'Drop all your documents here, or click to choose files';
+  }
+}
+
+function addUnmatchedFile(file) {
+  const list = document.getElementById('unmatched-list');
+  if (!list) return;
+
+  const row = document.createElement('div');
+  row.className = 'unmatched-row';
+
+  const icon = document.createElement('i');
+  icon.className = 'ti ti-help-circle';
+
+  const name = document.createElement('span');
+  name.className = 'um-name';
+  name.textContent = `Couldn't identify "${file.name}"`;
+
+  const select = document.createElement('select');
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Assign to…';
+  select.appendChild(placeholder);
+  openUploadRequirements().forEach(function(req) {
+    const opt = document.createElement('option');
+    opt.value = req.fulfill_with[0].doc_id;
+    opt.textContent = req.label;
+    select.appendChild(opt);
+  });
+  select.addEventListener('change', function() {
+    if (!this.value) return;
+    assignDocFile(this.value, file);
+    row.remove();
+  });
+
+  row.appendChild(icon);
+  row.appendChild(name);
+  row.appendChild(select);
+  list.appendChild(row);
+}
+
+async function handleBulkFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  const open = openUploadRequirements();
+  if (!open.length) return;
+
+  setDropZoneBusy(true);
+  try {
+    const form = new FormData();
+    form.append('country', country);
+    form.append('profile', JSON.stringify(profile));
+    form.append('requirement_ids', JSON.stringify(open.map(function(r) { return r.requirement_id; })));
+    const keys = files.map(function(_, i) { return 'f' + i; });
+    files.forEach(function(file, i) { form.append(keys[i], file); });
+
+    const res = await fetch(`${API_BASE}/classify`, { method: 'POST', body: form });
+    const data = await res.json();
+    const matches = data.matches || {};
+
+    // apply confident matches first so the unmatched dropdowns (built next)
+    // correctly exclude slots this same batch already filled
+    keys.forEach(function(key, i) {
+      const match = matches[key];
+      if (match && match.doc_id) assignDocFile(match.doc_id, files[i]);
+    });
+    keys.forEach(function(key, i) {
+      const match = matches[key];
+      if (!match || !match.doc_id) addUnmatchedFile(files[i]);
+    });
+  } finally {
+    setDropZoneBusy(false);
+  }
+}
+
+function initBulkUploadZone() {
+  const zone = document.getElementById('bulk-drop-zone');
+  const input = document.getElementById('bulk-file-input');
+  if (!zone || !input) return;
+
+  zone.addEventListener('click', () => input.click());
+  input.addEventListener('change', function() {
+    handleBulkFiles(this.files);
+    this.value = '';
+  });
+  ['dragenter', 'dragover'].forEach(evt => zone.addEventListener(evt, function(e) {
+    e.preventDefault();
+    zone.classList.add('dragover');
+  }));
+  ['dragleave', 'drop'].forEach(evt => zone.addEventListener(evt, function(e) {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+  }));
+  zone.addEventListener('drop', function(e) {
+    handleBulkFiles(e.dataTransfer.files);
+  });
 }
 
 // ---------- REVIEW RESULTS ----------
@@ -1627,6 +1782,7 @@ window.addEventListener('load', () => {
 document.getElementById('mainInp').addEventListener('keydown', e => {
   if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
 });
+initBulkUploadZone();
 </script>
 </body>
 </html>

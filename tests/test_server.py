@@ -52,9 +52,65 @@ def test_check_falls_back_to_deterministic_without_llm(client, monkeypatch):
     assert calls == [False, True]
 
 
+def test_classify_matches_open_requirements(client):
+    d = FIXTURES / "us_complete"
+    requirement_ids = [
+        "admission_letter", "biometric_photos", "health_insurance",
+        "proof_of_funds", "proof_of_german_residence",
+        "residence_permit_fee", "valid_passport", "visa_application_form",
+    ]
+    form = {
+        "country": "US",
+        "profile": json.dumps(PROFILE),
+        "requirement_ids": json.dumps(requirement_ids),
+        "f0": ((d / "admission_letter.pdf").open("rb"), "admission_letter.pdf"),
+        "f1": ((d / "passport.pdf").open("rb"), "passport.pdf"),
+        "f2": ((d / "biometric_photos.pdf").open("rb"), "biometric_photos.pdf"),
+    }
+    resp = client.post("/classify", data=form)
+    assert resp.status_code == 200
+    matches = resp.get_json()["matches"]
+    assert matches["f0"] == {
+        "filename": "admission_letter.pdf",
+        "requirement_id": "admission_letter",
+        "doc_id": "admission_letter",
+    }
+    assert matches["f1"] == {
+        "filename": "passport.pdf",
+        "requirement_id": "valid_passport",
+        "doc_id": "passport",
+    }
+    assert matches["f2"] == {
+        "filename": "biometric_photos.pdf",
+        "requirement_id": None,
+        "doc_id": None,
+    }
+
+
+def test_classify_ignores_requirements_not_passed_as_open(client):
+    # a file that would match admission_letter is ignored when that
+    # requirement isn't in requirement_ids (e.g. already uploaded)
+    d = FIXTURES / "us_complete"
+    form = {
+        "country": "US",
+        "profile": json.dumps(PROFILE),
+        "requirement_ids": json.dumps(["valid_passport"]),
+        "f0": ((d / "admission_letter.pdf").open("rb"), "admission_letter.pdf"),
+    }
+    resp = client.post("/classify", data=form)
+    assert resp.status_code == 200
+    assert resp.get_json()["matches"]["f0"] == {
+        "filename": "admission_letter.pdf",
+        "requirement_id": None,
+        "doc_id": None,
+    }
+
+
 def test_unknown_country_is_400(client):
     resp = client.post("/guidance", json={"country": "XX"})
     assert resp.status_code == 400
     assert "error" in resp.get_json()
     resp = client.post("/check", data={"country": "XX"})
+    assert resp.status_code == 400
+    resp = client.post("/classify", data={"country": "XX"})
     assert resp.status_code == 400

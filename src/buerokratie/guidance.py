@@ -26,6 +26,47 @@ def _doc_to_option(doc: DocumentRule) -> dict:
     }
 
 
+def expand_alternatives(
+    docs: list[DocumentRule],
+    doc_lookup: dict[str, DocumentRule],
+) -> list[DocumentRule]:
+    """Expand any ``one_of`` virtual group docs into their concrete,
+    field-bearing alternatives; plain docs pass through unchanged. Used both
+    to build the user-facing ``fulfill_with`` options and (by classify.py) to
+    find the docs to score an uploaded file's fields against."""
+    expanded: list[DocumentRule] = []
+    for doc in docs:
+        if doc.one_of:
+            for alt_id in doc.one_of:
+                alt = doc_lookup.get(alt_id)
+                if alt:
+                    expanded.append(alt)
+        else:
+            expanded.append(doc)
+    return expanded
+
+
+def requirement_doc_groups(
+    rules: CountryRules,
+    profile: Optional[dict] = None,
+) -> dict[str, list[DocumentRule]]:
+    """requirement_id -> concrete, field-bearing DocumentRule alternatives
+    (``one_of`` expanded), gated by the same ``required``/``applies_when``
+    rules as :func:`build_guidance`. Used by classify.py to score an upload's
+    extracted fields against each still-open requirement."""
+    profile = dict(profile or {})
+    doc_lookup = {doc.id: doc for doc in rules.documents}
+    groups: dict[str, list[DocumentRule]] = defaultdict(list)
+    for doc in rules.documents:
+        if not doc.required or not rules.applies_to(doc, profile):
+            continue
+        groups[doc.requirement_id or doc.id].append(doc)
+    return {
+        req_id: expand_alternatives(docs, doc_lookup)
+        for req_id, docs in groups.items()
+    }
+
+
 def build_guidance(
     rules: CountryRules,
     profile: Optional[dict] = None,
@@ -62,20 +103,13 @@ def build_guidance(
     requirements: list[dict] = []
     for req_id in group_order:
         docs = groups[req_id]
-        fulfill_with: list[dict] = []
         label = docs[0].label
-
         for doc in docs:
             if doc.one_of:
-                # Virtual group node — show each alternative so the user
-                # knows they can pick any one of them
+                # Virtual group node — label comes from the group, not the
+                # individual alternatives the user can pick from
                 label = doc.label
-                for alt_id in doc.one_of:
-                    alt = doc_lookup.get(alt_id)
-                    if alt:
-                        fulfill_with.append(_doc_to_option(alt))
-            else:
-                fulfill_with.append(_doc_to_option(doc))
+        fulfill_with = [_doc_to_option(d) for d in expand_alternatives(docs, doc_lookup)]
 
         # True only if every way of fulfilling this requirement is something
         # the applicant is physically unable to obtain before arriving in

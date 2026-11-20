@@ -6,9 +6,12 @@ from pathlib import Path
 
 from flask import Flask, jsonify, request
 
+from .classify import classify_file
+from .guidance import requirement_doc_groups
 from .llm.client import LMStudioConfigError
 from .manifest import ManifestError
 from .pipeline import run_check, run_guidance
+from .rules import load_country_rules
 
 app = Flask(__name__)
 
@@ -55,6 +58,37 @@ def check():
     except _INPUT_ERRORS as e:
         return jsonify({"error": str(e)}), 400
     return jsonify(asdict(report))
+
+
+@app.route("/classify", methods=["POST"])
+def classify():
+    try:
+        country = request.form["country"]
+        profile = json.loads(request.form.get("profile", "{}"))
+        requirement_ids = set(json.loads(request.form.get("requirement_ids", "[]")))
+        rules = load_country_rules(country)
+        groups = {
+            req_id: docs
+            for req_id, docs in requirement_doc_groups(rules, profile).items()
+            if req_id in requirement_ids
+        }
+        matches = {}
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for key in request.files:
+                f = request.files[key]
+                # name by key, never the client-supplied filename (path traversal)
+                path = Path(tmpdir) / f"{Path(key).name}{Path(f.filename or '').suffix}"
+                f.save(path)
+                req_id = classify_file(groups, path)
+                doc_id = groups[req_id][0].id if req_id else None
+                matches[key] = {
+                    "filename": f.filename,
+                    "requirement_id": req_id,
+                    "doc_id": doc_id,
+                }
+    except _INPUT_ERRORS as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"matches": matches})
 
 
 if __name__ == "__main__":
