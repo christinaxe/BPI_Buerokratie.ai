@@ -24,9 +24,12 @@
   --ff:'Syne',sans-serif;--fm:'DM Mono',monospace;
   --r:10px;--r2:6px;
 }
+html,body{height:100%}
 body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
-.shell{max-width:1100px;margin:0 auto}
-.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);background:#fff;position:sticky;top:0;z-index:100}
+.shell{display:flex;flex-direction:column;height:100vh;max-width:1100px;margin:0 auto}
+.app-header{flex-shrink:0}
+.panels-viewport{flex:1;min-height:0;overflow-y:auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);background:#fff}
 .logo{font-size:20px;font-weight:700;letter-spacing:-0.5px}
 .logo em{color:var(--brand);font-style:normal}
 .logo-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:2px;vertical-align:middle;margin-bottom:3px}
@@ -43,11 +46,12 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 
 .panel{display:none}
 .panel.on{display:block}
+#panel0.on{height:100%;display:flex;flex-direction:column;overflow:hidden}
 
 /* ========= PANEL 1: CHAT INTAKE ========= */
-.chat-layout{display:grid;grid-template-columns:1fr 260px;min-height:600px;border-bottom:1px solid var(--border)}
-.chat-main{display:flex;flex-direction:column;border-right:1px solid var(--border)}
-.chat-thread{flex:1;padding:24px 32px;display:flex;flex-direction:column;gap:14px}
+.chat-layout{flex:1;min-height:0;display:grid;grid-template-columns:1fr 260px;border-bottom:1px solid var(--border)}
+.chat-main{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--border)}
+.chat-thread{flex:1;min-height:0;overflow-y:auto;scroll-behavior:smooth;padding:24px 32px;display:flex;flex-direction:column;gap:14px}
 
 .cmsg{display:flex;gap:10px;align-items:flex-start}
 .cmsg.u{flex-direction:row-reverse}
@@ -83,7 +87,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .age-row:hover{background:var(--bg2)}
 .age-row.sel{background:var(--brand);color:#fff}
 
-.chat-inp-area{padding:16px 32px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;background:#fff}
+.chat-inp-area{flex-shrink:0;padding:16px 32px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;background:#fff}
 .cinp{flex:1;font-family:var(--ff);font-size:13px;border:1px solid var(--border2);border-radius:var(--r2);padding:9px 12px;background:#fff;color:var(--ink);resize:none;outline:none;min-height:38px;line-height:1.4}
 .cinp:focus{border-color:var(--brand)}
 .csend{width:36px;height:36px;border-radius:var(--r2);background:var(--brand);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -97,7 +101,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 @keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
 
 /* profile sidebar */
-.profile-sidebar{background:#fff;padding:20px;display:flex;flex-direction:column;gap:0}
+.profile-sidebar{flex:1;min-height:0;overflow-y:auto;background:#fff;padding:20px;display:flex;flex-direction:column;gap:0}
 .ps-title{font-family:var(--fm);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:14px}
 .ps-field{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
 .ps-field:last-child{border-bottom:none}
@@ -131,8 +135,17 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .sl-ai .sl-dot{background:var(--ai)}
 .sl-logic .sl-dot{background:var(--logic)}
 
+/* report + upload layout: main column + sticky jump-to-section nav */
+.report-layout{display:flex;align-items:flex-start;gap:8px}
+.report-layout .report-wrap{flex:1;min-width:0;margin:0}
+.section-nav{position:sticky;top:16px;width:180px;flex-shrink:0;padding:20px 16px;display:flex;flex-direction:column;gap:2px}
+.section-nav a{display:block;font-family:var(--fm);font-size:12px;color:var(--ink3);padding:6px 10px;border-radius:var(--r2);text-decoration:none;border-left:2px solid transparent;transition:color .12s,background .12s,border-color .12s}
+.section-nav a:hover{color:var(--ink)}
+.section-nav a.active{color:var(--brand);border-left-color:var(--brand);background:var(--brand-bg)}
+@media(max-width:860px){.section-nav{display:none}}
+
 /* report sections */
-.r-section{margin-bottom:36px}
+.r-section{margin-bottom:24px;padding:24px;border:1px solid var(--border);border-radius:var(--r);background:#fff}
 .r-section-title{font-size:18px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:10px}
 .r-section-title i{font-size:20px;color:var(--brand)}
 .r-section-sub{font-size:13px;color:var(--ink3);margin-bottom:18px;font-family:var(--fm)}
@@ -163,8 +176,8 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .dc-label{font-size:12px;color:var(--ink3)}
 .dc-body{padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .dc-badge{font-family:var(--fm);font-size:10px;letter-spacing:.05em;padding:3px 10px;border-radius:20px;white-space:nowrap;margin-left:auto;flex-shrink:0;margin-top:2px}
-.b-req{background:var(--danger-bg);color:var(--danger)}
-.b-cond{background:var(--warn-bg);color:var(--warn)}
+.b-req{background:var(--danger);color:#fff}
+.b-cond{background:var(--warn);color:#fff}
 
 /* visual timeline */
 .vtl-wrapper{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
@@ -272,26 +285,52 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .sc-field-row+.sc-field-row{border-top:1px solid rgba(0,0,0,.06)}
 .sc-action{font-family:var(--ff);font-size:12px;font-weight:500;color:var(--brand);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .sc-action:hover{color:var(--accent)}
+
+/* source-type tooltip bubble (hover/focus explanation for G/T/L/AI dots) */
+[data-tip]{position:relative;cursor:help}
+[data-tip]::after{
+  content:attr(data-tip);
+  position:absolute;bottom:calc(100% + 8px);left:50%;
+  transform:translateX(-50%) translateY(4px);
+  background:var(--ink);color:#fff;font-family:var(--ff);font-size:11.5px;
+  line-height:1.4;padding:8px 10px;border-radius:var(--r2);
+  width:max-content;max-width:220px;white-space:normal;text-align:left;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:0;pointer-events:none;
+  transition:opacity .12s,transform .12s;z-index:200;
+}
+[data-tip]::before{
+  content:'';position:absolute;bottom:100%;left:50%;
+  transform:translateX(-50%);border:5px solid transparent;
+  border-top-color:var(--ink);margin-bottom:-2px;opacity:0;
+  transition:opacity .12s;pointer-events:none;z-index:200;
+}
+[data-tip]:hover::after,[data-tip]:hover::before,
+[data-tip]:focus-visible::after,[data-tip]:focus-visible::before{
+  opacity:1;transform:translateX(-50%) translateY(0);
+}
 </style>
 </head>
 <body>
 <div class="shell">
-  <div class="topbar">
-    <div class="logo">buero<em>kratie</em><span class="logo-dot"></span>ai</div>
+  <div class="app-header">
+    <div class="topbar">
+      <div class="logo">buero<em>kratie</em><span class="logo-dot"></span>ai</div>
+    </div>
+
+    <div class="tab-nav">
+      <button class="tnav on" id="tab0" onclick="showTab(0)">
+        <span class="tnav-num" id="tn0">1</span> Tell us about you
+      </button>
+      <button class="tnav" id="tab1" onclick="showTab(1)">
+        <span class="tnav-num" id="tn1">2</span> Your personal report
+      </button>
+      <button class="tnav" id="tab2" onclick="showTab(2)">
+        <span class="tnav-num" id="tn2">3</span> Check my documents
+      </button>
+    </div>
   </div>
 
-  <div class="tab-nav">
-    <button class="tnav on" id="tab0" onclick="showTab(0)">
-      <span class="tnav-num" id="tn0">1</span> Tell us about you
-    </button>
-    <button class="tnav" id="tab1" onclick="showTab(1)">
-      <span class="tnav-num" id="tn1">2</span> Your personal report
-    </button>
-    <button class="tnav" id="tab2" onclick="showTab(2)">
-      <span class="tnav-num" id="tn2">3</span> Check my documents
-    </button>
-  </div>
-
+  <div class="panels-viewport">
   <!-- PANEL 1: CHAT INTAKE -->
   <div class="panel on" id="panel0">
     <div class="chat-layout">
@@ -304,7 +343,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
           <button class="csend" id="mainSend" onclick="handleSend()" aria-label="Send"><i class="ti ti-send"></i></button>
         </div>
       </div>
-      <div style="display:flex;flex-direction:column;height:100%">
+      <div style="display:flex;flex-direction:column;height:100%;min-height:0">
         <div class="profile-sidebar" style="flex:1">
           <div class="ps-title">Profile so far</div>
           <div id="profile-fields"></div>
@@ -320,6 +359,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 
   <!-- PANEL 2: REPORT + UPLOAD -->
   <div class="panel" id="panel1">
+    <div class="report-layout">
     <div class="report-wrap">
 
       <div class="report-hero">
@@ -342,7 +382,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       </div>
 
       <!-- CRITICAL ALERTS -->
-      <div class="r-section">
+      <div class="r-section" id="section-critical-alerts">
         <div class="r-section-title" id="critical-alerts-title"><i class="ti ti-alert-triangle"></i>Critical alerts</div>
         <div class="r-section-sub">Items specific to your situation that you must act on immediately</div>
         <div id="critical-alerts"></div>
@@ -350,20 +390,20 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       <!-- PRACTICAL NEXT STEPS (from process_steps — always shown, this is
            the only useful output for countries like France with no
            visa/residence-permit checklist) -->
-      <div class="r-section">
+      <div class="r-section" id="section-process-steps">
         <div class="r-section-title"><i class="ti ti-route"></i>Practical next steps</div>
         <div class="r-section-sub">What to actually do, in order</div>
         <div class="doc-grid" id="process-steps-list"></div>
       </div>
       <!-- DOCUMENT CHECKLIST -->
-      <div class="r-section">
+      <div class="r-section" id="section-document-checklist">
         <div class="r-section-title"><i class="ti ti-checklist"></i>Document checklist</div>
         <div class="r-section-sub">All documents you must bring to your visa appointment</div>
         <div class="doc-grid" id="document-checklist-list"></div>
       </div>
 
       <!-- TIMELINE -->
-      <div class="r-section">
+      <div class="r-section" id="section-timeline">
         <div class="r-section-title"><i class="ti ti-calendar-time"></i>Your personalised timeline</div>
         <div class="r-section-sub" id="timeline-sub">Based on your answers</div>
 
@@ -398,38 +438,63 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
         </button>
       </div>
     </div>
-  </div>
+    </div>
+    <nav class="section-nav" id="section-nav-1">
+      <a href="#section-critical-alerts" data-target="section-critical-alerts">Critical alerts</a>
+      <a href="#section-process-steps" data-target="section-process-steps">Practical next steps</a>
+      <a href="#section-document-checklist" data-target="section-document-checklist">Document checklist</a>
+      <a href="#section-timeline" data-target="section-timeline">Timeline</a>
+    </nav>
+    </div>
   </div>
 
   <!-- PANEL 3: CHECK MY DOCUMENTS -->
   <div class="panel" id="panel2">
+    <div class="report-layout">
     <div class="report-wrap">
       <div class="report-hero" style="margin-bottom:24px;padding-bottom:20px">
         <h1 style="font-size:22px" id="upload-title">Check my documents</h1>
         <p class="summary" id="upload-summary">Upload whatever you already have — it's fine if some are still missing. We'll check what you upload and show a readiness score; you can always come back and add more later.</p>
       </div>
-      <div class="drop-zone" id="bulk-drop-zone">
-        <i class="ti ti-upload"></i>
-        <div class="dz-title">Drop all your documents here, or click to choose files</div>
-        <div class="dz-sub">We'll identify each one and place it below automatically</div>
-        <input type="file" id="bulk-file-input" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none" />
-      </div>
-      <div class="unmatched-list" id="unmatched-list"></div>
-      <div class="doc-grid" id="upload-list"></div>
-      <div style="margin-top:24px" id="review-btn-wrap">
-        <button class="btn-p" id="reviewBtn" onclick="submitReview()">
-          <i class="ti ti-shield-check"></i> Review my documents
-        </button>
-      </div>
-      <div id="readiness-score" style="display:none;margin-top:24px"></div>
-      <div class="status-grid" id="status-grid"></div>
 
-      <div class="r-section" id="post-arrival-section" style="display:none;margin-top:40px;padding-top:28px;border-top:1px solid var(--border)">
+      <div class="r-section" id="section-upload">
+        <div class="r-section-title"><i class="ti ti-upload"></i>Upload your documents</div>
+        <div class="r-section-sub">Drop everything at once, or upload one at a time</div>
+        <div class="drop-zone" id="bulk-drop-zone">
+          <i class="ti ti-upload"></i>
+          <div class="dz-title">Drop all your documents here, or click to choose files</div>
+          <div class="dz-sub">We'll identify each one and place it below automatically</div>
+          <input type="file" id="bulk-file-input" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none" />
+        </div>
+        <div class="unmatched-list" id="unmatched-list"></div>
+        <div class="doc-grid" id="upload-list"></div>
+        <div style="margin-top:24px" id="review-btn-wrap">
+          <button class="btn-p" id="reviewBtn" onclick="submitReview()">
+            <i class="ti ti-shield-check"></i> Review my documents
+          </button>
+        </div>
+      </div>
+
+      <div class="r-section" id="section-results" style="display:none">
+        <div class="r-section-title"><i class="ti ti-shield-check"></i>Review results</div>
+        <div class="r-section-sub">Your readiness score and detailed findings</div>
+        <div id="readiness-score" style="display:none"></div>
+        <div class="status-grid" id="status-grid"></div>
+      </div>
+
+      <div class="r-section" id="post-arrival-section" style="display:none">
         <div class="r-section-title"><i class="ti ti-calendar-event"></i>After you register in Germany</div>
         <div class="r-section-sub">You can't get these until you've arrived — nothing to upload here yet, just so you know what's coming</div>
         <div class="doc-grid" id="post-arrival-list"></div>
       </div>
     </div>
+    <nav class="section-nav" id="section-nav-2">
+      <a href="#section-upload" data-target="section-upload">Upload documents</a>
+      <a href="#section-results" data-target="section-results">Review results</a>
+      <a href="#post-arrival-section" data-target="post-arrival-section">After you register</a>
+    </nav>
+    </div>
+  </div>
   </div>
 
 </div>
@@ -469,6 +534,43 @@ const QUESTION_BANK = {
 };
 function questionFor(attrId) {
   return QUESTION_BANK[attrId] || { text: "Please provide: " + attrId.replace(/_/g, " "), type: "text", shortLabel: attrId.replace(/_/g, " ") };
+}
+
+// ---------- SOURCE TOOLTIPS ----------
+// Single source of truth for the "what does this color mean" explanations,
+// shared by the static legend dots (.sl-dot) and every dynamically-generated
+// source icon (.src-icon) across the report/upload render functions below.
+const SOURCE_TIPS = {
+  gov:   "Pulled directly from an official government source (embassy, ministry, or consulate website).",
+  tp:    "Based on community reports and real applicants' experiences — not an official source.",
+  ai:    "Generated by AI, summarizing the sources above. Verify anything critical yourself.",
+  logic: "Determined by this app's own rule-based decision logic — not AI, not a source document.",
+};
+const SOURCE_LABELS = {
+  gov: "Government / official source", tp: "Third-party / community advice",
+  ai: "AI-generated summary", logic: "Decision logic (rule-based, not AI)",
+};
+function sourceKeyFromHost(classList){
+  if (classList.contains('sb-gov') || classList.contains('sl-gov')) return 'gov';
+  if (classList.contains('sb-tp')  || classList.contains('sl-tp'))  return 'tp';
+  if (classList.contains('sb-ai')  || classList.contains('sl-ai'))  return 'ai';
+  if (classList.contains('sb-logic') || classList.contains('sl-logic')) return 'logic';
+  return null;
+}
+// Idempotent post-processor: tags every .src-icon/.sl-dot under `root` with
+// a hover/focus tooltip based on its parent block's source-type class.
+// Safe to call repeatedly on re-render (e.g. every time a tab is revisited).
+function applySourceTooltips(root){
+  (root || document).querySelectorAll('.src-icon, .sl-dot').forEach(dot => {
+    if (dot.dataset.tipApplied) return;
+    const host = dot.closest('.src-block, .sl-item');
+    const key = host && sourceKeyFromHost(host.classList);
+    if (!key) return;
+    dot.setAttribute('data-tip', SOURCE_TIPS[key]);
+    dot.setAttribute('aria-label', SOURCE_LABELS[key] + ': ' + SOURCE_TIPS[key]);
+    dot.tabIndex = 0;
+    dot.dataset.tipApplied = '1';
+  });
 }
 
 // ---------- STATE ----------
@@ -876,6 +978,7 @@ function renderGuidanceReport(data) {
 
   renderProcessSteps(data);
   renderTimeline(data);
+  applySourceTooltips(document.getElementById('panel1'));
 }
 
 // ---------- REVIEW (Path 2) ----------
@@ -1007,6 +1110,7 @@ function renderUploadSection(data) {
   });
 
   renderPostArrivalList(postArrivalReqs);
+  applySourceTooltips(document.getElementById('panel2'));
 }
 
 // Simple, read-only reminder list — no upload controls, since the applicant
@@ -1019,9 +1123,11 @@ function renderPostArrivalList(reqs) {
 
   if (!reqs.length) {
     section.style.display = 'none';
+    window.sectionNav2 && window.sectionNav2.refresh();
     return;
   }
   section.style.display = '';
+  window.sectionNav2 && window.sectionNav2.refresh();
 
   reqs.forEach(function(req, i) {
     const primary = req.fulfill_with[0];
@@ -1557,6 +1663,8 @@ async function submitReview() {
     serverDocLabels = data.document_labels || {};
     renderReadinessScore(data, totalUploaded, totalRequired);
     renderReviewReport(data, totalUploaded);
+    document.getElementById('section-results').style.display = '';
+    window.sectionNav2 && window.sectionNav2.refresh();
   } finally {
     btn.disabled = false;
     btn.innerHTML = originalHtml;
@@ -1778,6 +1886,7 @@ function openVtlDetail(idx, wrap) {
 
   document.getElementById('vtl-detail').classList.add('open');
   document.getElementById('vtl-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  applySourceTooltips(document.getElementById('vtl-detail'));
 }
 
 function closeVtlDetail() {
@@ -1811,9 +1920,55 @@ function showTab(i){
         <div class="src-icon">AI</div>
         Please complete the questionnaire in Tab 1 first to see your document checklist here.
       </div>`;
+      applySourceTooltips(document.getElementById('panel2'));
     }
   }
-  window.scrollTo(0,0);
+  // Nav link visibility depends on `offsetParent`, which is null while a
+  // panel is hidden (display:none) — re-check now that panel `i` is shown,
+  // since the very first refresh() (at page load, run from inside a
+  // hidden panel) would otherwise leave every link hidden permanently.
+  window.sectionNav1 && window.sectionNav1.refresh();
+  window.sectionNav2 && window.sectionNav2.refresh();
+  document.querySelector('.panels-viewport').scrollTop = 0;
+}
+
+// ---------- SECTION NAV (jump-to-section sidebar + scroll-spy) ----------
+// `.panels-viewport` is the real scrolling ancestor (see shell layout CSS),
+// not `window` — the IntersectionObserver root must match that.
+function initSectionNav(navId){
+  const nav = document.getElementById(navId);
+  const viewport = document.querySelector('.panels-viewport');
+  if (!nav || !viewport) return null;
+  const links = Array.from(nav.querySelectorAll('a[data-target]'));
+
+  function refresh(){
+    links.forEach(link => {
+      const target = document.getElementById(link.dataset.target);
+      link.style.display = (target && target.offsetParent !== null) ? '' : 'none';
+    });
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const link = links.find(l => l.dataset.target === entry.target.id);
+      if (!link) return;
+      links.forEach(l => l.classList.remove('active'));
+      link.classList.add('active');
+    });
+  }, { root: viewport, rootMargin: '-10% 0px -70% 0px', threshold: 0 });
+
+  links.forEach(link => {
+    const target = document.getElementById(link.dataset.target);
+    if (target) observer.observe(target);
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  refresh();
+  return { refresh };
 }
 
 // ---------- START ----------
@@ -1824,6 +1979,8 @@ document.getElementById('mainInp').addEventListener('keydown', e => {
   if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
 });
 initBulkUploadZone();
+window.sectionNav1 = initSectionNav('section-nav-1');
+window.sectionNav2 = initSectionNav('section-nav-2');
 </script>
 </body>
 </html>
