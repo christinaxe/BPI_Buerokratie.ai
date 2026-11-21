@@ -122,16 +122,23 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .report-hero h1{font-size:28px;font-weight:700;line-height:1.2;margin-bottom:10px;letter-spacing:-0.5px}
 .report-hero .summary{font-size:15px;color:var(--ink2);line-height:1.7;max-width:680px}
 
-/* source legend — a dedicated section: one row per colour, dot + description */
-.source-legend-list{display:flex;flex-direction:column;gap:16px}
-.legend-row{display:flex;align-items:flex-start;gap:14px}
-.legend-dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--fm);color:#fff;flex-shrink:0;margin-top:1px}
-.legend-dot.gov{background:var(--gov)}
-.legend-dot.tp{background:var(--tp)}
-.legend-dot.ai{background:var(--ai)}
-.legend-dot.logic{background:var(--logic)}
-.legend-text{font-size:13.5px;line-height:1.6;color:var(--ink2)}
-.legend-text strong{display:block;color:var(--ink);font-weight:700;font-size:13.5px;margin-bottom:2px}
+/* source legend — a dedicated section: colored badge on the left,
+   its explanation on the right, aligned like a table */
+.source-legend-table{display:flex;flex-direction:column;gap:14px}
+.legend-row{display:grid;grid-template-columns:230px 1fr;gap:20px;align-items:center}
+.legend-badge{display:inline-flex;align-items:center;gap:7px;width:fit-content;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500}
+.legend-badge.gov{background:var(--gov-bg);color:var(--gov);border:1px solid var(--gov-border)}
+.legend-badge.tp{background:var(--tp-bg);color:var(--tp);border:1px solid var(--tp-border)}
+.legend-badge.ai{background:var(--ai-bg);color:var(--ai);border:1px solid var(--ai-border)}
+.legend-badge.logic{background:var(--logic-bg);color:var(--logic);border:1px solid var(--logic-border)}
+.legend-dot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;font-family:var(--fm);color:#fff;flex-shrink:0}
+.legend-badge.gov .legend-dot{background:var(--gov)}
+.legend-badge.tp .legend-dot{background:var(--tp)}
+.legend-badge.ai .legend-dot{background:var(--ai)}
+.legend-badge.logic .legend-dot{background:var(--logic)}
+.legend-desc{font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.legend-intro{font-size:13.5px;line-height:1.65;color:var(--ink2);max-width:680px;margin-bottom:20px}
+@media(max-width:560px){.legend-row{grid-template-columns:1fr}}
 
 /* report + upload layout: main column + sticky jump-to-section nav,
    separated by a vertical divider line (no boxed border around the nav) */
@@ -375,9 +382,10 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 
       <!-- LEGEND -->
       <div class="r-section" id="section-legend">
-        <div class="r-section-title"><i class="ti ti-info-circle"></i>What the colours mean</div>
-        <div class="r-section-sub">Every piece of information below is tagged by where it came from</div>
-        <div class="source-legend-list" id="source-legend-list"><!-- populated by JS --></div>
+        <div class="r-section-title"><i class="ti ti-certificate"></i>How this guidance is sourced</div>
+        <div class="r-section-sub">Built from official sources, real applicant experience, and a deterministic rule engine</div>
+        <p class="legend-intro">This guidance combines information pulled directly from official government sources with real experiences shared by people who have already been through this exact process — then runs both through a deterministic, rule-based decision engine (not AI) to build your personalised checklist. Each note below is colour-coded to show exactly where it came from, with full source links included throughout for complete transparency.</p>
+        <div class="source-legend-table" id="source-legend-list"><!-- populated by JS --></div>
       </div>
 
       <!-- CRITICAL ALERTS -->
@@ -440,7 +448,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
     </div>
     <nav class="section-nav" id="section-nav-1">
       <div class="section-nav-label">On this page</div>
-      <a href="#section-legend" data-target="section-legend"><i class="ti ti-info-circle"></i>What the colours mean</a>
+      <a href="#section-legend" data-target="section-legend"><i class="ti ti-certificate"></i>How this is sourced</a>
       <a href="#section-critical-alerts" data-target="section-critical-alerts"><i class="ti ti-alert-triangle"></i>Critical alerts</a>
       <a href="#section-process-steps" data-target="section-process-steps"><i class="ti ti-route"></i>Practical next steps</a>
       <a href="#section-document-checklist" data-target="section-document-checklist"><i class="ti ti-checklist"></i>Document checklist</a>
@@ -569,8 +577,8 @@ function renderSourceLegend(){
   if (!list) return;
   list.innerHTML = SOURCE_ORDER.map(key => `
     <div class="legend-row">
-      <div class="legend-dot ${key}">${SOURCE_SHORT[key]}</div>
-      <div class="legend-text"><strong>${SOURCE_LABELS[key]}</strong><span>${SOURCE_TIPS[key]}</span></div>
+      <div class="legend-badge ${key}"><div class="legend-dot">${SOURCE_SHORT[key]}</div>${SOURCE_LABELS[key]}</div>
+      <div class="legend-desc">${SOURCE_TIPS[key]}</div>
     </div>`).join('');
 }
 // Single shared tooltip bubble appended to <body> and positioned via JS on
