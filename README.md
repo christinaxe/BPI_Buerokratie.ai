@@ -1,5 +1,7 @@
 # buerokratie.ai
 
+[![Tests](https://github.com/christinaxe/BPI_Buerokratie.ai/actions/workflows/tests.yml/badge.svg)](https://github.com/christinaxe/BPI_Buerokratie.ai/actions/workflows/tests.yml)
+
 > Local-first proof of concept that checks German student-visa application
 > folders for missing documents, empty required fields, and cross-document
 > conflicts — deterministic engine first, LLM only for plausibility.

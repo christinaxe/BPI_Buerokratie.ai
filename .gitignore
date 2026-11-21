@@ -13,6 +13,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
 
 # synthetic PDFs are produced by tests/fixtures/generate_fixtures.py
 # at test-setup time — keep binaries out of git
