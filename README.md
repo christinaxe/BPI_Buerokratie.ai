@@ -129,15 +129,16 @@ print(report.to_json())
 
 ```bash
 pip install -e ".[web]"
-python -m buerokratie.server      # Flask API on http://localhost:5001
-open web/index.html               # chat intake → guidance report → document check
+python -m buerokratie.server
+# open http://localhost:5001/ — Flask serves the frontend itself,
+# so there's one thing running, not two
 ```
 
 **Or via Docker**, if you'd rather not set up a Python environment at all:
 
 ```bash
-docker compose up --build          # Flask API on http://localhost:5001
-open web/index.html                # same as above
+docker compose up --build
+# open http://localhost:5001/ — same as above
 ```
 
 The container runs only the Flask API — LM Studio (§6) still runs on your host

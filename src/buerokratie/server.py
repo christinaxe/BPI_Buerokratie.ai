@@ -4,9 +4,10 @@ import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 
 from .classify import classify_file
+from .config import PROJECT_ROOT
 from .guidance import requirement_doc_groups
 from .llm.client import LMStudioConfigError
 from .manifest import ManifestError
@@ -18,12 +19,22 @@ app = Flask(__name__)
 # ValueError also covers RuleSchemaError and malformed profile JSON
 _INPUT_ERRORS = (ManifestError, ValueError, FileNotFoundError, KeyError)
 
+WEB_DIR = PROJECT_ROOT / "web"
+
 
 @app.after_request
 def cors(resp):
     resp.headers["Access-Control-Allow-Origin"] = "*"
     resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
     return resp
+
+
+@app.route("/")
+def index():
+    # Serves the single-file frontend prototype so a deployed instance is
+    # one service, not two coordinated ones; API_BASE in index.html is a
+    # relative path for exactly this reason.
+    return send_from_directory(WEB_DIR, "index.html")
 
 
 @app.route("/guidance", methods=["POST"])

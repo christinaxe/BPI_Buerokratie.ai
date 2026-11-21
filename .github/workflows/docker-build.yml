@@ -1,0 +1,29 @@
+name: Docker Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Build the Docker image
+        run: docker build -t buerokratie-server .
+
+      - name: Smoke-test the container actually serves the app
+        run: |
+          docker run -d --rm -p 5001:5001 --name buerokratie-smoke buerokratie-server
+          for i in $(seq 1 15); do
+            if curl -sf http://localhost:5001/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://localhost:5001/ | grep -qi "buerokratie"
+          curl -sf -X POST http://localhost:5001/guidance \
+            -H "Content-Type: application/json" -d '{"country":"FR","profile":{}}' \
+            | grep -q "applicant_country"
+          docker stop buerokratie-smoke
