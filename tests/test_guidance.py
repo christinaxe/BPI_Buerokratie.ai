@@ -32,3 +32,36 @@ def test_france_has_no_checklist_but_has_process_steps():
     report = run_guidance("FR", {})
     assert report.requirements == []
     assert report.process_steps
+
+
+def test_health_insurance_conditions_for_under30():
+    # health_insurance_under30 is a one_of umbrella: the condition lives on
+    # the umbrella and disappears after expand_alternatives(), so this
+    # confirms `conditions` is computed pre-expansion, not from fulfill_with.
+    reqs = _by_id(run_guidance("US", {"age_at_enrollment": 24, "funding_source": "savings"}))
+    conditions = reqs["health_insurance"]["conditions"]
+    assert len(conditions) == 1
+    assert conditions[0]["rule"] == "age_at_enrollment < 30"
+    assert "24" in conditions[0]["explanation"]
+    assert "under 30" in conditions[0]["explanation"]
+
+
+def test_unconditional_requirement_has_no_conditions():
+    reqs = _by_id(run_guidance("US", {"age_at_enrollment": 24, "funding_source": "savings"}))
+    assert reqs["valid_passport"]["conditions"] == []
+
+
+def test_proof_of_funds_partial_scholarship_has_two_overlapping_conditions():
+    # partial_scholarship satisfies two differently-conditioned docs
+    # (scholarship_letter and blocked_account) at once — conditions must
+    # list both, not just the first alternative.
+    reqs = _by_id(run_guidance(
+        "US", {"age_at_enrollment": 24, "funding_source": "partial_scholarship"}
+    ))
+    conditions = reqs["proof_of_funds"]["conditions"]
+    rules_seen = {c["rule"] for c in conditions}
+    assert len(conditions) == 2
+    assert rules_seen == {
+        "funding_source in [full_scholarship, partial_scholarship]",
+        "funding_source in [savings, partial_scholarship]",
+    }

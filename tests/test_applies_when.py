@@ -4,6 +4,7 @@ import pytest
 from buerokratie.applies_when import (
     ConditionError,
     evaluate,
+    explain,
     referenced_attributes,
 )
 
@@ -114,3 +115,61 @@ def test_referenced_attributes_picks_attrs_not_enum_tokens():
     assert refs == {"funding_source", "age_at_enrollment"}
     # savings / parental are enum tokens, not declared attributes
     assert "savings" not in refs
+
+
+# --- explain() ----------------------------------------------------------------
+
+def ex(expr, profile):
+    return explain(expr, profile, attributes=ATTRS)
+
+
+def test_explain_lt():
+    assert ex("age_at_enrollment < 30", {"age_at_enrollment": 24}) == \
+        "age at enrollment is 24 (under 30)"
+
+
+def test_explain_in():
+    assert ex(
+        "funding_source in [savings, partial_scholarship]",
+        {"funding_source": "partial_scholarship"},
+    ) == "funding source is partial scholarship (must be one of: savings, partial scholarship)"
+
+
+def test_explain_and():
+    expr = "age_at_enrollment >= 30 and prior_eu_statutory_insurance == true"
+    result = ex(expr, {"age_at_enrollment": 35, "prior_eu_statutory_insurance": True})
+    assert "age at enrollment is 35 (at least 30)" in result
+    assert " and " in result
+
+
+def test_explain_missing_attribute_is_not_yet_answered():
+    assert ex("age_at_enrollment < 30", {}) == \
+        "age at enrollment is (not yet answered) (under 30)"
+
+
+def test_explain_missing_in_and_combo_does_not_crash():
+    expr = "age_at_enrollment >= 30 and prior_eu_statutory_insurance == true"
+    result = ex(expr, {"age_at_enrollment": 35})
+    assert "(not yet answered)" in result
+
+
+@pytest.mark.parametrize("expr", [
+    "__import__('os').system('echo hi')",
+    "open('/etc/passwd').read()",
+    "age_at_enrollment.__class__",
+    "[x for x in range(3)]",
+    "age_at_enrollment + 1 > 2",  # arithmetic not whitelisted
+])
+def test_explain_unsafe_or_unsupported_expressions_raise(expr):
+    with pytest.raises(ConditionError):
+        ex(expr, {"age_at_enrollment": 25})
+
+
+def test_explain_empty_condition_raises():
+    with pytest.raises(ConditionError):
+        ex("", {})
+
+
+def test_explain_garbage_syntax_raises():
+    with pytest.raises(ConditionError):
+        ex("age <<<", {})

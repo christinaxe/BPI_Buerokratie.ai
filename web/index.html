@@ -19,6 +19,8 @@
   --danger-bg:#FDECEA;--danger:#B92D2D;
   --gov-bg:#EBF5FF;--gov:#0C4A8C;--gov-border:#A3C9F0;
   --tp-bg:#FEF9EC;--tp:#7A5200;--tp-border:#F0D98A;
+  --ai-bg:#FCEDF4;--ai:#C2255C;--ai-border:#F3BFD6;
+  --logic-bg:#F2EEFB;--logic:#5B3FA3;--logic-border:#D6C9F0;
   --ff:'Syne',sans-serif;--fm:'DM Mono',monospace;
   --r:10px;--r2:6px;
 }
@@ -121,11 +123,13 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .sl-item{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500}
 .sl-gov{background:var(--gov-bg);color:var(--gov);border:1px solid var(--gov-border)}
 .sl-tp{background:var(--tp-bg);color:var(--tp);border:1px solid var(--tp-border)}
-.sl-ai{background:var(--brand-bg);color:var(--brand);border:1px solid var(--brand-border)}
-.sl-dot{width:8px;height:8px;border-radius:50%}
+.sl-ai{background:var(--ai-bg);color:var(--ai);border:1px solid var(--ai-border)}
+.sl-logic{background:var(--logic-bg);color:var(--logic);border:1px solid var(--logic-border)}
+.sl-dot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;font-family:var(--fm);color:#fff;flex-shrink:0}
 .sl-gov .sl-dot{background:var(--gov)}
 .sl-tp .sl-dot{background:var(--tp)}
-.sl-ai .sl-dot{background:var(--brand)}
+.sl-ai .sl-dot{background:var(--ai)}
+.sl-logic .sl-dot{background:var(--logic)}
 
 /* report sections */
 .r-section{margin-bottom:36px}
@@ -141,8 +145,11 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .sb-gov .src-icon{background:var(--gov);color:#fff}
 .sb-tp{background:var(--tp-bg);border:1px solid var(--tp-border)}
 .sb-tp .src-icon{background:var(--tp);color:#fff}
-.sb-ai{background:var(--brand-bg);border:1px solid var(--brand-border)}
-.sb-ai .src-icon{background:var(--brand);color:#fff}
+.sb-ai{background:var(--ai-bg);border:1px solid var(--ai-border)}
+.sb-ai .src-icon{background:var(--ai);color:#fff}
+.sb-logic{background:var(--logic-bg);border:1px solid var(--logic-border)}
+.sb-logic .src-icon{background:var(--logic);color:#fff}
+.src-rule{font-family:var(--fm);font-size:11px;color:var(--ink3);margin-top:4px}
 
 .src-footer{font-family:var(--fm);font-size:10px;margin-top:6px;color:var(--ink3)}
 .src-footer a{color:var(--gov);text-decoration:none}
@@ -328,9 +335,10 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 
       <!-- LEGEND -->
       <div class="source-legend">
-        <div class="sl-item sl-gov"><div class="sl-dot"></div>Government / official source</div>
-        <div class="sl-item sl-tp"><div class="sl-dot"></div>Third-party / community advice</div>
-        <div class="sl-item sl-ai"><div class="sl-dot"></div>AI-generated summary</div>
+        <div class="sl-item sl-gov"><div class="sl-dot">G</div>Government / official source</div>
+        <div class="sl-item sl-tp"><div class="sl-dot">T</div>Third-party / community advice</div>
+        <div class="sl-item sl-logic"><div class="sl-dot">L</div>Decision logic (rule-based, not AI)</div>
+        <div class="sl-item sl-ai"><div class="sl-dot">AI</div>AI-generated summary</div>
       </div>
 
       <!-- CRITICAL ALERTS -->
@@ -729,6 +737,25 @@ function communityLink(src) {
   return src;
 }
 
+// ---------- SHARED: explainability panel (used by renderGuidanceReport AND
+// renderUploadSection — kept in one place so the two card-building styles
+// never drift apart on this logic). Always visible, same as the
+// Government/Third-party blocks next to it — no click required to see it. ----------
+function renderConditionsBlock(req, data) {
+  const countryLabel = COUNTRIES.find(c => c.code === country)?.label || data.applicant_country;
+  const body = (req.conditions && req.conditions.length > 0)
+    ? req.conditions.map(c => `
+        <div>${c.explanation}</div>
+        <div class="src-rule">Rule: <code>${c.rule}</code></div>
+      `).join('<div style="height:8px"></div>')
+    : `Always required for ${countryLabel} applicants in category ${data.category} (${data.category_label || 'n/a'}).`;
+  return `
+      <div class="src-block sb-logic" style="margin-bottom:0">
+        <div class="src-icon">L</div>
+        ${body}
+      </div>`;
+}
+
 // ---------- REPORT: CRITICAL ALERTS ----------
 function renderCriticalAlerts(data){
   document.getElementById('critical-alerts-title').innerHTML =
@@ -815,13 +842,15 @@ function renderGuidanceReport(data) {
     data.requirements.forEach((req, i) => {
       const primary = req.fulfill_with[0];
       const docId = primary.doc_id;
+      const isConditional = !!(req.conditions && req.conditions.length > 0);
+      const conditionsHtml = renderConditionsBlock(req, data);
       const card = document.createElement('div');
       card.className = 'doc-card';
       card.innerHTML = `
         <div class="dc-header">
           <div class="dc-num">${i + 1}</div>
           <div style="flex:1"><div class="dc-name">${req.label}</div>${req.post_arrival_only ? '<div class="dc-label">You\'ll get this after arriving in Germany</div>' : ''}</div>
-          <span class="dc-badge ${primary.is_conditional ? 'b-cond' : 'b-req'}">${primary.is_conditional ? 'Conditional' : 'Required'}</span>
+          <span class="dc-badge ${isConditional ? 'b-cond' : 'b-req'}">${isConditional ? 'Conditional' : 'Required'}</span>
         </div>
         <div class="dc-body">
           <div class="src-block sb-gov">
@@ -835,6 +864,7 @@ function renderGuidanceReport(data) {
             ${primary.timeline.real_world_notes}
             ${primary.timeline.community_source ? `<div class="src-footer">Source: ${communityLink(primary.timeline.community_source)}</div>` : ''}
           </div>` : ''}
+          ${conditionsHtml}
         </div>`;
       grid.appendChild(card);
     });
@@ -897,6 +927,8 @@ function renderUploadSection(data) {
     const primary = req.fulfill_with[0];
     if (!primary) return;
     const docId = primary.doc_id;
+    const isConditional = !!(req.conditions && req.conditions.length > 0);
+    const conditionsHtml = renderConditionsBlock(req, data);
 
     const card = document.createElement('div');
     card.className = 'doc-card';
@@ -906,8 +938,8 @@ function renderUploadSection(data) {
     header.className = 'dc-header';
     header.innerHTML = '<div class="dc-num">' + (i + 1) + '</div>'
       + '<div style="flex:1"><div class="dc-name">' + req.label + '</div></div>'
-      + '<span class="dc-badge ' + (primary.is_conditional ? 'b-cond' : 'b-req') + '">'
-      + (primary.is_conditional ? 'Conditional' : 'Required') + '</span>';
+      + '<span class="dc-badge ' + (isConditional ? 'b-cond' : 'b-req') + '">'
+      + (isConditional ? 'Conditional' : 'Required') + '</span>';
     card.appendChild(header);
 
     // body
@@ -932,6 +964,11 @@ function renderUploadSection(data) {
           : '');
       body.appendChild(tpBlock);
     }
+
+    const logicWrap = document.createElement('div');
+    logicWrap.innerHTML = conditionsHtml;
+    body.appendChild(logicWrap.firstElementChild);
+
     card.appendChild(body);
 
     // upload row

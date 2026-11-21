@@ -109,6 +109,24 @@ def build_guidance(
                 # Virtual group node — label comes from the group, not the
                 # individual alternatives the user can pick from
                 label = doc.label
+        # One entry per doc in this group with its own applies_when —
+        # computed on the pre-expansion `docs`, not `fulfill_with`: a
+        # one_of umbrella doc (e.g. health_insurance_under30) carries the
+        # condition and disappears after expand_alternatives(), while its
+        # leaf alternatives never had one of their own. This is also what
+        # lets a requirement_id with multiple simultaneously-true
+        # conditions (e.g. proof_of_funds under funding_source ==
+        # partial_scholarship, which satisfies both scholarship_letter and
+        # blocked_account at once) report every reason, not just one.
+        conditions = [
+            {
+                "rule": doc.applies_when,
+                "explanation": _aw.explain(doc.applies_when, profile, attributes=attr_ids),
+            }
+            for doc in docs
+            if doc.applies_when is not None
+        ]
+
         fulfill_with = [_doc_to_option(d) for d in expand_alternatives(docs, doc_lookup)]
 
         # True only if every way of fulfilling this requirement is something
@@ -125,6 +143,7 @@ def build_guidance(
             "label": label,
             "fulfill_with": fulfill_with,
             "post_arrival_only": post_arrival_only,
+            "conditions": conditions,
         })
 
     unanswered = sorted(a for a in needed_attrs if a not in profile)
