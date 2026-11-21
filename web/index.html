@@ -28,7 +28,7 @@ html,body{height:100%}
 body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .shell{display:flex;flex-direction:column;height:100vh;max-width:1100px;margin:0 auto}
 .app-header{flex-shrink:0}
-.panels-viewport{flex:1;min-height:0;overflow-y:auto}
+.panels-viewport{flex:1;min-height:0;overflow-y:auto;padding-right:14px}
 .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);background:#fff}
 .logo{font-size:20px;font-weight:700;letter-spacing:-0.5px}
 .logo em{color:var(--brand);font-style:normal}
@@ -144,12 +144,12 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .section-nav a{display:flex;align-items:center;gap:9px;font-family:var(--ff);font-size:13px;font-weight:500;color:var(--ink2);padding:8px 10px;border-radius:var(--r2);text-decoration:none;border-left:3px solid transparent;transition:color .12s,background .12s,border-color .12s}
 .section-nav a i{font-size:15px;color:var(--ink3);flex-shrink:0;transition:color .12s}
 .section-nav a:hover{background:var(--bg2);color:var(--ink)}
-.section-nav a.active{color:var(--brand);border-left-color:var(--brand);background:var(--brand-bg);font-weight:700}
+.section-nav a.active{color:var(--brand);border-left-color:var(--brand);background:var(--brand-bg)}
 .section-nav a.active i{color:var(--brand)}
 @media(max-width:860px){.section-nav{display:none}}
 
 /* report sections — separated by a bottom divider line, same pattern as .report-hero */
-.r-section{margin-bottom:28px;padding-bottom:28px;border-bottom:1px solid var(--border)}
+.r-section{margin-bottom:44px;padding-bottom:28px;border-bottom:1px solid var(--border)}
 .r-section-title{font-size:18px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:10px}
 .r-section-title i{font-size:20px;color:var(--brand)}
 .r-section-sub{font-size:13px;color:var(--ink3);margin-bottom:18px;font-family:var(--fm)}
@@ -2011,14 +2011,28 @@ function initSectionNav(navId){
   }
 
   function updateActive(){
+    const vLinks = visibleLinks();
+    if (!vLinks.length) return;
+
+    // Classic scrollspy edge case: if the last section is short, the
+    // viewport can hit its max scrollTop before that section's top ever
+    // reaches the probe line (it physically can't scroll any further) —
+    // without this, clicking its nav link scrolls there but never lights
+    // up until a second, no-op click re-sets it. When scrolled to the
+    // bottom, just force the last visible link active.
+    if (viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 2) {
+      setActive(vLinks[vLinks.length - 1].dataset.target);
+      return;
+    }
+
     const probe = viewport.getBoundingClientRect().top + 32;
     let current = null;
-    visibleLinks().forEach(link => {
+    vLinks.forEach(link => {
       const target = document.getElementById(link.dataset.target);
       if (target && target.getBoundingClientRect().top <= probe) current = link;
     });
-    if (!current) current = visibleLinks()[0];
-    setActive(current ? current.dataset.target : null);
+    if (!current) current = vLinks[0];
+    setActive(current.dataset.target);
   }
 
   function refresh(){
