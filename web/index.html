@@ -435,7 +435,11 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 </div>
 <script>
 // ---------- CONFIG ----------
-const API_BASE = 'http://localhost:5001';
+// Relative, not hardcoded to localhost: this page is now served by the
+// same Flask app it calls (see server.py's "/" route), so API_BASE is
+// always "whatever host is serving this page" — works unchanged whether
+// that's a local `flask run`, Docker, or a deployed instance.
+const API_BASE = '';
 
 const COUNTRIES = [
   { label: "United States", code: "US" },

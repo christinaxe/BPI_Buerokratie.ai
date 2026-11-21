@@ -8,6 +8,7 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY src ./src
 COPY rules ./rules
+COPY web ./web
 
 RUN pip install --no-cache-dir -e ".[web]"
 
