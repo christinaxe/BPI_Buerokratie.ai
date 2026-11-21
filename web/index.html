@@ -117,6 +117,31 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .btn-p{font-family:var(--ff);font-size:13px;font-weight:500;background:var(--brand);color:#fff;border:none;padding:11px 20px;border-radius:var(--r2);cursor:pointer;display:flex;align-items:center;gap:7px;transition:opacity .15s;width:100%;justify-content:center}
 .btn-p:hover{opacity:.85}
 .btn-p:disabled{opacity:.35;cursor:default}
+.btn-p-inline{width:auto}
+
+/* ---- auth (login/signup modal + topbar status) ---- */
+.auth-status{font-size:12.5px;color:var(--ink2);font-weight:500}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:500}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:var(--r);padding:28px;width:340px;max-width:calc(100vw - 32px);box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.modal h2{font-size:18px;font-weight:700;margin-bottom:4px}
+.modal .modal-sub{font-size:12.5px;color:var(--ink3);margin-bottom:18px}
+.modal label{display:block;font-size:11px;color:var(--ink3);font-family:var(--fm);margin-bottom:4px;margin-top:12px}
+.modal label:first-of-type{margin-top:0}
+.modal .cinp{width:100%}
+.modal .modal-error{font-size:12.5px;color:var(--danger);margin-top:10px;display:none}
+.modal .modal-error.show{display:block}
+.modal-actions{margin-top:18px}
+.modal-toggle{text-align:center;margin-top:14px;font-size:12.5px;color:var(--ink3)}
+.modal-toggle a{color:var(--brand);cursor:pointer;text-decoration:underline}
+
+/* ---- resume-saved-progress banner ---- */
+.resume-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;background:var(--brand-bg);border-bottom:1px solid var(--brand-border)}
+.resume-banner-text{font-size:13.5px;color:var(--brand);font-weight:500}
+.resume-banner-actions{display:flex;gap:8px;flex-shrink:0}
+
+/* ---- "previously provided, not re-uploaded this session" doc state ---- */
+.file-label-prev{color:var(--warn)}
 
 /* ========= PANEL 2: REPORT ========= */
 .report-wrap{padding:32px;max-width:900px;margin:0 auto}
@@ -332,6 +357,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
     <div class="topbar">
       <div class="logo">buero<em>kratie</em><span class="logo-dot"></span>ai</div>
       <div class="topbar-actions" id="topbar-actions">
+        <div class="topbar-actions" id="authSlot"></div>
         <button class="btn-ghost" id="startOverBtn" onclick="confirmResetAll()"><i class="ti ti-refresh"></i>Start over</button>
       </div>
     </div>
@@ -354,6 +380,13 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
   <div class="panel on" id="panel0">
     <div class="chat-layout">
       <div class="chat-main">
+        <div class="resume-banner" id="resumeBanner" style="display:none">
+          <div class="resume-banner-text">Welcome back — resume your saved report?</div>
+          <div class="resume-banner-actions">
+            <button class="btn-p btn-p-inline" onclick="resumeSavedProfile(window._pendingResume)">Resume</button>
+            <button class="btn-ghost" onclick="declineResume()">Start fresh</button>
+          </div>
+        </div>
         <div class="chat-thread" id="chatThread">
           <!-- populated by JS -->
         </div>
@@ -520,6 +553,26 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
   </div>
 
 </div>
+
+<!-- LOGIN / SIGN UP MODAL -->
+<div class="modal-overlay" id="authModalOverlay" onclick="if(event.target===this) closeAuthModal()">
+  <div class="modal">
+    <h2 id="authModalTitle">Log in</h2>
+    <div class="modal-sub" id="authModalSub">Access your saved report from any device.</div>
+    <label for="authEmail">Email</label>
+    <input class="cinp" id="authEmail" type="email" autocomplete="email" />
+    <label for="authPassword">Password</label>
+    <input class="cinp" id="authPassword" type="password" autocomplete="current-password" />
+    <div class="modal-error" id="authModalError"></div>
+    <div class="modal-actions">
+      <button class="btn-p" id="authSubmitBtn" onclick="handleAuthSubmit()">Log in</button>
+    </div>
+    <div class="modal-toggle" id="authModalToggle">
+      No account? <a onclick="switchAuthMode()">Sign up</a>
+    </div>
+  </div>
+</div>
+
 <script>
 // ---------- CONFIG ----------
 // Relative, not hardcoded to localhost: this page is now served by the
@@ -668,6 +721,9 @@ let profile = {};
 let pendingAttrId = null;
 let pendingKind = null;   // 'country' | 'targetDate' | 'question'
 let pendingOptions = null;
+let loggedInUser = null;             // { email } | null
+let authMode = 'login';              // 'login' | 'signup' — which mode the auth modal is in
+window.previouslyProvidedDocIds = []; // doc_ids provided/reviewed in a prior session (see resumeSavedProfile)
 
 // ---------- CHAT UI HELPERS ----------
 function addMsg(who, html, chips){
@@ -883,8 +939,10 @@ async function askNext(){
     window.latestGuidance = data;
     addMsg('bot', 'Great — I have everything I need! Click below to view your report.');
     document.getElementById('proceedBtn').disabled = false;
+    autoSaveProfile({ latest_guidance: data });
     return;
   }
+  autoSaveProfile();
 
   pendingKind = 'question';
   const attrId = data.unanswered_questions[0];
@@ -1187,7 +1245,14 @@ function renderUploadSection(data) {
     const label = document.createElement('span');
     label.className = 'file-label';
     label.id = 'file-label-' + docId;
-    label.textContent = 'No file chosen';
+    // The actual file is never kept server-side, so a resumed session
+    // can only show "this was provided before" — re-attach to re-verify.
+    if ((window.previouslyProvidedDocIds || []).includes(docId)) {
+      label.textContent = 'Previously provided — re-upload to verify';
+      label.classList.add('file-label-prev');
+    } else {
+      label.textContent = 'No file chosen';
+    }
 
     uploadRow.appendChild(input);
     uploadRow.appendChild(btn);
@@ -1250,6 +1315,7 @@ function assignDocFile(docId, file) {
   const label = document.getElementById(`file-label-${docId}`);
   if (label) {
     label.textContent = file.name;
+    label.classList.remove('file-label-prev');
     label.classList.add('has-file');
   }
   const btn = document.getElementById(`btn-upload-${docId}`);
@@ -1753,6 +1819,7 @@ async function submitReview() {
     renderReviewReport(data, totalUploaded);
     document.getElementById('section-results').style.display = '';
     window.sectionNav2 && window.sectionNav2.refresh();
+    autoSaveProfile({ last_check: data, provided_doc_ids: Object.keys(docFiles) });
   } finally {
     btn.disabled = false;
     btn.innerHTML = originalHtml;
@@ -1983,15 +2050,153 @@ function closeVtlDetail() {
   document.getElementById('vtl-detail').classList.remove('open');
 }
 
+// ---------- ACCOUNTS: auth modal ----------
+function openAuthModal(mode){
+  authMode = mode || 'login';
+  updateAuthModalMode();
+  document.getElementById('authEmail').value = '';
+  document.getElementById('authPassword').value = '';
+  document.getElementById('authModalError').classList.remove('show');
+  document.getElementById('authModalOverlay').classList.add('open');
+}
+function closeAuthModal(){
+  document.getElementById('authModalOverlay').classList.remove('open');
+}
+function switchAuthMode(){
+  authMode = authMode === 'login' ? 'signup' : 'login';
+  updateAuthModalMode();
+}
+function updateAuthModalMode(){
+  const isLogin = authMode === 'login';
+  document.getElementById('authModalTitle').textContent = isLogin ? 'Log in' : 'Sign up';
+  document.getElementById('authModalSub').textContent = isLogin
+    ? 'Access your saved report from any device.'
+    : 'Save your answers and report so you can continue later.';
+  document.getElementById('authSubmitBtn').textContent = isLogin ? 'Log in' : 'Sign up';
+  document.getElementById('authModalToggle').innerHTML = isLogin
+    ? 'No account? <a onclick="switchAuthMode()">Sign up</a>'
+    : 'Already have an account? <a onclick="switchAuthMode()">Log in</a>';
+}
+async function handleAuthSubmit(){
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const errEl = document.getElementById('authModalError');
+  errEl.classList.remove('show');
+  if (!email || !password) {
+    errEl.textContent = 'Please enter an email and password.';
+    errEl.classList.add('show');
+    return;
+  }
+  const endpoint = authMode === 'login' ? '/api/login' : '/api/signup';
+  try {
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errEl.textContent = data.error || 'Something went wrong.';
+      errEl.classList.add('show');
+      return;
+    }
+    closeAuthModal();
+    onAuthSuccess(data);
+  } catch (e) {
+    errEl.textContent = 'Network error — please try again.';
+    errEl.classList.add('show');
+  }
+}
+function onAuthSuccess(data){
+  loggedInUser = { email: data.email };
+  updateAuthUI();
+  if (hasSavedProgress(data)) showResumeBanner(data);
+}
+function updateAuthUI(){
+  const authSlot = document.getElementById('authSlot');
+  if (!authSlot) return;
+  authSlot.innerHTML = loggedInUser
+    ? `<span class="auth-status">Signed in as ${loggedInUser.email}</span>`
+      + `<button class="btn-ghost" onclick="handleLogout()"><i class="ti ti-logout"></i>Log out</button>`
+    : `<button class="btn-ghost" onclick="openAuthModal('login')"><i class="ti ti-login"></i>Log in</button>`;
+}
+async function handleLogout(){
+  await fetch(`${API_BASE}/api/logout`, { method: 'POST' }).catch(() => {});
+  loggedInUser = null;
+  updateAuthUI();
+}
+
+// ---------- ACCOUNTS: auto-save + resume ----------
+// Fire-and-forget partial-update save, only while logged in. Called after
+// every /guidance turn (including partial, in-progress answers — so
+// closing the tab mid-questionnaire never loses progress) and every
+// /check run.
+function autoSaveProfile(extra){
+  if (!loggedInUser) return;
+  const body = Object.assign({ country, target_date: targetDate, profile }, extra || {});
+  fetch(`${API_BASE}/api/profile/save`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).catch(() => {});
+}
+function hasSavedProgress(data){
+  return !!(data.country || data.latest_guidance || (data.profile && Object.keys(data.profile).length > 0));
+}
+function showResumeBanner(data){
+  window._pendingResume = data;
+  document.getElementById('resumeBanner').style.display = 'flex';
+}
+function declineResume(){
+  document.getElementById('resumeBanner').style.display = 'none';
+  window._pendingResume = null;
+}
+function resumeSavedProfile(data){
+  if (!data) return;
+  document.getElementById('resumeBanner').style.display = 'none';
+
+  country = data.country || null;
+  targetDate = data.target_date || null;
+  profile = data.profile || {};
+  window.latestGuidance = data.latest_guidance || null;
+  window.previouslyProvidedDocIds = data.provided_doc_ids || [];
+
+  renderProfileSidebar();
+
+  if (window.latestGuidance) {
+    document.getElementById('proceedBtn').disabled = false;
+    showTab(1);
+    return;
+  }
+  if (!country) askCountry();
+  else if (!targetDate) askTargetDate();
+  else askNext();
+}
+// Runs once on page load, before the chat starts: checks for an existing
+// session so a returning visitor doesn't have to log in again, and offers
+// to resume saved progress rather than silently overwriting it.
+async function initAuth(){
+  updateAuthUI(); // renders the logged-out "Log in" button immediately; may be replaced below
+  try {
+    const res = await fetch(`${API_BASE}/api/me`);
+    const data = await res.json();
+    if (!data.email) { askCountry(); return; }
+    loggedInUser = { email: data.email };
+    updateAuthUI();
+    if (hasSavedProgress(data)) showResumeBanner(data);
+    else askCountry();
+  } catch (e) {
+    askCountry(); // fail open — behave like a logged-out visitor
+  }
+}
+
 // ---------- RESET / START OVER ----------
 function confirmResetAll(){
   if (!confirm('Start over? This will clear your answers, report, and document upload progress.')) return;
   resetAll();
 }
 function resetAll(){
-  // `loggedInUser` doesn't exist until accounts are wired up — this is a
-  // no-op guard until then, and clears the saved server-side copy once it does.
-  if (typeof loggedInUser !== 'undefined' && loggedInUser) {
+  if (loggedInUser) {
     fetch(`${API_BASE}/api/profile/clear`, { method: 'POST' }).catch(() => {});
   }
 
@@ -2003,6 +2208,7 @@ function resetAll(){
   pendingOptions = null;
   profile = {};
   window.latestGuidance = null;
+  window.previouslyProvidedDocIds = [];
   vtlItems = [];
   vtlActive = null;
   Object.keys(docFiles).forEach(k => delete docFiles[k]);
@@ -2011,6 +2217,8 @@ function resetAll(){
   serverDocLabels = {};
 
   // ---- tab 1: chat ----
+  document.getElementById('resumeBanner').style.display = 'none';
+  window._pendingResume = null;
   document.getElementById('chatThread').innerHTML = '';
   document.getElementById('mainInp').value = '';
   document.getElementById('proceedBtn').disabled = true;
@@ -2162,7 +2370,7 @@ function initSectionNav(navId){
 
 // ---------- START ----------
 window.addEventListener('load', () => {
-  setTimeout(askCountry, 300);
+  setTimeout(initAuth, 300);
 });
 document.getElementById('mainInp').addEventListener('keydown', e => {
   if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
