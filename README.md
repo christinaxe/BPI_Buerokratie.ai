@@ -133,6 +133,18 @@ python -m buerokratie.server      # Flask API on http://localhost:5001
 open web/index.html               # chat intake → guidance report → document check
 ```
 
+**Or via Docker**, if you'd rather not set up a Python environment at all:
+
+```bash
+docker compose up --build          # Flask API on http://localhost:5001
+open web/index.html                # same as above
+```
+
+The container runs only the Flask API — LM Studio (§6) still runs on your host
+machine as usual; the compose file points the container at it via Docker's
+`host.docker.internal` hostname, and `/check` falls back to the
+deterministic-only report if LM Studio isn't reachable.
+
 `python -m demo.generate_demo` (needs the `[demo]` extra) writes a clean and a
 deliberately broken Turkish application under `demo/` to upload or run through
 the CLI.

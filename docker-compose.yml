@@ -1,0 +1,17 @@
+services:
+  buerokratie:
+    build: .
+    ports:
+      - "5001:5001"
+    environment:
+      # LM Studio itself isn't containerized — it's a desktop app you run
+      # on your host machine as usual. "host.docker.internal" is Docker's
+      # special DNS name for "the machine running Docker", so the
+      # containerized server can reach it. If LM Studio isn't running,
+      # /check already falls back to the deterministic-only report.
+      - BK_LLM_BASE_URL=http://host.docker.internal:1234/v1
+      - BK_LLM_MODELS_URL=http://host.docker.internal:1234/api/v0/models
+    extra_hosts:
+      # host.docker.internal resolves automatically on Docker Desktop
+      # (Mac/Windows); this line is what makes it also work on Linux.
+      - "host.docker.internal:host-gateway"
