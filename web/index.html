@@ -122,18 +122,16 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .report-hero h1{font-size:28px;font-weight:700;line-height:1.2;margin-bottom:10px;letter-spacing:-0.5px}
 .report-hero .summary{font-size:15px;color:var(--ink2);line-height:1.7;max-width:680px}
 
-/* source legend */
-.source-legend{display:flex;gap:12px;margin-bottom:28px;flex-wrap:wrap}
-.sl-item{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500}
-.sl-gov{background:var(--gov-bg);color:var(--gov);border:1px solid var(--gov-border)}
-.sl-tp{background:var(--tp-bg);color:var(--tp);border:1px solid var(--tp-border)}
-.sl-ai{background:var(--ai-bg);color:var(--ai);border:1px solid var(--ai-border)}
-.sl-logic{background:var(--logic-bg);color:var(--logic);border:1px solid var(--logic-border)}
-.sl-dot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;font-family:var(--fm);color:#fff;flex-shrink:0}
-.sl-gov .sl-dot{background:var(--gov)}
-.sl-tp .sl-dot{background:var(--tp)}
-.sl-ai .sl-dot{background:var(--ai)}
-.sl-logic .sl-dot{background:var(--logic)}
+/* source legend — a dedicated section: one row per colour, dot + description */
+.source-legend-list{display:flex;flex-direction:column;gap:16px}
+.legend-row{display:flex;align-items:flex-start;gap:14px}
+.legend-dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--fm);color:#fff;flex-shrink:0;margin-top:1px}
+.legend-dot.gov{background:var(--gov)}
+.legend-dot.tp{background:var(--tp)}
+.legend-dot.ai{background:var(--ai)}
+.legend-dot.logic{background:var(--logic)}
+.legend-text{font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.legend-text strong{display:block;color:var(--ink);font-weight:700;font-size:13.5px;margin-bottom:2px}
 
 /* report + upload layout: main column + sticky jump-to-section nav,
    separated by a vertical divider line (no boxed border around the nav) */
@@ -376,11 +374,10 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       </div>
 
       <!-- LEGEND -->
-      <div class="source-legend">
-        <div class="sl-item sl-gov"><div class="sl-dot">G</div>Government / official source</div>
-        <div class="sl-item sl-tp"><div class="sl-dot">T</div>Third-party / community advice</div>
-        <div class="sl-item sl-logic"><div class="sl-dot">L</div>Decision logic (rule-based, not AI)</div>
-        <div class="sl-item sl-ai"><div class="sl-dot">AI</div>AI-generated summary</div>
+      <div class="r-section" id="section-legend">
+        <div class="r-section-title"><i class="ti ti-info-circle"></i>What the colours mean</div>
+        <div class="r-section-sub">Every piece of information below is tagged by where it came from</div>
+        <div class="source-legend-list" id="source-legend-list"><!-- populated by JS --></div>
       </div>
 
       <!-- CRITICAL ALERTS -->
@@ -443,6 +440,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
     </div>
     <nav class="section-nav" id="section-nav-1">
       <div class="section-nav-label">On this page</div>
+      <a href="#section-legend" data-target="section-legend"><i class="ti ti-info-circle"></i>What the colours mean</a>
       <a href="#section-critical-alerts" data-target="section-critical-alerts"><i class="ti ti-alert-triangle"></i>Critical alerts</a>
       <a href="#section-process-steps" data-target="section-process-steps"><i class="ti ti-route"></i>Practical next steps</a>
       <a href="#section-document-checklist" data-target="section-document-checklist"><i class="ti ti-checklist"></i>Document checklist</a>
@@ -541,9 +539,12 @@ function questionFor(attrId) {
 }
 
 // ---------- SOURCE TOOLTIPS ----------
-// Single source of truth for the "what does this color mean" explanations,
-// shared by the static legend dots (.sl-dot) and every dynamically-generated
-// source icon (.src-icon) across the report/upload render functions below.
+// Single source of truth for the "what does this color mean" explanations —
+// shared by the "What the colours mean" legend section (rendered from
+// these same maps, see renderSourceLegend) and every dynamically-generated
+// .src-block across the report/upload render functions below.
+const SOURCE_ORDER = ['gov', 'tp', 'logic', 'ai'];
+const SOURCE_SHORT = { gov: 'G', tp: 'T', ai: 'AI', logic: 'L' };
 const SOURCE_TIPS = {
   gov:   "Pulled directly from an official government source (embassy, ministry, or consulate website).",
   tp:    "Based on community reports and real applicants' experiences — not an official source.",
@@ -555,11 +556,22 @@ const SOURCE_LABELS = {
   ai: "AI-generated summary", logic: "Decision logic (rule-based, not AI)",
 };
 function sourceKeyFromHost(classList){
-  if (classList.contains('sb-gov') || classList.contains('sl-gov')) return 'gov';
-  if (classList.contains('sb-tp')  || classList.contains('sl-tp'))  return 'tp';
-  if (classList.contains('sb-ai')  || classList.contains('sl-ai'))  return 'ai';
-  if (classList.contains('sb-logic') || classList.contains('sl-logic')) return 'logic';
+  if (classList.contains('sb-gov')) return 'gov';
+  if (classList.contains('sb-tp')) return 'tp';
+  if (classList.contains('sb-ai')) return 'ai';
+  if (classList.contains('sb-logic')) return 'logic';
   return null;
+}
+// Static — doesn't depend on guidance data, so it's rendered once at
+// startup rather than from inside renderGuidanceReport.
+function renderSourceLegend(){
+  const list = document.getElementById('source-legend-list');
+  if (!list) return;
+  list.innerHTML = SOURCE_ORDER.map(key => `
+    <div class="legend-row">
+      <div class="legend-dot ${key}">${SOURCE_SHORT[key]}</div>
+      <div class="legend-text"><strong>${SOURCE_LABELS[key]}</strong><span>${SOURCE_TIPS[key]}</span></div>
+    </div>`).join('');
 }
 // Single shared tooltip bubble appended to <body> and positioned via JS on
 // hover/focus — not a per-dot CSS ::after — so it's never clipped by an
@@ -608,23 +620,24 @@ function hideSrcTip(){
   if (srcTipEl) srcTipEl.classList.remove('visible');
 }
 
-// Idempotent post-processor: tags every .src-icon/.sl-dot under `root` with
-// a hover/focus tooltip based on its parent block's source-type class.
+// Idempotent post-processor: tags every .src-block under `root` with a
+// hover/focus tooltip based on its own source-type class. The whole block
+// is the trigger area (not just the small corner icon) so the tooltip
+// appears when hovering anywhere over it, centered above the full box.
 // Safe to call repeatedly on re-render (e.g. every time a tab is revisited).
 function applySourceTooltips(root){
-  (root || document).querySelectorAll('.src-icon, .sl-dot').forEach(dot => {
-    if (dot.dataset.tipApplied) return;
-    const host = dot.closest('.src-block, .sl-item');
-    const key = host && sourceKeyFromHost(host.classList);
+  (root || document).querySelectorAll('.src-block').forEach(host => {
+    if (host.dataset.tipApplied) return;
+    const key = sourceKeyFromHost(host.classList);
     if (!key) return;
-    dot.setAttribute('data-tip', SOURCE_TIPS[key]);
-    dot.setAttribute('aria-label', SOURCE_LABELS[key] + ': ' + SOURCE_TIPS[key]);
-    dot.tabIndex = 0;
-    dot.addEventListener('mouseenter', () => showSrcTip(dot));
-    dot.addEventListener('mouseleave', hideSrcTip);
-    dot.addEventListener('focus', () => showSrcTip(dot));
-    dot.addEventListener('blur', hideSrcTip);
-    dot.dataset.tipApplied = '1';
+    host.setAttribute('data-tip', SOURCE_TIPS[key]);
+    host.setAttribute('aria-label', SOURCE_LABELS[key] + ': ' + SOURCE_TIPS[key]);
+    host.tabIndex = 0;
+    host.addEventListener('mouseenter', () => showSrcTip(host));
+    host.addEventListener('mouseleave', hideSrcTip);
+    host.addEventListener('focus', () => showSrcTip(host));
+    host.addEventListener('blur', hideSrcTip);
+    host.dataset.tipApplied = '1';
   });
 }
 
@@ -2071,6 +2084,7 @@ document.getElementById('mainInp').addEventListener('keydown', e => {
   if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
 });
 initBulkUploadZone();
+renderSourceLegend();
 window.sectionNav1 = initSectionNav('section-nav-1');
 window.sectionNav2 = initSectionNav('section-nav-2');
 </script>
