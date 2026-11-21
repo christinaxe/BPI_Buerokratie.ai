@@ -120,3 +120,22 @@ def test_profile_clear_resets_saved_state(client):
 def test_profile_clear_requires_login(client):
     resp = client.post("/api/profile/clear")
     assert resp.status_code == 401
+
+
+def test_profile_save_rejects_stale_session_after_user_deleted(client):
+    # Simulates what happens on a host with no persistent disk (e.g. a
+    # free-tier Render deploy): the SQLite file resets on redeploy/spin-down,
+    # but a browser can still be holding an old, now-dangling session cookie.
+    _signup(client)
+    with accounts._connect() as conn:
+        conn.execute("DELETE FROM users")
+    resp = client.post("/api/profile/save", json={"country": "US"})
+    assert resp.status_code == 401
+    assert "error" in resp.get_json()
+
+
+def test_me_clears_stale_session(client):
+    _signup(client)
+    with accounts._connect() as conn:
+        conn.execute("DELETE FROM users")
+    assert client.get("/api/me").get_json() == {"user": None}

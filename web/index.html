@@ -125,7 +125,8 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .modal-overlay.open{display:flex}
 .modal{background:#fff;border-radius:var(--r);padding:28px;width:340px;max-width:calc(100vw - 32px);box-shadow:0 10px 40px rgba(0,0,0,.2)}
 .modal h2{font-size:18px;font-weight:700;margin-bottom:4px}
-.modal .modal-sub{font-size:12.5px;color:var(--ink3);margin-bottom:18px}
+.modal .modal-sub{font-size:12.5px;color:var(--ink3);margin-bottom:10px}
+.modal-demo-note{font-size:11px;color:var(--warn);background:var(--warn-bg);border-radius:var(--r2);padding:7px 10px;margin-bottom:16px}
 .modal label{display:block;font-size:11px;color:var(--ink3);font-family:var(--fm);margin-bottom:4px;margin-top:12px}
 .modal label:first-of-type{margin-top:0}
 .modal .cinp{width:100%}
@@ -559,6 +560,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
   <div class="modal">
     <h2 id="authModalTitle">Log in</h2>
     <div class="modal-sub" id="authModalSub">Access your saved report from any device.</div>
+    <div class="modal-demo-note">Demo environment — account data may reset periodically.</div>
     <label for="authEmail">Email</label>
     <input class="cinp" id="authEmail" type="email" autocomplete="email" />
     <label for="authPassword">Password</label>
@@ -2138,6 +2140,12 @@ function autoSaveProfile(extra){
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+  }).then(res => {
+    // A 401 here means the session went stale server-side (e.g. the demo
+    // DB reset) — fetch() doesn't reject on this, it resolves normally, so
+    // without this check saves would silently stop working with no
+    // indication to the user. Flip the UI back to "Log in" instead.
+    if (res.status === 401) { loggedInUser = null; updateAuthUI(); }
   }).catch(() => {});
 }
 function hasSavedProgress(data){

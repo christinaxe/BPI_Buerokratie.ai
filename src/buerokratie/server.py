@@ -10,7 +10,7 @@ from flask import Flask, jsonify, request, send_from_directory, session
 from . import accounts
 from .accounts import AccountError
 from .classify import classify_file
-from .config import PROJECT_ROOT, SECRET_KEY
+from .config import PROJECT_ROOT, SECRET_KEY, SECURE_COOKIES
 from .guidance import requirement_doc_groups
 from .llm.client import LMStudioConfigError
 from .manifest import ManifestError
@@ -19,6 +19,7 @@ from .rules import load_country_rules
 
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
+app.config["SESSION_COOKIE_SECURE"] = SECURE_COOKIES
 accounts.init_db()
 
 # ValueError also covers RuleSchemaError and malformed profile JSON
@@ -32,9 +33,16 @@ _PROFILE_FIELDS = {"country", "target_date", "profile", "latest_guidance", "last
 def _require_login(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
-        if not session.get("user_id"):
-            return jsonify({"error": "Not logged in"}), 401
-        return fn(*args, **kwargs)
+        user_id = session.get("user_id")
+        if user_id and accounts.get_user_email(user_id):
+            return fn(*args, **kwargs)
+        # Either never logged in, or a stale cookie pointing at a user_id
+        # that no longer exists (e.g. the DB was reset — SQLite on a
+        # free-tier host with no persistent disk resets on every
+        # redeploy/spin-down). Purge it so the client doesn't keep retrying
+        # with a cookie that can never work.
+        session.pop("user_id", None)
+        return jsonify({"error": "Not logged in"}), 401
     return wrapper
 
 
@@ -149,9 +157,12 @@ def logout():
 @app.route("/api/me")
 def me():
     user_id = session.get("user_id")
-    if not user_id:
-        return jsonify({"user": None})
-    return jsonify({"email": accounts.get_user_email(user_id), **(accounts.get_profile(user_id) or {})})
+    if user_id:
+        email = accounts.get_user_email(user_id)
+        if email:
+            return jsonify({"email": email, **(accounts.get_profile(user_id) or {})})
+        session.pop("user_id", None)  # stale cookie — user no longer exists
+    return jsonify({"user": None})
 
 
 @app.route("/api/profile/save", methods=["POST"])

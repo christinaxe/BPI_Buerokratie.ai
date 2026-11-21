@@ -9,6 +9,13 @@
 **Status:** proof of concept · runs fully offline · CLI + local web demo · ~120 fast tests
 (a few skip without local sample forms).
 
+**Live demo:** [bpi-buerokratie-ai.onrender.com](https://bpi-buerokratie-ai.onrender.com/) —
+hosted on Render's free tier, which has no persistent disk. Account data (signups,
+saved reports) lives in a local SQLite file inside the container's filesystem, so it
+resets on every redeploy and whenever the free instance spins down from inactivity.
+This is an accepted trade-off for a zero-cost demo, not a bug — see
+[§7](#7-data-handling--privacy) for the full data-handling story.
+
 This is the single starting point for the project. Architecture, setup, and
 roadmap all live here; the *why* behind each design choice lives in
 [`docs/design-decisions.md`](docs/design-decisions.md).
@@ -363,15 +370,26 @@ python scripts/smoke_lm_studio.py
 
 ## 7. Data handling & privacy
 
-There is **no database** — all state is local files: the rule sets
+The CLI has **no database** — all state is local files: the rule sets
 (`rules/*.yaml`) and the applicant's document folder (with an optional
 `manifest.json`). Output is JSON to stdout.
 
+The optional web demo adds **one small SQLite database** (`src/buerokratie/accounts.py`)
+purely for user accounts — signup/login and a saved application (country, the
+questionnaire answers, and the generated report), so a user can log back in and
+resume. It deliberately stores **only that**: uploaded document files are never
+written to this database or kept anywhere past the request that processes them
+(see below) — only a record of which document IDs were provided, so a resumed
+session can show prior status without ever persisting the file content itself.
+
 **Personal data (important):** this tool processes passport scans and other
-visa-application documents. The default is local-only by design. Real sample
-forms live in `tests/fixtures/official/`, which is **git-ignored and may contain
-PII — never commit it**. Before sending any real applicant data to a remote LLM
-API, review your data-protection obligations (incl. GDPR).
+visa-application documents. The default is local-only by design, and uploaded
+files are saved to a temporary directory for the duration of a single `/check`
+or `/classify` request only, then deleted when that request finishes — nothing
+is retained. Real sample forms live in `tests/fixtures/official/`, which is
+**git-ignored and may contain PII — never commit it**. Before sending any real
+applicant data to a remote LLM API, review your data-protection obligations
+(incl. GDPR).
 
 ## 8. Testing & development
 
