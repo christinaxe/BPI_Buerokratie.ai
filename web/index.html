@@ -136,12 +136,15 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .sl-logic .sl-dot{background:var(--logic)}
 
 /* report + upload layout: main column + sticky jump-to-section nav */
-.report-layout{display:flex;align-items:flex-start;gap:8px}
+.report-layout{display:flex;align-items:flex-start;gap:20px}
 .report-layout .report-wrap{flex:1;min-width:0;margin:0}
-.section-nav{position:sticky;top:16px;width:180px;flex-shrink:0;padding:20px 16px;display:flex;flex-direction:column;gap:2px}
-.section-nav a{display:block;font-family:var(--fm);font-size:12px;color:var(--ink3);padding:6px 10px;border-radius:var(--r2);text-decoration:none;border-left:2px solid transparent;transition:color .12s,background .12s,border-color .12s}
-.section-nav a:hover{color:var(--ink)}
-.section-nav a.active{color:var(--brand);border-left-color:var(--brand);background:var(--brand-bg)}
+.section-nav{position:sticky;top:16px;width:200px;flex-shrink:0;padding:14px;border:1px solid var(--border);border-radius:var(--r);background:#fff;display:flex;flex-direction:column;gap:2px}
+.section-nav-label{font-family:var(--fm);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);padding:4px 10px 10px}
+.section-nav a{display:flex;align-items:center;gap:9px;font-family:var(--ff);font-size:13px;font-weight:500;color:var(--ink2);padding:8px 10px;border-radius:var(--r2);text-decoration:none;border-left:3px solid transparent;transition:color .12s,background .12s,border-color .12s}
+.section-nav a i{font-size:15px;color:var(--ink3);flex-shrink:0;transition:color .12s}
+.section-nav a:hover{background:var(--bg2);color:var(--ink)}
+.section-nav a.active{color:var(--brand);border-left-color:var(--brand);background:var(--brand-bg);font-weight:700}
+.section-nav a.active i{color:var(--brand)}
 @media(max-width:860px){.section-nav{display:none}}
 
 /* report sections */
@@ -286,28 +289,26 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .sc-action{font-family:var(--ff);font-size:12px;font-weight:500;color:var(--brand);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .sc-action:hover{color:var(--accent)}
 
-/* source-type tooltip bubble (hover/focus explanation for G/T/L/AI dots) */
-[data-tip]{position:relative;cursor:help}
-[data-tip]::after{
-  content:attr(data-tip);
-  position:absolute;bottom:calc(100% + 8px);left:50%;
-  transform:translateX(-50%) translateY(4px);
+/* source-type tooltip bubble (hover/focus explanation for G/T/L/AI dots).
+   Positioned in JS and appended to <body> (not a per-dot ::after) so it's
+   never clipped by an ancestor's overflow — e.g. .panels-viewport, which
+   scrolls vertically and (per the CSS overflow spec, an axis left
+   "visible" while the other isn't gets forced to "auto" too) therefore
+   also clips horizontally, which cut off any dot-centered bubble that
+   extended past its left/right edge. */
+[data-tip]{cursor:help}
+.src-tip{
+  position:fixed;z-index:300;
   background:var(--ink);color:#fff;font-family:var(--ff);font-size:11.5px;
   line-height:1.4;padding:8px 10px;border-radius:var(--r2);
-  width:max-content;max-width:220px;white-space:normal;text-align:left;
+  max-width:240px;white-space:normal;text-align:left;
   box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:0;pointer-events:none;
-  transition:opacity .12s,transform .12s;z-index:200;
+  transform:translateY(4px);transition:opacity .12s,transform .12s;
 }
-[data-tip]::before{
-  content:'';position:absolute;bottom:100%;left:50%;
-  transform:translateX(-50%);border:5px solid transparent;
-  border-top-color:var(--ink);margin-bottom:-2px;opacity:0;
-  transition:opacity .12s;pointer-events:none;z-index:200;
-}
-[data-tip]:hover::after,[data-tip]:hover::before,
-[data-tip]:focus-visible::after,[data-tip]:focus-visible::before{
-  opacity:1;transform:translateX(-50%) translateY(0);
-}
+.src-tip.visible{opacity:1;transform:translateY(0)}
+.src-tip-arrow{position:absolute;width:0;height:0;border:6px solid transparent;left:50%;margin-left:-6px}
+.src-tip[data-placement="top"] .src-tip-arrow{bottom:-12px;border-top-color:var(--ink)}
+.src-tip[data-placement="bottom"] .src-tip-arrow{top:-12px;border-bottom-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -440,10 +441,11 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
     </div>
     </div>
     <nav class="section-nav" id="section-nav-1">
-      <a href="#section-critical-alerts" data-target="section-critical-alerts">Critical alerts</a>
-      <a href="#section-process-steps" data-target="section-process-steps">Practical next steps</a>
-      <a href="#section-document-checklist" data-target="section-document-checklist">Document checklist</a>
-      <a href="#section-timeline" data-target="section-timeline">Timeline</a>
+      <div class="section-nav-label">On this page</div>
+      <a href="#section-critical-alerts" data-target="section-critical-alerts"><i class="ti ti-alert-triangle"></i>Critical alerts</a>
+      <a href="#section-process-steps" data-target="section-process-steps"><i class="ti ti-route"></i>Practical next steps</a>
+      <a href="#section-document-checklist" data-target="section-document-checklist"><i class="ti ti-checklist"></i>Document checklist</a>
+      <a href="#section-timeline" data-target="section-timeline"><i class="ti ti-calendar-time"></i>Timeline</a>
     </nav>
     </div>
   </div>
@@ -489,9 +491,10 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       </div>
     </div>
     <nav class="section-nav" id="section-nav-2">
-      <a href="#section-upload" data-target="section-upload">Upload documents</a>
-      <a href="#section-results" data-target="section-results">Review results</a>
-      <a href="#post-arrival-section" data-target="post-arrival-section">After you register</a>
+      <div class="section-nav-label">On this page</div>
+      <a href="#section-upload" data-target="section-upload"><i class="ti ti-upload"></i>Upload documents</a>
+      <a href="#section-results" data-target="section-results"><i class="ti ti-shield-check"></i>Review results</a>
+      <a href="#post-arrival-section" data-target="post-arrival-section"><i class="ti ti-calendar-event"></i>After you register</a>
     </nav>
     </div>
   </div>
@@ -557,6 +560,53 @@ function sourceKeyFromHost(classList){
   if (classList.contains('sb-logic') || classList.contains('sl-logic')) return 'logic';
   return null;
 }
+// Single shared tooltip bubble appended to <body> and positioned via JS on
+// hover/focus — not a per-dot CSS ::after — so it's never clipped by an
+// ancestor's overflow (see the .src-tip CSS comment) and always stays
+// inside the viewport, flipping below and clamping horizontally as needed.
+let srcTipEl = null, srcTipArrowEl = null;
+function ensureSrcTipEl(){
+  if (srcTipEl) return;
+  srcTipEl = document.createElement('div');
+  srcTipEl.className = 'src-tip';
+  srcTipEl.setAttribute('role', 'tooltip');
+  srcTipArrowEl = document.createElement('div');
+  srcTipArrowEl.className = 'src-tip-arrow';
+  const textEl = document.createElement('div');
+  textEl.className = 'src-tip-text';
+  srcTipEl.appendChild(textEl);
+  srcTipEl.appendChild(srcTipArrowEl);
+  document.body.appendChild(srcTipEl);
+}
+function showSrcTip(target){
+  ensureSrcTipEl();
+  srcTipEl.querySelector('.src-tip-text').textContent = target.getAttribute('data-tip');
+  srcTipEl.classList.add('visible');
+
+  const margin = 8;
+  const rect = target.getBoundingClientRect();
+  const tipRect = srcTipEl.getBoundingClientRect();
+
+  let left = rect.left + rect.width / 2 - tipRect.width / 2;
+  left = Math.max(margin, Math.min(left, window.innerWidth - tipRect.width - margin));
+
+  let top = rect.top - tipRect.height - 10;
+  let placement = 'top';
+  if (top < margin) { top = rect.bottom + 10; placement = 'bottom'; }
+
+  srcTipEl.style.left = left + 'px';
+  srcTipEl.style.top = top + 'px';
+  srcTipEl.setAttribute('data-placement', placement);
+
+  // Keep the arrow pointing at the target even when the bubble itself had
+  // to shift to stay on-screen.
+  const arrowLeft = Math.max(12, Math.min(rect.left + rect.width / 2 - left, tipRect.width - 12));
+  srcTipArrowEl.style.left = arrowLeft + 'px';
+}
+function hideSrcTip(){
+  if (srcTipEl) srcTipEl.classList.remove('visible');
+}
+
 // Idempotent post-processor: tags every .src-icon/.sl-dot under `root` with
 // a hover/focus tooltip based on its parent block's source-type class.
 // Safe to call repeatedly on re-render (e.g. every time a tab is revisited).
@@ -569,6 +619,10 @@ function applySourceTooltips(root){
     dot.setAttribute('data-tip', SOURCE_TIPS[key]);
     dot.setAttribute('aria-label', SOURCE_LABELS[key] + ': ' + SOURCE_TIPS[key]);
     dot.tabIndex = 0;
+    dot.addEventListener('mouseenter', () => showSrcTip(dot));
+    dot.addEventListener('mouseleave', hideSrcTip);
+    dot.addEventListener('focus', () => showSrcTip(dot));
+    dot.addEventListener('blur', hideSrcTip);
     dot.dataset.tipApplied = '1';
   });
 }
@@ -1934,35 +1988,58 @@ function showTab(i){
 
 // ---------- SECTION NAV (jump-to-section sidebar + scroll-spy) ----------
 // `.panels-viewport` is the real scrolling ancestor (see shell layout CSS),
-// not `window` — the IntersectionObserver root must match that.
+// not `window`. Active-link detection uses a simple scroll-position probe
+// (classic scrollspy: the active section is the last one whose top has
+// crossed a line near the top of the viewport) rather than
+// IntersectionObserver — it's easier to reason about for short/variable-
+// height sections and naturally keeps the last section active all the way
+// to the bottom of the scroll container, instead of depending on tuned
+// rootMargin percentages.
 function initSectionNav(navId){
   const nav = document.getElementById(navId);
   const viewport = document.querySelector('.panels-viewport');
   if (!nav || !viewport) return null;
   const links = Array.from(nav.querySelectorAll('a[data-target]'));
 
+  function visibleLinks(){
+    return links.filter(l => l.style.display !== 'none');
+  }
+
+  function setActive(targetId){
+    links.forEach(l => l.classList.toggle('active', l.dataset.target === targetId));
+  }
+
+  function updateActive(){
+    const probe = viewport.getBoundingClientRect().top + 32;
+    let current = null;
+    visibleLinks().forEach(link => {
+      const target = document.getElementById(link.dataset.target);
+      if (target && target.getBoundingClientRect().top <= probe) current = link;
+    });
+    if (!current) current = visibleLinks()[0];
+    setActive(current ? current.dataset.target : null);
+  }
+
   function refresh(){
     links.forEach(link => {
       const target = document.getElementById(link.dataset.target);
       link.style.display = (target && target.offsetParent !== null) ? '' : 'none';
     });
+    updateActive();
   }
 
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      const link = links.find(l => l.dataset.target === entry.target.id);
-      if (!link) return;
-      links.forEach(l => l.classList.remove('active'));
-      link.classList.add('active');
-    });
-  }, { root: viewport, rootMargin: '-10% 0px -70% 0px', threshold: 0 });
+  let ticking = false;
+  viewport.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { updateActive(); ticking = false; });
+  });
 
   links.forEach(link => {
-    const target = document.getElementById(link.dataset.target);
-    if (target) observer.observe(target);
     link.addEventListener('click', e => {
       e.preventDefault();
+      const target = document.getElementById(link.dataset.target);
+      setActive(link.dataset.target); // instant feedback, don't wait on scroll-spy to catch up
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
