@@ -2,12 +2,15 @@
 import json
 import tempfile
 from dataclasses import asdict
+from functools import wraps
 from pathlib import Path
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory, session
 
+from . import accounts
+from .accounts import AccountError
 from .classify import classify_file
-from .config import PROJECT_ROOT
+from .config import PROJECT_ROOT, SECRET_KEY, SECURE_COOKIES
 from .guidance import requirement_doc_groups
 from .llm.client import LMStudioConfigError
 from .manifest import ManifestError
@@ -15,11 +18,32 @@ from .pipeline import run_check, run_guidance
 from .rules import load_country_rules
 
 app = Flask(__name__)
+app.secret_key = SECRET_KEY
+app.config["SESSION_COOKIE_SECURE"] = SECURE_COOKIES
+accounts.init_db()
 
 # ValueError also covers RuleSchemaError and malformed profile JSON
 _INPUT_ERRORS = (ManifestError, ValueError, FileNotFoundError, KeyError)
 
 WEB_DIR = PROJECT_ROOT / "web"
+
+_PROFILE_FIELDS = {"country", "target_date", "profile", "latest_guidance", "last_check", "provided_doc_ids"}
+
+
+def _require_login(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        user_id = session.get("user_id")
+        if user_id and accounts.get_user_email(user_id):
+            return fn(*args, **kwargs)
+        # Either never logged in, or a stale cookie pointing at a user_id
+        # that no longer exists (e.g. the DB was reset — SQLite on a
+        # free-tier host with no persistent disk resets on every
+        # redeploy/spin-down). Purge it so the client doesn't keep retrying
+        # with a cookie that can never work.
+        session.pop("user_id", None)
+        return jsonify({"error": "Not logged in"}), 401
+    return wrapper
 
 
 @app.after_request
@@ -100,6 +124,61 @@ def classify():
     except _INPUT_ERRORS as e:
         return jsonify({"error": str(e)}), 400
     return jsonify({"matches": matches})
+
+
+@app.route("/api/signup", methods=["POST"])
+def signup():
+    data = request.get_json(force=True, silent=True) or {}
+    try:
+        user_id = accounts.create_user(data.get("email", ""), data.get("password", ""))
+    except AccountError as e:
+        return jsonify({"error": str(e)}), 400
+    session["user_id"] = user_id
+    return jsonify({"email": accounts.get_user_email(user_id)}), 201
+
+
+@app.route("/api/login", methods=["POST"])
+def login():
+    data = request.get_json(force=True, silent=True) or {}
+    try:
+        user_id = accounts.authenticate(data.get("email", ""), data.get("password", ""))
+    except AccountError as e:
+        return jsonify({"error": str(e)}), 401
+    session["user_id"] = user_id
+    return jsonify({"email": accounts.get_user_email(user_id), **(accounts.get_profile(user_id) or {})})
+
+
+@app.route("/api/logout", methods=["POST"])
+def logout():
+    session.pop("user_id", None)
+    return jsonify({})
+
+
+@app.route("/api/me")
+def me():
+    user_id = session.get("user_id")
+    if user_id:
+        email = accounts.get_user_email(user_id)
+        if email:
+            return jsonify({"email": email, **(accounts.get_profile(user_id) or {})})
+        session.pop("user_id", None)  # stale cookie — user no longer exists
+    return jsonify({"user": None})
+
+
+@app.route("/api/profile/save", methods=["POST"])
+@_require_login
+def save_profile():
+    data = request.get_json(force=True, silent=True) or {}
+    fields = {k: v for k, v in data.items() if k in _PROFILE_FIELDS}
+    accounts.save_profile(session["user_id"], **fields)
+    return jsonify({})
+
+
+@app.route("/api/profile/clear", methods=["POST"])
+@_require_login
+def clear_profile():
+    accounts.clear_profile(session["user_id"])
+    return jsonify({})
 
 
 if __name__ == "__main__":

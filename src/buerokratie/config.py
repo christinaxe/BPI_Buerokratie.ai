@@ -14,6 +14,18 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 RULES_DIR = PROJECT_ROOT / "rules"
 
+# Accounts (user credentials + saved profiles). SQLite file; override the
+# path in Docker to point at a mounted volume so it survives restarts.
+DB_PATH = os.getenv("BK_DB_PATH", str(PROJECT_ROOT / "buerokratie.db"))
+# Signs the session cookie. The fallback is fine for local/dev use only —
+# set BK_SECRET_KEY to a real random value for any shared/deployed instance.
+SECRET_KEY = os.getenv("BK_SECRET_KEY", "dev-only-insecure-key-do-not-use-in-prod")
+# Marks the session cookie Secure (HTTPS-only). Off by default so local dev
+# over plain http:// still works — a Secure cookie is silently dropped by
+# the browser over non-HTTPS. Set BK_SECURE_COOKIES=1 on any instance that's
+# actually served over HTTPS (e.g. behind Render/Cloudflare).
+SECURE_COOKIES = os.getenv("BK_SECURE_COOKIES", "0") in ("1", "true", "True")
+
 # LLM backend (OpenAI-compatible). Defaults target a local LM Studio server.
 LLM_BASE_URL = os.getenv("BK_LLM_BASE_URL", "http://localhost:1234/v1")
 # LM Studio extension endpoint used only for the context-length check below.

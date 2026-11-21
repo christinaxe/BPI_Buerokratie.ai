@@ -11,7 +11,18 @@ services:
       # /check already falls back to the deterministic-only report.
       - BK_LLM_BASE_URL=http://host.docker.internal:1234/v1
       - BK_LLM_MODELS_URL=http://host.docker.internal:1234/api/v0/models
+      # Set a real random value for any shared/deployed instance — the
+      # code falls back to an insecure dev-only key otherwise.
+      - BK_SECRET_KEY=${BK_SECRET_KEY:-}
+      - BK_DB_PATH=/data/buerokratie.db
+    volumes:
+      # Named volume so the accounts/saved-profiles SQLite file survives
+      # `docker-compose down` / container recreation.
+      - buerokratie-db:/data
     extra_hosts:
       # host.docker.internal resolves automatically on Docker Desktop
       # (Mac/Windows); this line is what makes it also work on Linux.
       - "host.docker.internal:host-gateway"
+
+volumes:
+  buerokratie-db:

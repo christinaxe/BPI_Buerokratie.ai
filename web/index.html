@@ -24,9 +24,16 @@
   --ff:'Syne',sans-serif;--fm:'DM Mono',monospace;
   --r:10px;--r2:6px;
 }
+html,body{height:100%}
 body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
-.shell{max-width:1100px;margin:0 auto}
-.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);background:#fff;position:sticky;top:0;z-index:100}
+.shell{display:flex;flex-direction:column;height:100vh;max-width:1100px;margin:0 auto}
+.app-header{flex-shrink:0}
+.panels-viewport{flex:1;min-height:0;overflow-y:auto;padding-right:14px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);background:#fff}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.btn-ghost{font-family:var(--ff);font-size:12.5px;font-weight:500;padding:7px 14px;border-radius:var(--r2);border:1px solid var(--border2);background:#fff;color:var(--ink2);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .12s}
+.btn-ghost:hover{border-color:var(--ink3);color:var(--ink)}
+.btn-ghost i{font-size:14px}
 .logo{font-size:20px;font-weight:700;letter-spacing:-0.5px}
 .logo em{color:var(--brand);font-style:normal}
 .logo-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:2px;vertical-align:middle;margin-bottom:3px}
@@ -43,11 +50,12 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 
 .panel{display:none}
 .panel.on{display:block}
+#panel0.on{height:100%;display:flex;flex-direction:column;overflow:hidden}
 
 /* ========= PANEL 1: CHAT INTAKE ========= */
-.chat-layout{display:grid;grid-template-columns:1fr 260px;min-height:600px;border-bottom:1px solid var(--border)}
-.chat-main{display:flex;flex-direction:column;border-right:1px solid var(--border)}
-.chat-thread{flex:1;padding:24px 32px;display:flex;flex-direction:column;gap:14px}
+.chat-layout{flex:1;min-height:0;display:grid;grid-template-columns:1fr 260px;border-bottom:1px solid var(--border)}
+.chat-main{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--border)}
+.chat-thread{flex:1;min-height:0;overflow-y:auto;scroll-behavior:smooth;padding:24px 32px;display:flex;flex-direction:column;gap:14px}
 
 .cmsg{display:flex;gap:10px;align-items:flex-start}
 .cmsg.u{flex-direction:row-reverse}
@@ -83,7 +91,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .age-row:hover{background:var(--bg2)}
 .age-row.sel{background:var(--brand);color:#fff}
 
-.chat-inp-area{padding:16px 32px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;background:#fff}
+.chat-inp-area{flex-shrink:0;padding:16px 32px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;background:#fff}
 .cinp{flex:1;font-family:var(--ff);font-size:13px;border:1px solid var(--border2);border-radius:var(--r2);padding:9px 12px;background:#fff;color:var(--ink);resize:none;outline:none;min-height:38px;line-height:1.4}
 .cinp:focus{border-color:var(--brand)}
 .csend{width:36px;height:36px;border-radius:var(--r2);background:var(--brand);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -97,7 +105,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 @keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
 
 /* profile sidebar */
-.profile-sidebar{background:#fff;padding:20px;display:flex;flex-direction:column;gap:0}
+.profile-sidebar{flex:1;min-height:0;overflow-y:auto;background:#fff;padding:20px;display:flex;flex-direction:column;gap:0}
 .ps-title{font-family:var(--fm);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:14px}
 .ps-field{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
 .ps-field:last-child{border-bottom:none}
@@ -109,6 +117,32 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .btn-p{font-family:var(--ff);font-size:13px;font-weight:500;background:var(--brand);color:#fff;border:none;padding:11px 20px;border-radius:var(--r2);cursor:pointer;display:flex;align-items:center;gap:7px;transition:opacity .15s;width:100%;justify-content:center}
 .btn-p:hover{opacity:.85}
 .btn-p:disabled{opacity:.35;cursor:default}
+.btn-p-inline{width:auto}
+
+/* ---- auth (login/signup modal + topbar status) ---- */
+.auth-status{font-size:12.5px;color:var(--ink2);font-weight:500}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:500}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:var(--r);padding:28px;width:340px;max-width:calc(100vw - 32px);box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.modal h2{font-size:18px;font-weight:700;margin-bottom:4px}
+.modal .modal-sub{font-size:12.5px;color:var(--ink3);margin-bottom:10px}
+.modal-demo-note{font-size:11px;color:var(--warn);background:var(--warn-bg);border-radius:var(--r2);padding:7px 10px;margin-bottom:16px}
+.modal label{display:block;font-size:11px;color:var(--ink3);font-family:var(--fm);margin-bottom:4px;margin-top:12px}
+.modal label:first-of-type{margin-top:0}
+.modal .cinp{width:100%}
+.modal .modal-error{font-size:12.5px;color:var(--danger);margin-top:10px;display:none}
+.modal .modal-error.show{display:block}
+.modal-actions{margin-top:18px}
+.modal-toggle{text-align:center;margin-top:14px;font-size:12.5px;color:var(--ink3)}
+.modal-toggle a{color:var(--brand);cursor:pointer;text-decoration:underline}
+
+/* ---- resume-saved-progress banner ---- */
+.resume-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;background:var(--brand-bg);border-bottom:1px solid var(--brand-border)}
+.resume-banner-text{font-size:13.5px;color:var(--brand);font-weight:500}
+.resume-banner-actions{display:flex;gap:8px;flex-shrink:0}
+
+/* ---- "previously provided, not re-uploaded this session" doc state ---- */
+.file-label-prev{color:var(--warn)}
 
 /* ========= PANEL 2: REPORT ========= */
 .report-wrap{padding:32px;max-width:900px;margin:0 auto}
@@ -118,21 +152,44 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .report-hero h1{font-size:28px;font-weight:700;line-height:1.2;margin-bottom:10px;letter-spacing:-0.5px}
 .report-hero .summary{font-size:15px;color:var(--ink2);line-height:1.7;max-width:680px}
 
-/* source legend */
-.source-legend{display:flex;gap:12px;margin-bottom:28px;flex-wrap:wrap}
-.sl-item{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500}
-.sl-gov{background:var(--gov-bg);color:var(--gov);border:1px solid var(--gov-border)}
-.sl-tp{background:var(--tp-bg);color:var(--tp);border:1px solid var(--tp-border)}
-.sl-ai{background:var(--ai-bg);color:var(--ai);border:1px solid var(--ai-border)}
-.sl-logic{background:var(--logic-bg);color:var(--logic);border:1px solid var(--logic-border)}
-.sl-dot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;font-family:var(--fm);color:#fff;flex-shrink:0}
-.sl-gov .sl-dot{background:var(--gov)}
-.sl-tp .sl-dot{background:var(--tp)}
-.sl-ai .sl-dot{background:var(--ai)}
-.sl-logic .sl-dot{background:var(--logic)}
+/* source legend — a dedicated section: colored badge on the left,
+   its explanation on the right, aligned like a table */
+/* .legend-row uses display:contents so its two children (badge, desc)
+   become direct items of this single shared grid — that's what lets the
+   badge column auto-size to the widest badge (max-content) while still
+   lining up across every row, instead of a guessed fixed pixel width
+   that left a bigger gap than the longest label actually needed. */
+.source-legend-table{display:grid;grid-template-columns:max-content 1fr;column-gap:18px;row-gap:14px;align-items:center}
+.legend-row{display:contents}
+.legend-badge{display:inline-flex;align-items:center;gap:7px;width:fit-content;white-space:nowrap;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500}
+.legend-badge.gov{background:var(--gov-bg);color:var(--gov);border:1px solid var(--gov-border)}
+.legend-badge.tp{background:var(--tp-bg);color:var(--tp);border:1px solid var(--tp-border)}
+.legend-badge.ai{background:var(--ai-bg);color:var(--ai);border:1px solid var(--ai-border)}
+.legend-badge.logic{background:var(--logic-bg);color:var(--logic);border:1px solid var(--logic-border)}
+.legend-dot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;font-family:var(--fm);color:#fff;flex-shrink:0}
+.legend-badge.gov .legend-dot{background:var(--gov)}
+.legend-badge.tp .legend-dot{background:var(--tp)}
+.legend-badge.ai .legend-dot{background:var(--ai)}
+.legend-badge.logic .legend-dot{background:var(--logic)}
+.legend-desc{font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.legend-intro{font-size:13.5px;line-height:1.65;color:var(--ink2);margin-bottom:20px}
+@media(max-width:560px){.source-legend-table{grid-template-columns:1fr}}
 
-/* report sections */
-.r-section{margin-bottom:36px}
+/* report + upload layout: main column + sticky jump-to-section nav,
+   separated by a vertical divider line (no boxed border around the nav) */
+.report-layout{display:flex;align-items:flex-start}
+.report-layout .report-wrap{flex:1;min-width:0;margin:0}
+.section-nav{position:sticky;top:16px;width:200px;flex-shrink:0;margin-left:24px;padding:4px 0 4px 24px;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:2px}
+.section-nav-label{font-family:var(--fm);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);padding:4px 10px 10px}
+.section-nav a{display:flex;align-items:center;gap:9px;font-family:var(--ff);font-size:13px;font-weight:500;color:var(--ink2);padding:8px 10px;border-radius:var(--r2);text-decoration:none;border-left:3px solid transparent;transition:color .12s,background .12s,border-color .12s}
+.section-nav a i{font-size:15px;color:var(--ink3);flex-shrink:0;transition:color .12s}
+.section-nav a:hover{background:var(--bg2);color:var(--ink)}
+.section-nav a.active{color:var(--brand);border-left-color:var(--brand);background:var(--brand-bg)}
+.section-nav a.active i{color:var(--brand)}
+@media(max-width:860px){.section-nav{display:none}}
+
+/* report sections — separated by a bottom divider line, same pattern as .report-hero */
+.r-section{margin-bottom:44px;padding-bottom:28px;border-bottom:1px solid var(--border);scroll-margin-top:28px}
 .r-section-title{font-size:18px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:10px}
 .r-section-title i{font-size:20px;color:var(--brand)}
 .r-section-sub{font-size:13px;color:var(--ink3);margin-bottom:18px;font-family:var(--fm)}
@@ -163,8 +220,8 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .dc-label{font-size:12px;color:var(--ink3)}
 .dc-body{padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .dc-badge{font-family:var(--fm);font-size:10px;letter-spacing:.05em;padding:3px 10px;border-radius:20px;white-space:nowrap;margin-left:auto;flex-shrink:0;margin-top:2px}
-.b-req{background:var(--danger-bg);color:var(--danger)}
-.b-cond{background:var(--warn-bg);color:var(--warn)}
+.b-req{background:var(--danger);color:#fff}
+.b-cond{background:var(--warn);color:#fff}
 
 /* visual timeline */
 .vtl-wrapper{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
@@ -272,30 +329,65 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .sc-field-row+.sc-field-row{border-top:1px solid rgba(0,0,0,.06)}
 .sc-action{font-family:var(--ff);font-size:12px;font-weight:500;color:var(--brand);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .sc-action:hover{color:var(--accent)}
+
+/* source-type tooltip bubble (hover/focus explanation for G/T/L/AI dots).
+   Positioned in JS and appended to <body> (not a per-dot ::after) so it's
+   never clipped by an ancestor's overflow — e.g. .panels-viewport, which
+   scrolls vertically and (per the CSS overflow spec, an axis left
+   "visible" while the other isn't gets forced to "auto" too) therefore
+   also clips horizontally, which cut off any dot-centered bubble that
+   extended past its left/right edge. */
+[data-tip]{cursor:help}
+.src-tip{
+  position:fixed;z-index:300;
+  background:var(--ink);color:#fff;font-family:var(--ff);font-size:11.5px;
+  line-height:1.4;padding:8px 10px;border-radius:var(--r2);
+  max-width:240px;white-space:normal;text-align:left;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:0;pointer-events:none;
+  transform:translateY(4px);transition:opacity .12s,transform .12s;
+}
+.src-tip.visible{opacity:1;transform:translateY(0)}
+.src-tip-arrow{position:absolute;width:0;height:0;border:6px solid transparent;left:50%;margin-left:-6px}
+.src-tip[data-placement="top"] .src-tip-arrow{bottom:-12px;border-top-color:var(--ink)}
+.src-tip[data-placement="bottom"] .src-tip-arrow{top:-12px;border-bottom-color:var(--ink)}
 </style>
 </head>
 <body>
 <div class="shell">
-  <div class="topbar">
-    <div class="logo">buero<em>kratie</em><span class="logo-dot"></span>ai</div>
+  <div class="app-header">
+    <div class="topbar">
+      <div class="logo">buero<em>kratie</em><span class="logo-dot"></span>ai</div>
+      <div class="topbar-actions" id="topbar-actions">
+        <div class="topbar-actions" id="authSlot"></div>
+        <button class="btn-ghost" id="startOverBtn" onclick="confirmResetAll()"><i class="ti ti-refresh"></i>Start over</button>
+      </div>
+    </div>
+
+    <div class="tab-nav">
+      <button class="tnav on" id="tab0" onclick="showTab(0)">
+        <span class="tnav-num" id="tn0">1</span> Tell us about you
+      </button>
+      <button class="tnav" id="tab1" onclick="showTab(1)">
+        <span class="tnav-num" id="tn1">2</span> Your personal report
+      </button>
+      <button class="tnav" id="tab2" onclick="showTab(2)">
+        <span class="tnav-num" id="tn2">3</span> Check my documents
+      </button>
+    </div>
   </div>
 
-  <div class="tab-nav">
-    <button class="tnav on" id="tab0" onclick="showTab(0)">
-      <span class="tnav-num" id="tn0">1</span> Tell us about you
-    </button>
-    <button class="tnav" id="tab1" onclick="showTab(1)">
-      <span class="tnav-num" id="tn1">2</span> Your personal report
-    </button>
-    <button class="tnav" id="tab2" onclick="showTab(2)">
-      <span class="tnav-num" id="tn2">3</span> Check my documents
-    </button>
-  </div>
-
+  <div class="panels-viewport">
   <!-- PANEL 1: CHAT INTAKE -->
   <div class="panel on" id="panel0">
     <div class="chat-layout">
       <div class="chat-main">
+        <div class="resume-banner" id="resumeBanner" style="display:none">
+          <div class="resume-banner-text">Welcome back — resume your saved report?</div>
+          <div class="resume-banner-actions">
+            <button class="btn-p btn-p-inline" onclick="resumeSavedProfile(window._pendingResume)">Resume</button>
+            <button class="btn-ghost" onclick="declineResume()">Start fresh</button>
+          </div>
+        </div>
         <div class="chat-thread" id="chatThread">
           <!-- populated by JS -->
         </div>
@@ -304,7 +396,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
           <button class="csend" id="mainSend" onclick="handleSend()" aria-label="Send"><i class="ti ti-send"></i></button>
         </div>
       </div>
-      <div style="display:flex;flex-direction:column;height:100%">
+      <div style="display:flex;flex-direction:column;height:100%;min-height:0">
         <div class="profile-sidebar" style="flex:1">
           <div class="ps-title">Profile so far</div>
           <div id="profile-fields"></div>
@@ -320,6 +412,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 
   <!-- PANEL 2: REPORT + UPLOAD -->
   <div class="panel" id="panel1">
+    <div class="report-layout">
     <div class="report-wrap">
 
       <div class="report-hero">
@@ -334,15 +427,15 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       </div>
 
       <!-- LEGEND -->
-      <div class="source-legend">
-        <div class="sl-item sl-gov"><div class="sl-dot">G</div>Government / official source</div>
-        <div class="sl-item sl-tp"><div class="sl-dot">T</div>Third-party / community advice</div>
-        <div class="sl-item sl-logic"><div class="sl-dot">L</div>Decision logic (rule-based, not AI)</div>
-        <div class="sl-item sl-ai"><div class="sl-dot">AI</div>AI-generated summary</div>
+      <div class="r-section" id="section-legend">
+        <div class="r-section-title"><i class="ti ti-certificate"></i>How this guidance is sourced</div>
+        <div class="r-section-sub">Built from official sources, real applicant experience, and a deterministic rule engine</div>
+        <p class="legend-intro">This guidance combines information pulled directly from official government sources with real experiences shared by people who have already been through this exact process — then runs both through a deterministic, rule-based decision engine (not AI) to build your personalised checklist. Each note below is colour-coded to show exactly where it came from, with full source links included throughout for complete transparency.</p>
+        <div class="source-legend-table" id="source-legend-list"><!-- populated by JS --></div>
       </div>
 
       <!-- CRITICAL ALERTS -->
-      <div class="r-section">
+      <div class="r-section" id="section-critical-alerts">
         <div class="r-section-title" id="critical-alerts-title"><i class="ti ti-alert-triangle"></i>Critical alerts</div>
         <div class="r-section-sub">Items specific to your situation that you must act on immediately</div>
         <div id="critical-alerts"></div>
@@ -350,20 +443,20 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       <!-- PRACTICAL NEXT STEPS (from process_steps — always shown, this is
            the only useful output for countries like France with no
            visa/residence-permit checklist) -->
-      <div class="r-section">
+      <div class="r-section" id="section-process-steps">
         <div class="r-section-title"><i class="ti ti-route"></i>Practical next steps</div>
         <div class="r-section-sub">What to actually do, in order</div>
         <div class="doc-grid" id="process-steps-list"></div>
       </div>
       <!-- DOCUMENT CHECKLIST -->
-      <div class="r-section">
+      <div class="r-section" id="section-document-checklist">
         <div class="r-section-title"><i class="ti ti-checklist"></i>Document checklist</div>
         <div class="r-section-sub">All documents you must bring to your visa appointment</div>
         <div class="doc-grid" id="document-checklist-list"></div>
       </div>
 
       <!-- TIMELINE -->
-      <div class="r-section">
+      <div class="r-section" id="section-timeline">
         <div class="r-section-title"><i class="ti ti-calendar-time"></i>Your personalised timeline</div>
         <div class="r-section-sub" id="timeline-sub">Based on your answers</div>
 
@@ -398,41 +491,90 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
         </button>
       </div>
     </div>
-  </div>
+    </div>
+    <nav class="section-nav" id="section-nav-1">
+      <div class="section-nav-label">On this page</div>
+      <a href="#section-legend" data-target="section-legend"><i class="ti ti-certificate"></i>How this is sourced</a>
+      <a href="#section-critical-alerts" data-target="section-critical-alerts"><i class="ti ti-alert-triangle"></i>Critical alerts</a>
+      <a href="#section-process-steps" data-target="section-process-steps"><i class="ti ti-route"></i>Practical next steps</a>
+      <a href="#section-document-checklist" data-target="section-document-checklist"><i class="ti ti-checklist"></i>Document checklist</a>
+      <a href="#section-timeline" data-target="section-timeline"><i class="ti ti-calendar-time"></i>Timeline</a>
+    </nav>
+    </div>
   </div>
 
   <!-- PANEL 3: CHECK MY DOCUMENTS -->
   <div class="panel" id="panel2">
+    <div class="report-layout">
     <div class="report-wrap">
       <div class="report-hero" style="margin-bottom:24px;padding-bottom:20px">
         <h1 style="font-size:22px" id="upload-title">Check my documents</h1>
         <p class="summary" id="upload-summary">Upload whatever you already have — it's fine if some are still missing. We'll check what you upload and show a readiness score; you can always come back and add more later.</p>
       </div>
-      <div class="drop-zone" id="bulk-drop-zone">
-        <i class="ti ti-upload"></i>
-        <div class="dz-title">Drop all your documents here, or click to choose files</div>
-        <div class="dz-sub">We'll identify each one and place it below automatically</div>
-        <input type="file" id="bulk-file-input" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none" />
-      </div>
-      <div class="unmatched-list" id="unmatched-list"></div>
-      <div class="doc-grid" id="upload-list"></div>
-      <div style="margin-top:24px" id="review-btn-wrap">
-        <button class="btn-p" id="reviewBtn" onclick="submitReview()">
-          <i class="ti ti-shield-check"></i> Review my documents
-        </button>
-      </div>
-      <div id="readiness-score" style="display:none;margin-top:24px"></div>
-      <div class="status-grid" id="status-grid"></div>
 
-      <div class="r-section" id="post-arrival-section" style="display:none;margin-top:40px;padding-top:28px;border-top:1px solid var(--border)">
+      <div class="r-section" id="section-upload">
+        <div class="r-section-title"><i class="ti ti-upload"></i>Upload your documents</div>
+        <div class="r-section-sub">Drop everything at once, or upload one at a time</div>
+        <div class="drop-zone" id="bulk-drop-zone">
+          <i class="ti ti-upload"></i>
+          <div class="dz-title">Drop all your documents here, or click to choose files</div>
+          <div class="dz-sub">We'll identify each one and place it below automatically</div>
+          <input type="file" id="bulk-file-input" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none" />
+        </div>
+        <div class="unmatched-list" id="unmatched-list"></div>
+        <div class="doc-grid" id="upload-list"></div>
+        <div style="margin-top:24px" id="review-btn-wrap">
+          <button class="btn-p" id="reviewBtn" onclick="submitReview()">
+            <i class="ti ti-shield-check"></i> Review my documents
+          </button>
+        </div>
+      </div>
+
+      <div class="r-section" id="section-results" style="display:none">
+        <div class="r-section-title"><i class="ti ti-shield-check"></i>Review results</div>
+        <div class="r-section-sub">Your readiness score and detailed findings</div>
+        <div id="readiness-score" style="display:none"></div>
+        <div class="status-grid" id="status-grid"></div>
+      </div>
+
+      <div class="r-section" id="post-arrival-section" style="display:none">
         <div class="r-section-title"><i class="ti ti-calendar-event"></i>After you register in Germany</div>
         <div class="r-section-sub">You can't get these until you've arrived — nothing to upload here yet, just so you know what's coming</div>
         <div class="doc-grid" id="post-arrival-list"></div>
       </div>
     </div>
+    <nav class="section-nav" id="section-nav-2">
+      <div class="section-nav-label">On this page</div>
+      <a href="#section-upload" data-target="section-upload"><i class="ti ti-upload"></i>Upload documents</a>
+      <a href="#section-results" data-target="section-results"><i class="ti ti-shield-check"></i>Review results</a>
+      <a href="#post-arrival-section" data-target="post-arrival-section"><i class="ti ti-calendar-event"></i>After you register</a>
+    </nav>
+    </div>
+  </div>
   </div>
 
 </div>
+
+<!-- LOGIN / SIGN UP MODAL -->
+<div class="modal-overlay" id="authModalOverlay" onclick="if(event.target===this) closeAuthModal()">
+  <div class="modal">
+    <h2 id="authModalTitle">Log in</h2>
+    <div class="modal-sub" id="authModalSub">Access your saved report from any device.</div>
+    <div class="modal-demo-note">Demo environment — account data may reset periodically.</div>
+    <label for="authEmail">Email</label>
+    <input class="cinp" id="authEmail" type="email" autocomplete="email" />
+    <label for="authPassword">Password</label>
+    <input class="cinp" id="authPassword" type="password" autocomplete="current-password" />
+    <div class="modal-error" id="authModalError"></div>
+    <div class="modal-actions">
+      <button class="btn-p" id="authSubmitBtn" onclick="handleAuthSubmit()">Log in</button>
+    </div>
+    <div class="modal-toggle" id="authModalToggle">
+      No account? <a onclick="switchAuthMode()">Sign up</a>
+    </div>
+  </div>
+</div>
+
 <script>
 // ---------- CONFIG ----------
 // Relative, not hardcoded to localhost: this page is now served by the
@@ -471,6 +613,109 @@ function questionFor(attrId) {
   return QUESTION_BANK[attrId] || { text: "Please provide: " + attrId.replace(/_/g, " "), type: "text", shortLabel: attrId.replace(/_/g, " ") };
 }
 
+// ---------- SOURCE TOOLTIPS ----------
+// Single source of truth for the "what does this color mean" explanations —
+// shared by the "What the colours mean" legend section (rendered from
+// these same maps, see renderSourceLegend) and every dynamically-generated
+// .src-block across the report/upload render functions below.
+const SOURCE_ORDER = ['gov', 'tp', 'logic', 'ai'];
+const SOURCE_SHORT = { gov: 'G', tp: 'T', ai: 'AI', logic: 'L' };
+const SOURCE_TIPS = {
+  gov:   "Pulled directly from an official government source (embassy, ministry, or consulate).",
+  tp:    "Based on community reports and real applicants' experiences — not an official source.",
+  ai:    "Generated by AI, summarizing the sources above. Verify anything critical yourself.",
+  logic: "Determined by this app's own rule-based decision logic — not AI, not a source document.",
+};
+const SOURCE_LABELS = {
+  gov: "Government / official source", tp: "Third-party / community advice",
+  ai: "AI-generated summary", logic: "Decision logic (rule-based, not AI)",
+};
+function sourceKeyFromHost(classList){
+  if (classList.contains('sb-gov')) return 'gov';
+  if (classList.contains('sb-tp')) return 'tp';
+  if (classList.contains('sb-ai')) return 'ai';
+  if (classList.contains('sb-logic')) return 'logic';
+  return null;
+}
+// Static — doesn't depend on guidance data, so it's rendered once at
+// startup rather than from inside renderGuidanceReport.
+function renderSourceLegend(){
+  const list = document.getElementById('source-legend-list');
+  if (!list) return;
+  list.innerHTML = SOURCE_ORDER.map(key => `
+    <div class="legend-row">
+      <div class="legend-badge ${key}"><div class="legend-dot">${SOURCE_SHORT[key]}</div>${SOURCE_LABELS[key]}</div>
+      <div class="legend-desc">${SOURCE_TIPS[key]}</div>
+    </div>`).join('');
+}
+// Single shared tooltip bubble appended to <body> and positioned via JS on
+// hover/focus — not a per-dot CSS ::after — so it's never clipped by an
+// ancestor's overflow (see the .src-tip CSS comment) and always stays
+// inside the viewport, flipping below and clamping horizontally as needed.
+let srcTipEl = null, srcTipArrowEl = null;
+function ensureSrcTipEl(){
+  if (srcTipEl) return;
+  srcTipEl = document.createElement('div');
+  srcTipEl.className = 'src-tip';
+  srcTipEl.setAttribute('role', 'tooltip');
+  srcTipArrowEl = document.createElement('div');
+  srcTipArrowEl.className = 'src-tip-arrow';
+  const textEl = document.createElement('div');
+  textEl.className = 'src-tip-text';
+  srcTipEl.appendChild(textEl);
+  srcTipEl.appendChild(srcTipArrowEl);
+  document.body.appendChild(srcTipEl);
+}
+function showSrcTip(target){
+  ensureSrcTipEl();
+  srcTipEl.querySelector('.src-tip-text').textContent = target.getAttribute('data-tip');
+  srcTipEl.classList.add('visible');
+
+  const margin = 8;
+  const rect = target.getBoundingClientRect();
+  const tipRect = srcTipEl.getBoundingClientRect();
+
+  let left = rect.left + rect.width / 2 - tipRect.width / 2;
+  left = Math.max(margin, Math.min(left, window.innerWidth - tipRect.width - margin));
+
+  let top = rect.top - tipRect.height - 10;
+  let placement = 'top';
+  if (top < margin) { top = rect.bottom + 10; placement = 'bottom'; }
+
+  srcTipEl.style.left = left + 'px';
+  srcTipEl.style.top = top + 'px';
+  srcTipEl.setAttribute('data-placement', placement);
+
+  // Keep the arrow pointing at the target even when the bubble itself had
+  // to shift to stay on-screen.
+  const arrowLeft = Math.max(12, Math.min(rect.left + rect.width / 2 - left, tipRect.width - 12));
+  srcTipArrowEl.style.left = arrowLeft + 'px';
+}
+function hideSrcTip(){
+  if (srcTipEl) srcTipEl.classList.remove('visible');
+}
+
+// Idempotent post-processor: tags every .src-block under `root` with a
+// hover/focus tooltip based on its own source-type class. The whole block
+// is the trigger area (not just the small corner icon) so the tooltip
+// appears when hovering anywhere over it, centered above the full box.
+// Safe to call repeatedly on re-render (e.g. every time a tab is revisited).
+function applySourceTooltips(root){
+  (root || document).querySelectorAll('.src-block').forEach(host => {
+    if (host.dataset.tipApplied) return;
+    const key = sourceKeyFromHost(host.classList);
+    if (!key) return;
+    host.setAttribute('data-tip', SOURCE_TIPS[key]);
+    host.setAttribute('aria-label', SOURCE_LABELS[key] + ': ' + SOURCE_TIPS[key]);
+    host.tabIndex = 0;
+    host.addEventListener('mouseenter', () => showSrcTip(host));
+    host.addEventListener('mouseleave', hideSrcTip);
+    host.addEventListener('focus', () => showSrcTip(host));
+    host.addEventListener('blur', hideSrcTip);
+    host.dataset.tipApplied = '1';
+  });
+}
+
 // ---------- STATE ----------
 let country = null;
 let targetDate = null;
@@ -478,6 +723,9 @@ let profile = {};
 let pendingAttrId = null;
 let pendingKind = null;   // 'country' | 'targetDate' | 'question'
 let pendingOptions = null;
+let loggedInUser = null;             // { email } | null
+let authMode = 'login';              // 'login' | 'signup' — which mode the auth modal is in
+window.previouslyProvidedDocIds = []; // doc_ids provided/reviewed in a prior session (see resumeSavedProfile)
 
 // ---------- CHAT UI HELPERS ----------
 function addMsg(who, html, chips){
@@ -693,8 +941,10 @@ async function askNext(){
     window.latestGuidance = data;
     addMsg('bot', 'Great — I have everything I need! Click below to view your report.');
     document.getElementById('proceedBtn').disabled = false;
+    autoSaveProfile({ latest_guidance: data });
     return;
   }
+  autoSaveProfile();
 
   pendingKind = 'question';
   const attrId = data.unanswered_questions[0];
@@ -876,6 +1126,7 @@ function renderGuidanceReport(data) {
 
   renderProcessSteps(data);
   renderTimeline(data);
+  applySourceTooltips(document.getElementById('panel1'));
 }
 
 // ---------- REVIEW (Path 2) ----------
@@ -996,7 +1247,14 @@ function renderUploadSection(data) {
     const label = document.createElement('span');
     label.className = 'file-label';
     label.id = 'file-label-' + docId;
-    label.textContent = 'No file chosen';
+    // The actual file is never kept server-side, so a resumed session
+    // can only show "this was provided before" — re-attach to re-verify.
+    if ((window.previouslyProvidedDocIds || []).includes(docId)) {
+      label.textContent = 'Previously provided — re-upload to verify';
+      label.classList.add('file-label-prev');
+    } else {
+      label.textContent = 'No file chosen';
+    }
 
     uploadRow.appendChild(input);
     uploadRow.appendChild(btn);
@@ -1007,6 +1265,7 @@ function renderUploadSection(data) {
   });
 
   renderPostArrivalList(postArrivalReqs);
+  applySourceTooltips(document.getElementById('panel2'));
 }
 
 // Simple, read-only reminder list — no upload controls, since the applicant
@@ -1019,9 +1278,11 @@ function renderPostArrivalList(reqs) {
 
   if (!reqs.length) {
     section.style.display = 'none';
+    window.sectionNav2 && window.sectionNav2.refresh();
     return;
   }
   section.style.display = '';
+  window.sectionNav2 && window.sectionNav2.refresh();
 
   reqs.forEach(function(req, i) {
     const primary = req.fulfill_with[0];
@@ -1056,6 +1317,7 @@ function assignDocFile(docId, file) {
   const label = document.getElementById(`file-label-${docId}`);
   if (label) {
     label.textContent = file.name;
+    label.classList.remove('file-label-prev');
     label.classList.add('has-file');
   }
   const btn = document.getElementById(`btn-upload-${docId}`);
@@ -1557,6 +1819,9 @@ async function submitReview() {
     serverDocLabels = data.document_labels || {};
     renderReadinessScore(data, totalUploaded, totalRequired);
     renderReviewReport(data, totalUploaded);
+    document.getElementById('section-results').style.display = '';
+    window.sectionNav2 && window.sectionNav2.refresh();
+    autoSaveProfile({ last_check: data, provided_doc_ids: Object.keys(docFiles) });
   } finally {
     btn.disabled = false;
     btn.innerHTML = originalHtml;
@@ -1778,12 +2043,224 @@ function openVtlDetail(idx, wrap) {
 
   document.getElementById('vtl-detail').classList.add('open');
   document.getElementById('vtl-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  applySourceTooltips(document.getElementById('vtl-detail'));
 }
 
 function closeVtlDetail() {
   if (vtlActive) vtlActive.classList.remove('active');
   vtlActive = null;
   document.getElementById('vtl-detail').classList.remove('open');
+}
+
+// ---------- ACCOUNTS: auth modal ----------
+function openAuthModal(mode){
+  authMode = mode || 'login';
+  updateAuthModalMode();
+  document.getElementById('authEmail').value = '';
+  document.getElementById('authPassword').value = '';
+  document.getElementById('authModalError').classList.remove('show');
+  document.getElementById('authModalOverlay').classList.add('open');
+}
+function closeAuthModal(){
+  document.getElementById('authModalOverlay').classList.remove('open');
+}
+function switchAuthMode(){
+  authMode = authMode === 'login' ? 'signup' : 'login';
+  updateAuthModalMode();
+}
+function updateAuthModalMode(){
+  const isLogin = authMode === 'login';
+  document.getElementById('authModalTitle').textContent = isLogin ? 'Log in' : 'Sign up';
+  document.getElementById('authModalSub').textContent = isLogin
+    ? 'Access your saved report from any device.'
+    : 'Save your answers and report so you can continue later.';
+  document.getElementById('authSubmitBtn').textContent = isLogin ? 'Log in' : 'Sign up';
+  document.getElementById('authModalToggle').innerHTML = isLogin
+    ? 'No account? <a onclick="switchAuthMode()">Sign up</a>'
+    : 'Already have an account? <a onclick="switchAuthMode()">Log in</a>';
+}
+async function handleAuthSubmit(){
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const errEl = document.getElementById('authModalError');
+  errEl.classList.remove('show');
+  if (!email || !password) {
+    errEl.textContent = 'Please enter an email and password.';
+    errEl.classList.add('show');
+    return;
+  }
+  const endpoint = authMode === 'login' ? '/api/login' : '/api/signup';
+  try {
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errEl.textContent = data.error || 'Something went wrong.';
+      errEl.classList.add('show');
+      return;
+    }
+    closeAuthModal();
+    onAuthSuccess(data);
+  } catch (e) {
+    errEl.textContent = 'Network error — please try again.';
+    errEl.classList.add('show');
+  }
+}
+function onAuthSuccess(data){
+  loggedInUser = { email: data.email };
+  updateAuthUI();
+  if (hasSavedProgress(data)) showResumeBanner(data);
+}
+function updateAuthUI(){
+  const authSlot = document.getElementById('authSlot');
+  if (!authSlot) return;
+  authSlot.innerHTML = loggedInUser
+    ? `<span class="auth-status">Signed in as ${loggedInUser.email}</span>`
+      + `<button class="btn-ghost" onclick="handleLogout()"><i class="ti ti-logout"></i>Log out</button>`
+    : `<button class="btn-ghost" onclick="openAuthModal('login')"><i class="ti ti-login"></i>Log in</button>`;
+}
+async function handleLogout(){
+  await fetch(`${API_BASE}/api/logout`, { method: 'POST' }).catch(() => {});
+  loggedInUser = null;
+  updateAuthUI();
+}
+
+// ---------- ACCOUNTS: auto-save + resume ----------
+// Fire-and-forget partial-update save, only while logged in. Called after
+// every /guidance turn (including partial, in-progress answers — so
+// closing the tab mid-questionnaire never loses progress) and every
+// /check run.
+function autoSaveProfile(extra){
+  if (!loggedInUser) return;
+  const body = Object.assign({ country, target_date: targetDate, profile }, extra || {});
+  fetch(`${API_BASE}/api/profile/save`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).then(res => {
+    // A 401 here means the session went stale server-side (e.g. the demo
+    // DB reset) — fetch() doesn't reject on this, it resolves normally, so
+    // without this check saves would silently stop working with no
+    // indication to the user. Flip the UI back to "Log in" instead.
+    if (res.status === 401) { loggedInUser = null; updateAuthUI(); }
+  }).catch(() => {});
+}
+function hasSavedProgress(data){
+  return !!(data.country || data.latest_guidance || (data.profile && Object.keys(data.profile).length > 0));
+}
+function showResumeBanner(data){
+  window._pendingResume = data;
+  document.getElementById('resumeBanner').style.display = 'flex';
+}
+function declineResume(){
+  document.getElementById('resumeBanner').style.display = 'none';
+  window._pendingResume = null;
+}
+function resumeSavedProfile(data){
+  if (!data) return;
+  document.getElementById('resumeBanner').style.display = 'none';
+
+  country = data.country || null;
+  targetDate = data.target_date || null;
+  profile = data.profile || {};
+  window.latestGuidance = data.latest_guidance || null;
+  window.previouslyProvidedDocIds = data.provided_doc_ids || [];
+
+  renderProfileSidebar();
+
+  if (window.latestGuidance) {
+    document.getElementById('proceedBtn').disabled = false;
+    showTab(1);
+    return;
+  }
+  if (!country) askCountry();
+  else if (!targetDate) askTargetDate();
+  else askNext();
+}
+// Runs once on page load, before the chat starts: checks for an existing
+// session so a returning visitor doesn't have to log in again, and offers
+// to resume saved progress rather than silently overwriting it.
+async function initAuth(){
+  updateAuthUI(); // renders the logged-out "Log in" button immediately; may be replaced below
+  try {
+    const res = await fetch(`${API_BASE}/api/me`);
+    const data = await res.json();
+    if (!data.email) { askCountry(); return; }
+    loggedInUser = { email: data.email };
+    updateAuthUI();
+    if (hasSavedProgress(data)) showResumeBanner(data);
+    else askCountry();
+  } catch (e) {
+    askCountry(); // fail open — behave like a logged-out visitor
+  }
+}
+
+// ---------- RESET / START OVER ----------
+function confirmResetAll(){
+  if (!confirm('Start over? This will clear your answers, report, and document upload progress.')) return;
+  resetAll();
+}
+function resetAll(){
+  if (loggedInUser) {
+    fetch(`${API_BASE}/api/profile/clear`, { method: 'POST' }).catch(() => {});
+  }
+
+  // ---- state ----
+  country = null;
+  targetDate = null;
+  pendingAttrId = null;
+  pendingKind = null;
+  pendingOptions = null;
+  profile = {};
+  window.latestGuidance = null;
+  window.previouslyProvidedDocIds = [];
+  vtlItems = [];
+  vtlActive = null;
+  Object.keys(docFiles).forEach(k => delete docFiles[k]);
+  totalRequired = 0;
+  currentUploadReqs = [];
+  serverDocLabels = {};
+
+  // ---- tab 1: chat ----
+  document.getElementById('resumeBanner').style.display = 'none';
+  window._pendingResume = null;
+  document.getElementById('chatThread').innerHTML = '';
+  document.getElementById('mainInp').value = '';
+  document.getElementById('proceedBtn').disabled = true;
+
+  // ---- tab 2: report ----
+  document.getElementById('rh-applicant').textContent = 'Applicant';
+  document.getElementById('rh-country').textContent = '—';
+  document.getElementById('rh-target').textContent = '—';
+  document.getElementById('rh-generated').textContent = '—';
+  document.getElementById('rh-title').textContent = 'Visa Guidance';
+  document.getElementById('rh-summary').textContent = '';
+  document.getElementById('critical-alerts-title').innerHTML = '<i class="ti ti-alert-triangle"></i>Critical alerts';
+  document.getElementById('critical-alerts').innerHTML = '';
+  document.getElementById('process-steps-list').innerHTML = '';
+  document.getElementById('document-checklist-list').innerHTML = '';
+  document.querySelectorAll('#vtl-scroll .vtl-dot-wrap, #vtl-scroll .vtl-arrival').forEach(el => el.remove());
+  document.getElementById('vtl-rail').innerHTML = '';
+  document.getElementById('vtl-detail').classList.remove('open');
+
+  // ---- tab 3: documents ----
+  document.getElementById('upload-list').innerHTML = '';
+  document.getElementById('unmatched-list').innerHTML = '';
+  document.getElementById('readiness-score').innerHTML = '';
+  document.getElementById('readiness-score').style.display = 'none';
+  document.getElementById('status-grid').innerHTML = '';
+  document.getElementById('section-results').style.display = 'none';
+  document.getElementById('post-arrival-list').innerHTML = '';
+  document.getElementById('post-arrival-section').style.display = 'none';
+
+  window.sectionNav1 && window.sectionNav1.refresh();
+  window.sectionNav2 && window.sectionNav2.refresh();
+
+  showTab(0);
+  askCountry();
 }
 
 // ---------- TABS ----------
@@ -1811,19 +2288,105 @@ function showTab(i){
         <div class="src-icon">AI</div>
         Please complete the questionnaire in Tab 1 first to see your document checklist here.
       </div>`;
+      applySourceTooltips(document.getElementById('panel2'));
     }
   }
-  window.scrollTo(0,0);
+  // Nav link visibility depends on `offsetParent`, which is null while a
+  // panel is hidden (display:none) — re-check now that panel `i` is shown,
+  // since the very first refresh() (at page load, run from inside a
+  // hidden panel) would otherwise leave every link hidden permanently.
+  window.sectionNav1 && window.sectionNav1.refresh();
+  window.sectionNav2 && window.sectionNav2.refresh();
+  document.querySelector('.panels-viewport').scrollTop = 0;
+}
+
+// ---------- SECTION NAV (jump-to-section sidebar + scroll-spy) ----------
+// `.panels-viewport` is the real scrolling ancestor (see shell layout CSS),
+// not `window`. Active-link detection uses a simple scroll-position probe
+// (classic scrollspy: the active section is the last one whose top has
+// crossed a line near the top of the viewport) rather than
+// IntersectionObserver — it's easier to reason about for short/variable-
+// height sections and naturally keeps the last section active all the way
+// to the bottom of the scroll container, instead of depending on tuned
+// rootMargin percentages.
+function initSectionNav(navId){
+  const nav = document.getElementById(navId);
+  const viewport = document.querySelector('.panels-viewport');
+  if (!nav || !viewport) return null;
+  const links = Array.from(nav.querySelectorAll('a[data-target]'));
+
+  function visibleLinks(){
+    return links.filter(l => l.style.display !== 'none');
+  }
+
+  function setActive(targetId){
+    links.forEach(l => l.classList.toggle('active', l.dataset.target === targetId));
+  }
+
+  function updateActive(){
+    const vLinks = visibleLinks();
+    if (!vLinks.length) return;
+
+    // Classic scrollspy edge case: if the last section is short, the
+    // viewport can hit its max scrollTop before that section's top ever
+    // reaches the probe line (it physically can't scroll any further) —
+    // without this, clicking its nav link scrolls there but never lights
+    // up until a second, no-op click re-sets it. When scrolled to the
+    // bottom, just force the last visible link active.
+    if (viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 2) {
+      setActive(vLinks[vLinks.length - 1].dataset.target);
+      return;
+    }
+
+    const probe = viewport.getBoundingClientRect().top + 32;
+    let current = null;
+    vLinks.forEach(link => {
+      const target = document.getElementById(link.dataset.target);
+      if (target && target.getBoundingClientRect().top <= probe) current = link;
+    });
+    if (!current) current = vLinks[0];
+    setActive(current.dataset.target);
+  }
+
+  function refresh(){
+    links.forEach(link => {
+      const target = document.getElementById(link.dataset.target);
+      link.style.display = (target && target.offsetParent !== null) ? '' : 'none';
+    });
+    updateActive();
+  }
+
+  let ticking = false;
+  viewport.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { updateActive(); ticking = false; });
+  });
+
+  links.forEach(link => {
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.getElementById(link.dataset.target);
+      setActive(link.dataset.target); // instant feedback, don't wait on scroll-spy to catch up
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  refresh();
+  return { refresh };
 }
 
 // ---------- START ----------
 window.addEventListener('load', () => {
-  setTimeout(askCountry, 300);
+  setTimeout(initAuth, 300);
 });
 document.getElementById('mainInp').addEventListener('keydown', e => {
   if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
 });
 initBulkUploadZone();
+renderSourceLegend();
+window.sectionNav1 = initSectionNav('section-nav-1');
+window.sectionNav2 = initSectionNav('section-nav-2');
 </script>
 </body>
 </html>
