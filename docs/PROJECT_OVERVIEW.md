@@ -58,7 +58,7 @@ scanned under the convention `filename stem == doc_id` (e.g. `passport.pdf` →
   "category": 2,
   "category_label": "No visa required, residence permit required",
   "applicable_requirements": {"student_visa": false, "residence_permit": true, "...": "..."},
-  "requirements": [{"requirement_id": "health_insurance", "label": "...", "fulfill_with": [{"doc_id": "public_gkv", "label": "...", "source": "...", "how_to_obtain": "...", "timeline": {...}, "is_conditional": true}], "post_arrival_only": false}],
+  "requirements": [{"requirement_id": "health_insurance", "label": "...", "fulfill_with": [{"doc_id": "public_gkv", "label": "...", "source": "...", "how_to_obtain": "...", "timeline": {...}, "is_conditional": true}], "post_arrival_only": false, "conditions": [{"rule": "age_at_enrollment < 30", "explanation": "age at enrollment is 24 (under 30)"}]}],
   "process_steps": [{"id": "...", "sequence": 1, "label": "...", "phase": "pre_departure|post_arrival", "when": "...", "official_wait": "...", "official_source": "...", "real_world_notes": "...", "community_source": "..."}],
   "unanswered_questions": ["funding_source"]
 }
