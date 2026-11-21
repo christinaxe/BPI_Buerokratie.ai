@@ -125,8 +125,8 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 /* source legend — a dedicated section: colored badge on the left,
    its explanation on the right, aligned like a table */
 .source-legend-table{display:flex;flex-direction:column;gap:14px}
-.legend-row{display:grid;grid-template-columns:230px 1fr;gap:20px;align-items:center}
-.legend-badge{display:inline-flex;align-items:center;gap:7px;width:fit-content;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500}
+.legend-row{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:center}
+.legend-badge{display:inline-flex;align-items:center;gap:7px;width:fit-content;white-space:nowrap;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500}
 .legend-badge.gov{background:var(--gov-bg);color:var(--gov);border:1px solid var(--gov-border)}
 .legend-badge.tp{background:var(--tp-bg);color:var(--tp);border:1px solid var(--tp-border)}
 .legend-badge.ai{background:var(--ai-bg);color:var(--ai);border:1px solid var(--ai-border)}
@@ -137,7 +137,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .legend-badge.ai .legend-dot{background:var(--ai)}
 .legend-badge.logic .legend-dot{background:var(--logic)}
 .legend-desc{font-size:13.5px;line-height:1.6;color:var(--ink2)}
-.legend-intro{font-size:13.5px;line-height:1.65;color:var(--ink2);max-width:680px;margin-bottom:20px}
+.legend-intro{font-size:13.5px;line-height:1.65;color:var(--ink2);margin-bottom:20px}
 @media(max-width:560px){.legend-row{grid-template-columns:1fr}}
 
 /* report + upload layout: main column + sticky jump-to-section nav,
