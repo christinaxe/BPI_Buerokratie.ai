@@ -124,8 +124,13 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 
 /* source legend — a dedicated section: colored badge on the left,
    its explanation on the right, aligned like a table */
-.source-legend-table{display:flex;flex-direction:column;gap:14px}
-.legend-row{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:center}
+/* .legend-row uses display:contents so its two children (badge, desc)
+   become direct items of this single shared grid — that's what lets the
+   badge column auto-size to the widest badge (max-content) while still
+   lining up across every row, instead of a guessed fixed pixel width
+   that left a bigger gap than the longest label actually needed. */
+.source-legend-table{display:grid;grid-template-columns:max-content 1fr;column-gap:24px;row-gap:14px;align-items:center}
+.legend-row{display:contents}
 .legend-badge{display:inline-flex;align-items:center;gap:7px;width:fit-content;white-space:nowrap;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:500}
 .legend-badge.gov{background:var(--gov-bg);color:var(--gov);border:1px solid var(--gov-border)}
 .legend-badge.tp{background:var(--tp-bg);color:var(--tp);border:1px solid var(--tp-border)}
@@ -138,7 +143,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .legend-badge.logic .legend-dot{background:var(--logic)}
 .legend-desc{font-size:13.5px;line-height:1.6;color:var(--ink2)}
 .legend-intro{font-size:13.5px;line-height:1.65;color:var(--ink2);margin-bottom:20px}
-@media(max-width:560px){.legend-row{grid-template-columns:1fr}}
+@media(max-width:560px){.source-legend-table{grid-template-columns:1fr}}
 
 /* report + upload layout: main column + sticky jump-to-section nav,
    separated by a vertical divider line (no boxed border around the nav) */
