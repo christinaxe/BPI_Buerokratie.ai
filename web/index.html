@@ -30,6 +30,10 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .app-header{flex-shrink:0}
 .panels-viewport{flex:1;min-height:0;overflow-y:auto;padding-right:14px}
 .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);background:#fff}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.btn-ghost{font-family:var(--ff);font-size:12.5px;font-weight:500;padding:7px 14px;border-radius:var(--r2);border:1px solid var(--border2);background:#fff;color:var(--ink2);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .12s}
+.btn-ghost:hover{border-color:var(--ink3);color:var(--ink)}
+.btn-ghost i{font-size:14px}
 .logo{font-size:20px;font-weight:700;letter-spacing:-0.5px}
 .logo em{color:var(--brand);font-style:normal}
 .logo-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:2px;vertical-align:middle;margin-bottom:3px}
@@ -327,6 +331,9 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
   <div class="app-header">
     <div class="topbar">
       <div class="logo">buero<em>kratie</em><span class="logo-dot"></span>ai</div>
+      <div class="topbar-actions" id="topbar-actions">
+        <button class="btn-ghost" id="startOverBtn" onclick="confirmResetAll()"><i class="ti ti-refresh"></i>Start over</button>
+      </div>
     </div>
 
     <div class="tab-nav">
@@ -1974,6 +1981,70 @@ function closeVtlDetail() {
   if (vtlActive) vtlActive.classList.remove('active');
   vtlActive = null;
   document.getElementById('vtl-detail').classList.remove('open');
+}
+
+// ---------- RESET / START OVER ----------
+function confirmResetAll(){
+  if (!confirm('Start over? This will clear your answers, report, and document upload progress.')) return;
+  resetAll();
+}
+function resetAll(){
+  // `loggedInUser` doesn't exist until accounts are wired up — this is a
+  // no-op guard until then, and clears the saved server-side copy once it does.
+  if (typeof loggedInUser !== 'undefined' && loggedInUser) {
+    fetch(`${API_BASE}/api/profile/clear`, { method: 'POST' }).catch(() => {});
+  }
+
+  // ---- state ----
+  country = null;
+  targetDate = null;
+  pendingAttrId = null;
+  pendingKind = null;
+  pendingOptions = null;
+  profile = {};
+  window.latestGuidance = null;
+  vtlItems = [];
+  vtlActive = null;
+  Object.keys(docFiles).forEach(k => delete docFiles[k]);
+  totalRequired = 0;
+  currentUploadReqs = [];
+  serverDocLabels = {};
+
+  // ---- tab 1: chat ----
+  document.getElementById('chatThread').innerHTML = '';
+  document.getElementById('mainInp').value = '';
+  document.getElementById('proceedBtn').disabled = true;
+
+  // ---- tab 2: report ----
+  document.getElementById('rh-applicant').textContent = 'Applicant';
+  document.getElementById('rh-country').textContent = '—';
+  document.getElementById('rh-target').textContent = '—';
+  document.getElementById('rh-generated').textContent = '—';
+  document.getElementById('rh-title').textContent = 'Visa Guidance';
+  document.getElementById('rh-summary').textContent = '';
+  document.getElementById('critical-alerts-title').innerHTML = '<i class="ti ti-alert-triangle"></i>Critical alerts';
+  document.getElementById('critical-alerts').innerHTML = '';
+  document.getElementById('process-steps-list').innerHTML = '';
+  document.getElementById('document-checklist-list').innerHTML = '';
+  document.querySelectorAll('#vtl-scroll .vtl-dot-wrap, #vtl-scroll .vtl-arrival').forEach(el => el.remove());
+  document.getElementById('vtl-rail').innerHTML = '';
+  document.getElementById('vtl-detail').classList.remove('open');
+
+  // ---- tab 3: documents ----
+  document.getElementById('upload-list').innerHTML = '';
+  document.getElementById('unmatched-list').innerHTML = '';
+  document.getElementById('readiness-score').innerHTML = '';
+  document.getElementById('readiness-score').style.display = 'none';
+  document.getElementById('status-grid').innerHTML = '';
+  document.getElementById('section-results').style.display = 'none';
+  document.getElementById('post-arrival-list').innerHTML = '';
+  document.getElementById('post-arrival-section').style.display = 'none';
+
+  window.sectionNav1 && window.sectionNav1.refresh();
+  window.sectionNav2 && window.sectionNav2.refresh();
+
+  showTab(0);
+  askCountry();
 }
 
 // ---------- TABS ----------
