@@ -1717,6 +1717,23 @@ function makeReviewCard(kind, headerText, bodyLines, actionText, onAction) {
   return card;
 }
 
+// A `missing_documents` entry can be a one_of group's own doc_id (e.g.
+// "health_insurance_stage1_under30") rather than a concrete document — that
+// id disappears during guidance's alternative-expansion and never gets its
+// own upload row, only the first alternative (e.g. "pre_arranged_gkv")
+// does. Resolve a reported doc_id back to whichever row is actually
+// rendered for its requirement, via the requirement's pre-expansion
+// `doc_ids` list (see guidance.py).
+function uploadDocIdFor(reportedDocId) {
+  for (const req of currentUploadReqs) {
+    const primary = req.fulfill_with && req.fulfill_with[0];
+    if (!primary) continue;
+    if (primary.doc_id === reportedDocId) return primary.doc_id;
+    if ((req.doc_ids || []).includes(reportedDocId)) return primary.doc_id;
+  }
+  return reportedDocId;
+}
+
 // Scrolls to and opens the file picker for one document's upload row. This
 // is the only corrective action a review card can offer for a document the
 // user already supplied — uploaded files are never persisted server-side
@@ -1914,7 +1931,7 @@ function renderReviewReport(data, totalUploaded) {
         docLabel(docId) + ' is missing',
         ['This document was not uploaded. You’ll need it for your application.'],
         'Upload document →',
-        function() { var inp = document.getElementById('file-input-' + docId); if (inp) inp.click(); }
+        function() { focusUploadRow(uploadDocIdFor(docId)); }
       ));
     });
 

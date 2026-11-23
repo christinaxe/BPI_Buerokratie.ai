@@ -142,6 +142,15 @@ def build_guidance(
             "requirement_id": req_id,
             "label": label,
             "fulfill_with": fulfill_with,
+            # Pre-expansion doc ids for this requirement (before
+            # expand_alternatives() replaces a one_of umbrella doc with its
+            # leaf alternatives). A one_of group's own id — e.g.
+            # "health_insurance_stage1_under30" — never appears in
+            # fulfill_with, but is exactly what the deterministic engine
+            # reports in missing_documents when none of its alternatives are
+            # present. The frontend uses this to map that id back to the
+            # fulfill_with[0] row it actually rendered.
+            "doc_ids": [d.id for d in docs],
             "post_arrival_only": post_arrival_only,
             "conditions": conditions,
         })
