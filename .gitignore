@@ -21,10 +21,9 @@ htmlcov/
 # at test-setup time — keep binaries out of git
 tests/fixtures/applications/**/*.pdf
 
-# demo PDFs + manifests are produced by demo/generate_demo.py on demand
-# (python -m demo.generate_demo) — keep generated artifacts out of git
-demo/**/*.pdf
-demo/**/manifest.json
+# demo/clean and demo/broken are committed as static fixtures so the web
+# demo works without reportlab in production; re-run
+# `python -m demo.generate_demo` (needs the `demo` extra) to regenerate them
 
 # real official-form samples for local extraction testing — may contain
 # personal data (e.g. a real passport scan). NEVER commit these.

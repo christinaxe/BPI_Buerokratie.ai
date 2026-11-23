@@ -10,7 +10,7 @@ from flask import Flask, jsonify, request, send_from_directory, session
 from . import accounts
 from .accounts import AccountError
 from .classify import classify_file
-from .config import PROJECT_ROOT, SECRET_KEY, SECURE_COOKIES
+from .config import DEMO_DIR, PROJECT_ROOT, SECRET_KEY, SECURE_COOKIES
 from .guidance import requirement_doc_groups
 from .llm.client import LMStudioConfigError
 from .manifest import ManifestError
@@ -59,6 +59,19 @@ def index():
     # one service, not two coordinated ones; API_BASE in index.html is a
     # relative path for exactly this reason.
     return send_from_directory(WEB_DIR, "index.html")
+
+
+_DEMO_SETS = {"clean", "broken"}
+
+
+@app.route("/demo/<set_name>/<path:filename>")
+def demo_file(set_name, filename):
+    # send_from_directory only guards the filename segment against path
+    # traversal; set_name picks the directory itself, so it needs its own
+    # explicit allowlist.
+    if set_name not in _DEMO_SETS:
+        return jsonify({"error": "unknown demo set"}), 404
+    return send_from_directory(DEMO_DIR / set_name, filename)
 
 
 @app.route("/guidance", methods=["POST"])

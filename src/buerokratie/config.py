@@ -13,6 +13,7 @@ from pathlib import Path
 # repo-relative paths
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 RULES_DIR = PROJECT_ROOT / "rules"
+DEMO_DIR = PROJECT_ROOT / "demo"
 
 # Accounts (user credentials + saved profiles). SQLite file; override the
 # path in Docker to point at a mounted volume so it survives restarts.

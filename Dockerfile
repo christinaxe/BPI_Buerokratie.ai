@@ -9,6 +9,7 @@ COPY pyproject.toml ./
 COPY src ./src
 COPY rules ./rules
 COPY web ./web
+COPY demo ./demo
 
 RUN pip install --no-cache-dir -e ".[web]"
 
