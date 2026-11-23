@@ -214,6 +214,8 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 /* doc checklist */
 .doc-grid{display:flex;flex-direction:column;gap:10px}
 .doc-card{border:1px solid var(--border);border-radius:var(--r2);background:#fff;overflow:hidden}
+.doc-card-flag{outline:2px solid var(--danger);outline-offset:2px;animation:docCardPulse 1.4s ease-in-out 2}
+@keyframes docCardPulse{0%,100%{background-color:#fff}50%{background-color:var(--danger-bg)}}
 .dc-header{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border);background:var(--bg2)}
 .dc-num{font-family:var(--fm);font-size:11px;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
 .dc-name{font-size:14px;font-weight:500;color:var(--ink);margin-bottom:2px}
@@ -290,6 +292,22 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .drop-zone .dz-title{font-size:13.5px;font-weight:500;color:var(--ink);margin-bottom:3px}
 .drop-zone .dz-sub{font-size:12px;color:var(--ink3)}
 .drop-zone.busy{cursor:default;pointer-events:none;opacity:.7}
+
+/* demo document picker (sits to the right of the drop-zone) */
+.upload-choice-row{display:flex;gap:16px;align-items:stretch;margin-bottom:20px}
+.upload-choice-row .drop-zone{flex:1.4;margin-bottom:0;min-width:0}
+.demo-box{flex:1;min-width:0;padding:20px 18px;border:1px dashed var(--border2);border-radius:var(--r);background:var(--bg2);display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;gap:4px}
+.demo-box.busy{pointer-events:none;opacity:.7}
+.demo-box i.ti-flask{font-size:20px;color:var(--brand);margin-bottom:4px}
+.demo-box-title{font-size:13.5px;font-weight:500;color:var(--ink)}
+.demo-box-sub{font-size:12px;color:var(--ink3);margin-bottom:10px}
+.demo-box-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn-demo{font-family:var(--ff);font-size:12px;font-weight:500;padding:7px 12px;border-radius:var(--r2);border:1px solid var(--brand-border);background:#fff;color:var(--brand);cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.btn-demo:hover{background:var(--brand);color:#fff}
+.btn-demo-bad{border-color:var(--border2);color:var(--warn)}
+.btn-demo-bad:hover{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.demo-box-foot{margin-top:10px;font-size:11.5px;color:var(--ink3);display:flex;align-items:center;gap:4px;cursor:help}
+@media(max-width:700px){.upload-choice-row{flex-direction:column}}
 
 .unmatched-list{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
 .unmatched-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--warn);background:var(--warn-bg);border-radius:var(--r2)}
@@ -515,11 +533,29 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       <div class="r-section" id="section-upload">
         <div class="r-section-title"><i class="ti ti-upload"></i>Upload your documents</div>
         <div class="r-section-sub">Drop everything at once, or upload one at a time</div>
-        <div class="drop-zone" id="bulk-drop-zone">
-          <i class="ti ti-upload"></i>
-          <div class="dz-title">Drop all your documents here, or click to choose files</div>
-          <div class="dz-sub">We'll identify each one and place it below automatically</div>
-          <input type="file" id="bulk-file-input" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none" />
+        <div class="upload-choice-row" id="upload-choice-row">
+          <div class="drop-zone" id="bulk-drop-zone">
+            <i class="ti ti-upload"></i>
+            <div class="dz-title">Drop all your documents here, or click to choose files</div>
+            <div class="dz-sub">We'll identify each one and place it below automatically</div>
+            <input type="file" id="bulk-file-input" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none" />
+          </div>
+          <div class="demo-box" id="demo-box">
+            <i class="ti ti-flask"></i>
+            <div class="demo-box-title">Try with demo documents</div>
+            <div class="demo-box-sub">No real documents? Load a synthetic example set instead.</div>
+            <div class="demo-box-actions">
+              <button class="btn-demo" id="btn-demo-clean" onclick="confirmLoadDemoSet('clean')">
+                <i class="ti ti-circle-check"></i> Clean example
+              </button>
+              <button class="btn-demo btn-demo-bad" id="btn-demo-broken" onclick="confirmLoadDemoSet('broken')">
+                <i class="ti ti-alert-triangle"></i> Bad example
+              </button>
+            </div>
+            <div class="demo-box-foot" tabindex="0" data-tip="Loads a fake, watermarked Turkish student-visa application. &quot;Clean&quot; passes every check; &quot;Bad&quot; has problems planted on purpose so you can see how issues get flagged. Nothing here is saved to your account.">
+              <i class="ti ti-info-circle"></i> What is this?
+            </div>
+          </div>
         </div>
         <div class="unmatched-list" id="unmatched-list"></div>
         <div class="doc-grid" id="upload-list"></div>
@@ -1133,6 +1169,10 @@ function renderGuidanceReport(data) {
 const docFiles = {};
 let totalRequired = 0;
 let currentUploadReqs = [];
+// True from the moment a demo set is loaded until "Start over" — suppresses
+// autoSaveProfile so example data never overwrites a logged-in user's real
+// saved profile/report.
+window.isDemoMode = false;
 
 function renderUploadSection(data) {
   const list = document.getElementById('upload-list');
@@ -1342,6 +1382,85 @@ function handleDocFile(docId, input) {
   assignDocFile(docId, file);
 }
 
+// ---------- DEMO DOCUMENT SETS ----------
+// Clears only tab-3 (document/guidance) state before loading a demo set —
+// deliberately NOT the tab-1 chat thread and NOT /api/profile/clear, since a
+// demo load must never touch the logged-in user's real saved progress.
+function resetForDemoLoad() {
+  country = null;
+  profile = {};
+  window.latestGuidance = null;
+  window.previouslyProvidedDocIds = [];
+  Object.keys(docFiles).forEach(k => delete docFiles[k]);
+  totalRequired = 0;
+  currentUploadReqs = [];
+  serverDocLabels = {};
+  document.getElementById('upload-list').innerHTML = '';
+  document.getElementById('unmatched-list').innerHTML = '';
+  document.getElementById('readiness-score').innerHTML = '';
+  document.getElementById('readiness-score').style.display = 'none';
+  document.getElementById('status-grid').innerHTML = '';
+  document.getElementById('section-results').style.display = 'none';
+  document.getElementById('post-arrival-list').innerHTML = '';
+  document.getElementById('post-arrival-section').style.display = 'none';
+}
+
+function confirmLoadDemoSet(setName) {
+  const hasProgress = Object.keys(docFiles).length > 0 || !!window.latestGuidance;
+  if (hasProgress && !confirm('Load the demo document set? This will replace your current documents and report with example data.')) return;
+  loadDemoSet(setName);
+}
+
+// Loads a static demo document set (manifest.json + its PDFs) through the
+// exact same /guidance -> showTab(2) -> assignDocFile seam a real user hits
+// manually, so no demo-specific rendering/upload code is needed.
+// window.isDemoMode gates autoSaveProfile for the lifetime of the loaded
+// set, including the user's later click of "Review my documents", since
+// demo data must never overwrite a real saved profile.
+async function loadDemoSet(setName) {
+  const box = document.getElementById('demo-box');
+  box.classList.add('busy');
+  try {
+    const manifestRes = await fetch(`${API_BASE}/demo/${setName}/manifest.json`);
+    if (!manifestRes.ok) throw new Error('demo manifest not found');
+    const manifest = await manifestRes.json();
+
+    resetForDemoLoad();
+    window.isDemoMode = true;
+    country = manifest.applicant_country;
+    profile = manifest.profile || {};
+
+    const guidanceRes = await fetch(`${API_BASE}/guidance`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country, profile }),
+    });
+    window.latestGuidance = await guidanceRes.json();
+
+    showTab(2); // auto-renders the upload section from window.latestGuidance
+
+    // The manifest also lists post-arrival-only documents (e.g. the
+    // Anmeldebescheinigung) that renderUploadSection never gives an upload
+    // row to, since a real user can't obtain those before departure either
+    // — skip them here too, or the uploaded count would exceed the
+    // requirement total.
+    const uploadableDocIds = new Set(
+      currentUploadReqs.map(req => req.fulfill_with[0] && req.fulfill_with[0].doc_id).filter(Boolean)
+    );
+    for (const entry of manifest.files) {
+      if (!uploadableDocIds.has(entry.doc_id)) continue;
+      const fileRes = await fetch(`${API_BASE}/demo/${setName}/${entry.path}`);
+      const file = new File([await fileRes.blob()], entry.path, { type: 'application/pdf' });
+      assignDocFile(entry.doc_id, file);
+    }
+  } catch (e) {
+    alert('Could not load the demo document set. Please try again.');
+    window.isDemoMode = false;
+  } finally {
+    box.classList.remove('busy');
+  }
+}
+
 // ---------- BULK UPLOAD (drag-and-drop + auto-classify) ----------
 function openUploadRequirements() {
   return currentUploadReqs.filter(function(req) {
@@ -1454,6 +1573,30 @@ function initBulkUploadZone() {
   zone.addEventListener('drop', function(e) {
     handleBulkFiles(e.dataTransfer.files);
   });
+}
+
+// Wires the "What is this?" explainer using the existing src-block tooltip
+// system (showSrcTip/hideSrcTip) rather than applySourceTooltips(), which is
+// scoped to .src-block elements only.
+function initDemoBoxTooltip() {
+  const box = document.getElementById('demo-box');
+  if (!box) return;
+  box.addEventListener('mouseenter', e => {
+    const t = e.target.closest('[data-tip]');
+    if (t) showSrcTip(t);
+  }, true);
+  box.addEventListener('mouseleave', e => {
+    const t = e.target.closest('[data-tip]');
+    if (t) hideSrcTip();
+  }, true);
+  box.addEventListener('focus', e => {
+    const t = e.target.closest('[data-tip]');
+    if (t) showSrcTip(t);
+  }, true);
+  box.addEventListener('blur', e => {
+    const t = e.target.closest('[data-tip]');
+    if (t) hideSrcTip();
+  }, true);
 }
 
 // ---------- REVIEW RESULTS ----------
@@ -1572,6 +1715,33 @@ function makeReviewCard(kind, headerText, bodyLines, actionText, onAction) {
   card.appendChild(btn);
 
   return card;
+}
+
+// Scrolls to and opens the file picker for one document's upload row. This
+// is the only corrective action a review card can offer for a document the
+// user already supplied — uploaded files are never persisted server-side
+// (see server.py's /check handler), so there's nothing to "view," only a
+// fresh upload to replace the suspect one.
+function focusUploadRow(docId) {
+  const btn = document.getElementById('btn-upload-' + docId);
+  const card = btn && btn.closest('.doc-card');
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const input = document.getElementById('file-input-' + docId);
+  if (input) input.click();
+}
+
+// For a conflict between two documents where neither is identifiably at
+// fault, there's no single corrective upload action — scroll to and briefly
+// highlight both rows so the user can compare them and decide which to fix.
+function flagUploadRows(docIds) {
+  docIds.forEach(function(docId, i) {
+    const btn = document.getElementById('btn-upload-' + docId);
+    const card = btn && btn.closest('.doc-card');
+    if (!card) return;
+    if (i === 0) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('doc-card-flag');
+    setTimeout(function() { card.classList.remove('doc-card-flag'); }, 2800);
+  });
 }
 
 // ---------- READINESS SCORE ----------
@@ -1697,14 +1867,24 @@ function renderReviewReport(data, totalUploaded) {
 
     mismatchGroups.forEach(function(grp) {
       const lines = grp.fields.map(f => mismatchSentence(f.field, f.docValues));
-      let header;
+      const docs = [...new Set(grp.fields.flatMap(f => Object.keys(f.docValues)))];
+      let header, actionText, onAction;
       if (grp.guiltyDoc) {
+        // A majority of documents agree and this one is the outlier — point
+        // straight at it, same as any other "something's wrong with this
+        // document" card.
         header = 'Your ' + docLabel(grp.guiltyDoc) + ' looks incorrect';
+        actionText = 'Re-upload this document →';
+        onAction = function() { focusUploadRow(grp.guiltyDoc); };
       } else {
-        const docs = [...new Set(grp.fields.flatMap(f => Object.keys(f.docValues)))];
+        // Just two documents disagree — there's no way to tell which one is
+        // wrong, so there's no single corrective upload action. Scroll to
+        // and highlight both rows instead so the user can compare and pick.
         header = 'Conflict between ' + docs.map(docLabel).join(' and ');
+        actionText = 'Review these documents →';
+        onAction = function() { flagUploadRows(docs); };
       }
-      grid.appendChild(makeReviewCard('danger', header, lines, 'Confirm which is correct →', function() {}));
+      grid.appendChild(makeReviewCard('danger', header, lines, actionText, onAction));
     });
 
     // LLM flagged the value as clearly invalid
@@ -1715,8 +1895,8 @@ function renderReviewReport(data, totalUploaded) {
         'danger',
         docLabel(f.doc_id) + ': ' + fldLabel(f.field_id) + ' looks invalid',
         lines,
-        'Check document →',
-        function() {}
+        'Re-upload this document →',
+        function() { focusUploadRow(f.doc_id); }
       ));
     });
   }
@@ -1751,8 +1931,8 @@ function renderReviewReport(data, totalUploaded) {
         'danger',
         docLabel(docId) + ' has empty fields',
         lines,
-        'Check document →',
-        function() {}
+        'Re-upload this document →',
+        function() { focusUploadRow(docId); }
       ));
     });
   }
@@ -1771,8 +1951,8 @@ function renderReviewReport(data, totalUploaded) {
         'warning',
         docLabel(f.doc_id) + ': ' + fldLabel(f.field_id),
         lines,
-        'Check document →',
-        function() {}
+        'Re-upload this document →',
+        function() { focusUploadRow(f.doc_id); }
       ));
     });
   }
@@ -2134,7 +2314,7 @@ async function handleLogout(){
 // closing the tab mid-questionnaire never loses progress) and every
 // /check run.
 function autoSaveProfile(extra){
-  if (!loggedInUser) return;
+  if (!loggedInUser || window.isDemoMode) return;
   const body = Object.assign({ country, target_date: targetDate, profile }, extra || {});
   fetch(`${API_BASE}/api/profile/save`, {
     method: 'POST',
@@ -2217,6 +2397,7 @@ function resetAll(){
   profile = {};
   window.latestGuidance = null;
   window.previouslyProvidedDocIds = [];
+  window.isDemoMode = false;
   vtlItems = [];
   vtlActive = null;
   Object.keys(docFiles).forEach(k => delete docFiles[k]);
@@ -2384,6 +2565,7 @@ document.getElementById('mainInp').addEventListener('keydown', e => {
   if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
 });
 initBulkUploadZone();
+initDemoBoxTooltip();
 renderSourceLegend();
 window.sectionNav1 = initSectionNav('section-nav-1');
 window.sectionNav2 = initSectionNav('section-nav-2');

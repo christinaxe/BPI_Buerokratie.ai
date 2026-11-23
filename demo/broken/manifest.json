@@ -1,0 +1,43 @@
+{
+  "applicant_country": "TR",
+  "profile": {
+    "age_at_enrollment": 24,
+    "visa_stage_insurance_choice": "pre_arranged_gkv",
+    "program_language": "english",
+    "prior_degree_in_english": true,
+    "university_accepts_moi": true,
+    "has_german_academic_credential": false,
+    "has_dsd_ii": false,
+    "funding_source": "savings"
+  },
+  "files": [
+    {
+      "path": "passport.pdf",
+      "doc_id": "passport"
+    },
+    {
+      "path": "national_visa_form.pdf",
+      "doc_id": "national_visa_form"
+    },
+    {
+      "path": "admission_letter.pdf",
+      "doc_id": "admission_letter"
+    },
+    {
+      "path": "transcript_of_records.pdf",
+      "doc_id": "transcript_of_records"
+    },
+    {
+      "path": "blocked_account.pdf",
+      "doc_id": "blocked_account"
+    },
+    {
+      "path": "proof_of_german_residence.pdf",
+      "doc_id": "proof_of_german_residence"
+    },
+    {
+      "path": "residence_permit_fee.pdf",
+      "doc_id": "residence_permit_fee"
+    }
+  ]
+}

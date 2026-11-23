@@ -106,6 +106,28 @@ def test_classify_ignores_requirements_not_passed_as_open(client):
     }
 
 
+def test_demo_file_serves_known_set(client):
+    resp = client.get("/demo/clean/manifest.json")
+    assert resp.status_code == 200
+    manifest = resp.get_json()
+    assert manifest["applicant_country"] == "TR"
+    assert manifest["files"]
+
+    resp = client.get(f"/demo/clean/{manifest['files'][0]['path']}")
+    assert resp.status_code == 200
+    assert resp.data[:4] == b"%PDF"
+
+
+def test_demo_file_rejects_unknown_set(client):
+    resp = client.get("/demo/bogus/manifest.json")
+    assert resp.status_code == 404
+
+
+def test_demo_file_rejects_path_traversal(client):
+    resp = client.get("/demo/clean/../../../pyproject.toml")
+    assert resp.status_code == 404
+
+
 def test_unknown_country_is_400(client):
     resp = client.post("/guidance", json={"country": "XX"})
     assert resp.status_code == 400

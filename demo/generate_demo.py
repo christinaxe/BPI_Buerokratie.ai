@@ -3,9 +3,9 @@
   demo/clean/   - a complete, internally-consistent Turkish application. The
                   engine should find nothing wrong: every problem list comes
                   back empty.
-  demo/broken/  - the same application with four problems deliberately planted
-                  (see the comments above _broken_docs). The engine should flag
-                  each one.
+  demo/broken/  - the same application with eight problems deliberately
+                  planted (see the comments above _broken_docs). The engine
+                  should flag each one.
 
 Run it from the repo root:
 
@@ -194,14 +194,46 @@ def _broken_docs() -> dict[str, tuple[str, str, list[tuple[str, str, str]]]]:
             ("amount_eur", "Amount (EUR)", ""),
         ],
     )
-    # 4: missing document - drop the biometric photos entirely.
+    # 4: planted date-of-birth conflict - the transcript shows a different
+    # DOB than the passport (passport has 1999-04-12).
+    docs["transcript_of_records"] = (
+        "transcript_of_records.pdf",
+        "Transcript of Records (synthetic)",
+        [
+            ("issuing_institution", "Issuing institution", "Istanbul Technical University"),
+            ("degree_program", "Degree programme", "Computer Engineering"),
+            ("cgpa", "Cumulative GPA", "3.42"),
+            ("graduation_status", "Graduation status", "Completed"),
+            ("date_of_birth", "Date of birth", "2003-11-02"),
+        ],
+    )
+    # 5: empty required field - admission letter's semester start left blank.
+    docs["admission_letter"] = (
+        "admission_letter.pdf",
+        "University admission letter (synthetic)",
+        [
+            ("university_name", "University name", "Technische Universitaet Berlin"),
+            ("program_name", "Programme / degree name", "M.Sc. Data Engineering"),
+            ("semester_start", "Semester start date", ""),
+        ],
+    )
+    # 6, 7, 8: missing documents - drop the biometric photos, MOI letter, and
+    # pre-arranged GKV confirmation entirely.
     del docs["biometric_photos"]
+    del docs["moi_letter"]
+    del docs["pre_arranged_gkv"]
     return docs
 
 
 def _write_folder(name: str, docs: dict) -> Path:
     base = HERE / name
     base.mkdir(parents=True, exist_ok=True)
+    # Clear PDFs from a previous run first — otherwise a doc dropped from
+    # `docs` since the last generation (e.g. when _broken_docs() stops
+    # planting a document as missing) would leave its old PDF behind,
+    # orphaned and no longer listed in manifest.json.
+    for stale in base.glob("*.pdf"):
+        stale.unlink()
     files = []
     for doc_id, (filename, title, fields) in docs.items():
         _make_pdf(base / filename, title, fields)
@@ -215,7 +247,7 @@ def generate_all() -> None:
     clean = _write_folder("clean", _clean_docs())
     broken = _write_folder("broken", _broken_docs())
     print(f"Wrote {clean} ({len(_clean_docs())} docs)")
-    print(f"Wrote {broken} ({len(_broken_docs())} docs - biometric_photos omitted)")
+    print(f"Wrote {broken} ({len(_broken_docs())} docs - biometric_photos, moi_letter, pre_arranged_gkv omitted)")
 
 
 if __name__ == "__main__":
