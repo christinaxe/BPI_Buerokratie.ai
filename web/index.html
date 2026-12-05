@@ -220,6 +220,10 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
 .dc-num{font-family:var(--fm);font-size:11px;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
 .dc-name{font-size:14px;font-weight:500;color:var(--ink);margin-bottom:2px}
 .dc-label{font-size:12px;color:var(--ink3)}
+.dc-alt{font-size:12px;color:var(--ink3);margin-top:10px}
+.dc-alt a{color:inherit}
+.dc-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;margin-bottom:12px}
+.dc-pick select{font:inherit;padding:6px 8px;border:1px solid var(--border2);border-radius:8px;background:#fff;color:inherit;max-width:100%}
 .dc-body{padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .dc-badge{font-family:var(--fm);font-size:10px;letter-spacing:.05em;padding:3px 10px;border-radius:20px;white-space:nowrap;margin-left:auto;flex-shrink:0;margin-top:2px}
 .b-req{background:var(--danger);color:#fff}
@@ -448,7 +452,7 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
       <div class="r-section" id="section-legend">
         <div class="r-section-title"><i class="ti ti-certificate"></i>How this guidance is sourced</div>
         <div class="r-section-sub">Built from official sources, real applicant experience, and a deterministic rule engine</div>
-        <p class="legend-intro">This guidance combines information pulled directly from official government sources with real experiences shared by people who have already been through this exact process — then runs both through a deterministic, rule-based decision engine (not AI) to build your personalised checklist. Each note below is colour-coded to show exactly where it came from, with full source links included throughout for complete transparency.</p>
+        <p class="legend-intro">This guidance combines information from official and provider pages with real experiences shared by people who have already been through this exact process — then runs both through a deterministic, rule-based decision engine (not AI) to build your personalised checklist. Each note below is colour-coded to show exactly where it came from, with full source links included throughout for complete transparency.</p>
         <div class="source-legend-table" id="source-legend-list"><!-- populated by JS --></div>
       </div>
 
@@ -478,8 +482,8 @@ body{font-family:var(--ff);background:#fff;color:var(--ink);min-height:100vh}
         <div class="r-section-title"><i class="ti ti-calendar-time"></i>Your personalised timeline</div>
         <div class="r-section-sub" id="timeline-sub">Based on your answers</div>
 
-        <div class="src-block sb-ai" style="margin-bottom:20px">
-          <div class="src-icon">AI</div>
+        <div class="src-block sb-logic" style="margin-bottom:20px">
+          <div class="src-icon">L</div>
           This timeline is generated based on your stated dates and typical processing times from official sources and community reports. Treat it as a minimum — earlier is always better. Processing times can vary significantly.
         </div>
 
@@ -634,14 +638,13 @@ const QUESTION_BANK = {
     options: [["full_scholarship","Full scholarship"],["partial_scholarship","Partial scholarship"],
       ["savings","Personal savings"],["parental","Parental support"],
       ["german_sponsor","German sponsor"],["education_loan","Education loan"]] },
-  prior_eu_statutory_insurance: { text: "Were you previously covered by EU statutory health insurance?", type: "bool", shortLabel: "Prior EU insurance" },
   program_language: { text: "What language is your program taught in?", type: "choice", shortLabel: "Program language",
     options: [["english","English"],["german","German"],["mixed","Mixed"]] },
   prior_degree_in_english: { text: "Was your prior degree taught entirely in English?", type: "bool", shortLabel: "Prior degree in English" },
   university_accepts_moi: { text: "Does your target university accept a Medium of Instruction (MOI) letter instead of a language test?", type: "bool", shortLabel: "MOI accepted" },
   has_german_academic_credential: { text: "Do you hold a German-language degree, Abitur, or Feststellungsprüfung?", type: "bool", shortLabel: "German credential" },
   has_dsd_ii: { text: "Do you hold a DSD II certificate?", type: "bool", shortLabel: "DSD II certificate" },
-  aps_exempt: { text: "Are you exempt from the APS certificate requirement?", type: "bool", shortLabel: "APS exempt" },
+  aps_exempt: { text: "Are you exempt from the APS certificate? That applies only with a German or EU-funded scholarship, a highest qualification from outside India, an international school certificate such as the IB (Bachelor's), or a PhD/postdoc where the university does not require APS. If unsure, answer No.", type: "bool", shortLabel: "APS exempt" },
   visa_stage_insurance_choice: { text: "Which health-insurance option did you choose for your visa application?", type: "choice", shortLabel: "Insurance choice (visa stage)",
     options: [["travel_insurance","Travel insurance"],["pre_arranged_gkv","Pre-arranged statutory insurance (GKV)"],["at11_form","AT11 form"]] },
 };
@@ -657,14 +660,14 @@ function questionFor(attrId) {
 const SOURCE_ORDER = ['gov', 'tp', 'logic', 'ai'];
 const SOURCE_SHORT = { gov: 'G', tp: 'T', ai: 'AI', logic: 'L' };
 const SOURCE_TIPS = {
-  gov:   "Pulled directly from an official government source (embassy, ministry, or consulate).",
+  gov:   "Summarised from the linked official or provider page (authority, university body or service provider).",
   tp:    "Based on community reports and real applicants' experiences — not an official source.",
-  ai:    "Generated by AI, summarizing the sources above. Verify anything critical yourself.",
+  ai:    "Raised by the optional AI plausibility check, which is off in the hosted demo. Verify it yourself.",
   logic: "Determined by this app's own rule-based decision logic — not AI, not a source document.",
 };
 const SOURCE_LABELS = {
-  gov: "Government / official source", tp: "Third-party / community advice",
-  ai: "AI-generated summary", logic: "Decision logic (rule-based, not AI)",
+  gov: "Official / provider source", tp: "Third-party / community advice",
+  ai: "AI check (optional)", logic: "Decision logic (rule-based, not AI)",
 };
 function sourceKeyFromHost(classList){
   if (classList.contains('sb-gov')) return 'gov';
@@ -764,6 +767,12 @@ let authMode = 'login';              // 'login' | 'signup' — which mode the au
 window.previouslyProvidedDocIds = []; // doc_ids provided/reviewed in a prior session (see resumeSavedProfile)
 
 // ---------- CHAT UI HELPERS ----------
+// Anything a person typed must go through this (or textContent) before it
+// reaches innerHTML.
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 function addMsg(who, html, chips){
   const thread = document.getElementById('chatThread');
   const row = document.createElement('div');
@@ -773,7 +782,8 @@ function addMsg(who, html, chips){
   av.innerHTML = who==='user' ? '<i class="ti ti-user" style="font-size:13px"></i>' : 'B';
   const bub = document.createElement('div');
   bub.className = 'cm-bub';
-  bub.innerHTML = html.replace(/\n/g,'<br>');
+  if (who === 'user') bub.textContent = html;
+  else bub.innerHTML = html.replace(/\n/g,'<br>');
   if(chips && chips.length){
     const cr = document.createElement('div');
     cr.className = 'chips';
@@ -909,7 +919,7 @@ function renderProfileSidebar(){
   rows.forEach(([label, val]) => {
     const div = document.createElement('div');
     div.className = 'ps-field';
-    div.innerHTML = `<div class="ps-label">${label}</div><div class="ps-val">${val}</div>`;
+    div.innerHTML = `<div class="ps-label">${escapeHtml(label)}</div><div class="ps-val">${escapeHtml(val)}</div>`;
     box.appendChild(div);
   });
 }
@@ -926,10 +936,22 @@ function handleSend(){
   handleAnswer(val);
 }
 
+// Case-insensitive match of a typed or clicked answer against [value, label] options.
+function findOption(options, answer){
+  const wanted = String(answer).trim().toLowerCase();
+  return options.find(([val, label]) =>
+    label.toLowerCase() === wanted || String(val).toLowerCase() === wanted);
+}
+
 function handleAnswer(rawValue){
   if (pendingKind === 'country') {
-    const match = COUNTRIES.find(c => c.label === rawValue);
-    country = match ? match.code : rawValue;
+    const match = findOption(COUNTRIES.map(c => [c.code, c.label]), rawValue);
+    if (!match) {
+      addMsg('bot', 'I can only help with these four countries so far. Please pick one.',
+        COUNTRIES.map(c => c.label));
+      return;
+    }
+    country = match[0];
     renderProfileSidebar();
     askTargetDate();
     return;
@@ -943,10 +965,18 @@ function handleAnswer(rawValue){
   // pendingKind === 'question'
   let value = rawValue;
   if (pendingOptions) {
-    const match = pendingOptions.find(([val, label]) => label === rawValue);
-    if (match) value = match[0] === 'true' ? true : match[0] === 'false' ? false : match[0];
-  } else if (!isNaN(rawValue) && rawValue.trim() !== '') {
+    const match = findOption(pendingOptions, rawValue);
+    if (!match) {
+      addMsg('bot', 'Please pick one of these answers.', pendingOptions.map(o => o[1]));
+      return;
+    }
+    value = match[0] === 'true' ? true : match[0] === 'false' ? false : match[0];
+  } else if (questionFor(pendingAttrId).type === 'age') {
     value = Number(rawValue);
+    if (!Number.isInteger(value) || value < 14 || value > 99) {
+      addMsg('bot', 'Please enter your age as a number, for example 24.', []);
+      return;
+    }
   }
   profile[pendingAttrId] = value;
   pendingOptions = null;
@@ -1016,7 +1046,7 @@ function renderHero(data){
   document.getElementById('rh-title').textContent =
     data.category_label || `Visa Guidance — ${data.applicant_country}`;
   document.getElementById('rh-summary').textContent =
-    'A personalised guide based on your answers. This report combines official government requirements with practical community experience. Each item is marked by source type.';
+    'A personalised guide based on your answers. This report combines official requirements with practical community experience. Each item is marked by source type.';
   document.getElementById('timeline-sub').textContent =
     targetDate ? `Based on your target move date: ${targetDate}` : 'Based on your answers';
 }
@@ -1117,15 +1147,14 @@ function renderProcessSteps(data){
 
 // ---------- REPORT: DOCUMENT CHECKLIST + ORCHESTRATION ----------
 function renderGuidanceReport(data) {
-  data._meta = { country, targetDate, profile }; // handy for Person 8, and for debugging
   renderHero(data);
   renderCriticalAlerts(data);
 
   const grid = document.getElementById('document-checklist-list');
   grid.innerHTML = '';
   if (!data.requirements || data.requirements.length === 0) {
-    grid.innerHTML = `<div class="src-block sb-ai">
-      <div class="src-icon">AI</div>
+    grid.innerHTML = `<div class="src-block sb-logic">
+      <div class="src-icon">L</div>
       No document checklist applies for your situation — see "Practical next steps" below.
     </div>`;
   } else {
@@ -1155,6 +1184,9 @@ function renderGuidanceReport(data) {
             ${primary.timeline.community_source ? `<div class="src-footer">Source: ${communityLink(primary.timeline.community_source)}</div>` : ''}
           </div>` : ''}
           ${conditionsHtml}
+          ${req.fulfill_with.length > 1 ? `<div class="dc-alt">Also accepted instead: ${req.fulfill_with.slice(1)
+            .map(o => o.source ? `<a href="${o.source.split(',')[0]}" target="_blank">${o.label}</a>` : o.label)
+            .join(' · ')}</div>` : ''}
         </div>`;
       grid.appendChild(card);
     });
@@ -1169,6 +1201,47 @@ function renderGuidanceReport(data) {
 const docFiles = {};
 let totalRequired = 0;
 let currentUploadReqs = [];
+// An upload row is keyed by its requirement's first option (the "slot").
+// docTypes records which of the accepted documents the file in a row really is.
+const docTypes = {};
+function slotOf(req) { return req.fulfill_with[0].doc_id; }
+function typeOf(slot) { return docTypes[slot] || slot; }
+function reqForDoc(docId) {
+  return currentUploadReqs.find(req =>
+    req.fulfill_with.some(o => o.doc_id === docId) || (req.doc_ids || []).includes(docId));
+}
+function uploadedDocTypes() { return Object.keys(docFiles).map(typeOf); }
+
+function optionGuidanceHtml(option) {
+  const t = option.timeline || {};
+  let html = `<div class="src-block sb-gov">
+      <div class="src-icon">G</div>
+      ${option.how_to_obtain || ''}
+      <div class="src-footer">Source: <a href="${option.source || ''}" target="_blank">${option.source || ''}</a></div>
+    </div>`;
+  if (t.real_world_notes) {
+    html += `<div class="src-block sb-tp">
+      <div class="src-icon">T</div>
+      ${t.real_world_notes}
+      ${t.community_source ? `<div class="src-footer">Source: ${communityLink(t.community_source)}</div>` : ''}
+    </div>`;
+  }
+  return html;
+}
+
+function setDocType(slot, docId) {
+  const req = reqForDoc(slot);
+  const option = req && req.fulfill_with.find(o => o.doc_id === docId);
+  if (!option) return;
+  docTypes[slot] = docId;
+  const select = document.getElementById('doc-type-' + slot);
+  if (select) select.value = docId;
+  const guide = document.getElementById('guide-' + slot);
+  if (guide) {
+    guide.innerHTML = optionGuidanceHtml(option);
+    applySourceTooltips(guide);
+  }
+}
 // True from the moment a demo set is loaded until "Start over" — suppresses
 // autoSaveProfile so example data never overwrites a logged-in user's real
 // saved profile/report.
@@ -1216,6 +1289,13 @@ function renderUploadSection(data) {
 
   totalRequired = uploadableReqs.length;
   currentUploadReqs = uploadableReqs;
+  // keep chosen files and types only where their row still exists for these answers
+  Object.keys(docFiles).forEach(k => {
+    if (!uploadableReqs.some(r => slotOf(r) === k)) delete docFiles[k];
+  });
+  Object.keys(docTypes).forEach(k => {
+    if (!uploadableReqs.some(r => slotOf(r) === k && r.fulfill_with.some(o => o.doc_id === docTypes[k]))) delete docTypes[k];
+  });
   document.getElementById('unmatched-list').innerHTML = '';
 
   uploadableReqs.forEach(function(req, i) {
@@ -1241,24 +1321,27 @@ function renderUploadSection(data) {
     const body = document.createElement('div');
     body.className = 'dc-body';
 
-    const govBlock = document.createElement('div');
-    govBlock.className = 'src-block sb-gov';
-    govBlock.innerHTML = '<div class="src-icon">G</div>'
-      + (primary.how_to_obtain || '')
-      + '<div class="src-footer">Source: <a href="' + (primary.source || '') + '" target="_blank">' + (primary.source || '') + '</a></div>';
-    body.appendChild(govBlock);
-
-    if (primary.timeline && primary.timeline.real_world_notes) {
-      const tpBlock = document.createElement('div');
-      tpBlock.className = 'src-block sb-tp';
-      tpBlock.style.marginBottom = '0';
-      tpBlock.innerHTML = '<div class="src-icon">T</div>'
-        + primary.timeline.real_world_notes
-        + (primary.timeline.community_source
-          ? '<div class="src-footer">Source: ' + communityLink(primary.timeline.community_source) + '</div>'
-          : '');
-      body.appendChild(tpBlock);
+    if (req.fulfill_with.length > 1) {
+      const pick = document.createElement('label');
+      pick.className = 'dc-pick';
+      pick.textContent = 'Which document are you uploading? ';
+      const select = document.createElement('select');
+      select.id = 'doc-type-' + docId;
+      req.fulfill_with.forEach(function(o) {
+        const opt = document.createElement('option');
+        opt.value = o.doc_id;
+        opt.textContent = o.label;
+        select.appendChild(opt);
+      });
+      select.addEventListener('change', function() { setDocType(docId, this.value); });
+      pick.appendChild(select);
+      body.appendChild(pick);
     }
+
+    const guide = document.createElement('div');
+    guide.id = 'guide-' + docId;
+    guide.innerHTML = optionGuidanceHtml(primary);
+    body.appendChild(guide);
 
     const logicWrap = document.createElement('div');
     logicWrap.innerHTML = conditionsHtml;
@@ -1289,7 +1372,8 @@ function renderUploadSection(data) {
     label.id = 'file-label-' + docId;
     // The actual file is never kept server-side, so a resumed session
     // can only show "this was provided before" — re-attach to re-verify.
-    if ((window.previouslyProvidedDocIds || []).includes(docId)) {
+    const provided = req.fulfill_with.find(o => (window.previouslyProvidedDocIds || []).includes(o.doc_id));
+    if (provided) {
       label.textContent = 'Previously provided — re-upload to verify';
       label.classList.add('file-label-prev');
     } else {
@@ -1302,6 +1386,8 @@ function renderUploadSection(data) {
     card.appendChild(uploadRow);
 
     list.appendChild(card);
+    if (docFiles[docId]) assignDocFile(docId, docFiles[docId], docTypes[docId]);
+    else if (provided) setDocType(docId, provided.doc_id);
   });
 
   renderPostArrivalList(postArrivalReqs);
@@ -1352,8 +1438,9 @@ function renderPostArrivalList(reqs) {
   });
 }
 
-function assignDocFile(docId, file) {
+function assignDocFile(docId, file, docType) {
   docFiles[docId] = file;
+  if (docType) setDocType(docId, docType);
   const label = document.getElementById(`file-label-${docId}`);
   if (label) {
     label.textContent = file.name;
@@ -1392,6 +1479,8 @@ function resetForDemoLoad() {
   window.latestGuidance = null;
   window.previouslyProvidedDocIds = [];
   Object.keys(docFiles).forEach(k => delete docFiles[k]);
+  Object.keys(docTypes).forEach(k => delete docTypes[k]);
+  window.lastCheck = null;
   totalRequired = 0;
   currentUploadReqs = [];
   serverDocLabels = {};
@@ -1440,18 +1529,15 @@ async function loadDemoSet(setName) {
     showTab(2); // auto-renders the upload section from window.latestGuidance
 
     // The manifest also lists post-arrival-only documents (e.g. the
-    // Anmeldebescheinigung) that renderUploadSection never gives an upload
-    // row to, since a real user can't obtain those before departure either
-    // — skip them here too, or the uploaded count would exceed the
-    // requirement total.
-    const uploadableDocIds = new Set(
-      currentUploadReqs.map(req => req.fulfill_with[0] && req.fulfill_with[0].doc_id).filter(Boolean)
-    );
+    // Anmeldebescheinigung) that never get an upload row, since a real user
+    // can't obtain those before departure either — skip them.
     for (const entry of manifest.files) {
-      if (!uploadableDocIds.has(entry.doc_id)) continue;
+      const req = reqForDoc(entry.doc_id);
+      if (!req) continue;
       const fileRes = await fetch(`${API_BASE}/demo/${setName}/${entry.path}`);
       const file = new File([await fileRes.blob()], entry.path, { type: 'application/pdf' });
-      assignDocFile(entry.doc_id, file);
+      const isOption = req.fulfill_with.some(o => o.doc_id === entry.doc_id);
+      assignDocFile(slotOf(req), file, isOption ? entry.doc_id : undefined);
     }
   } catch (e) {
     alert('Could not load the demo document set. Please try again.');
@@ -1534,19 +1620,31 @@ async function handleBulkFiles(fileList) {
     files.forEach(function(file, i) { form.append(keys[i], file); });
 
     const res = await fetch(`${API_BASE}/classify`, { method: 'POST', body: form });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error || 'Your files could not be sorted. Please try again or upload them one by one.');
+      return;
+    }
     const matches = data.matches || {};
 
     // apply confident matches first so the unmatched dropdowns (built next)
     // correctly exclude slots this same batch already filled
     keys.forEach(function(key, i) {
       const match = matches[key];
-      if (match && match.doc_id) assignDocFile(match.doc_id, files[i]);
+      const req = match && match.doc_id && currentUploadReqs.find(r => r.requirement_id === match.requirement_id);
+      if (!req) return;
+      assignDocFile(slotOf(req), files[i], match.doc_id);
+      const label = document.getElementById('file-label-' + slotOf(req));
+      if (label && match.type_certain === false && req.fulfill_with.length > 1) {
+        label.textContent += ' — please check the document type above';
+      }
     });
     keys.forEach(function(key, i) {
       const match = matches[key];
       if (!match || !match.doc_id) addUnmatchedFile(files[i]);
     });
+  } catch (e) {
+    alert('Network error while sorting your files. Please try again.');
   } finally {
     setDropZoneBusy(false);
   }
@@ -1717,21 +1815,12 @@ function makeReviewCard(kind, headerText, bodyLines, actionText, onAction) {
   return card;
 }
 
-// A `missing_documents` entry can be a one_of group's own doc_id (e.g.
-// "health_insurance_stage1_under30") rather than a concrete document — that
-// id disappears during guidance's alternative-expansion and never gets its
-// own upload row, only the first alternative (e.g. "pre_arranged_gkv")
-// does. Resolve a reported doc_id back to whichever row is actually
-// rendered for its requirement, via the requirement's pre-expansion
-// `doc_ids` list (see guidance.py).
+// Findings name a concrete document or a one_of group's own id (e.g.
+// "health_insurance_stage1_under30"). Resolve either back to the upload row
+// that is rendered for it (see guidance.py's `doc_ids`).
 function uploadDocIdFor(reportedDocId) {
-  for (const req of currentUploadReqs) {
-    const primary = req.fulfill_with && req.fulfill_with[0];
-    if (!primary) continue;
-    if (primary.doc_id === reportedDocId) return primary.doc_id;
-    if ((req.doc_ids || []).includes(reportedDocId)) return primary.doc_id;
-  }
-  return reportedDocId;
+  const req = reqForDoc(reportedDocId);
+  return req ? slotOf(req) : reportedDocId;
 }
 
 // Scrolls to and opens the file picker for one document's upload row. This
@@ -1740,10 +1829,11 @@ function uploadDocIdFor(reportedDocId) {
 // (see server.py's /check handler), so there's nothing to "view," only a
 // fresh upload to replace the suspect one.
 function focusUploadRow(docId) {
-  const btn = document.getElementById('btn-upload-' + docId);
+  const slot = uploadDocIdFor(docId);
+  const btn = document.getElementById('btn-upload-' + slot);
   const card = btn && btn.closest('.doc-card');
   if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  const input = document.getElementById('file-input-' + docId);
+  const input = document.getElementById('file-input-' + slot);
   if (input) input.click();
 }
 
@@ -1752,7 +1842,7 @@ function focusUploadRow(docId) {
 // highlight both rows so the user can compare them and decide which to fix.
 function flagUploadRows(docIds) {
   docIds.forEach(function(docId, i) {
-    const btn = document.getElementById('btn-upload-' + docId);
+    const btn = document.getElementById('btn-upload-' + uploadDocIdFor(docId));
     const card = btn && btn.closest('.doc-card');
     if (!card) return;
     if (i === 0) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1768,24 +1858,41 @@ function readinessColor(pct) {
   return 'var(--danger)';
 }
 
+// Kept free of DOM access so tests/test_readiness.py can run it on its own.
+function computeReadiness(checkData, uploadedCount, total) {
+  const uploadPct = total > 0 ? Math.min(100, Math.round(uploadedCount / total * 100)) : 100;
+
+  const missing      = (checkData.missing_documents || []).length;
+  const empty        = (checkData.empty_fields      || []).length;
+  const conflicts    = (checkData.inconsistencies   || []).length;
+  const unreadable   = (checkData.extraction_errors || []).length;
+  const llmFindings  = checkData.llm_findings || [];
+  const invalid      = llmFindings.filter(f => f.verdict === 'invalid').length;
+  const suspicious   = llmFindings.filter(f => f.verdict === 'suspicious').length;
+
+  const qualityDeductions =
+    missing * 10 + empty * 8 + unreadable * 8 + conflicts * 15 + (invalid + suspicious) * 5;
+  const qualityPct = Math.max(0, 100 - qualityDeductions);
+
+  // A single hard problem can get an application rejected, however good the
+  // rest looks, so it caps the score below the "Ready to apply" threshold.
+  // Suspicious LLM findings and name differences are advisory and don't.
+  const blocked = missing + empty + conflicts + unreadable + invalid > 0;
+  const weighted = Math.round(uploadPct * 0.4 + qualityPct * 0.6);
+  const final = blocked ? Math.min(weighted, 79) : weighted;
+  const verdict = final >= 80 ? 'Ready to apply'
+                : final >= 50 ? 'Almost ready'
+                : 'Needs attention';
+
+  return { uploadPct, qualityPct, final, verdict };
+}
+
 function renderReadinessScore(checkData, uploadedCount, total) {
   const el = document.getElementById('readiness-score');
   if (!el) return;
 
-  const uploadPct = total > 0 ? Math.min(100, Math.round(uploadedCount / total * 100)) : 100;
-
-  const qualityDeductions =
-    (checkData.missing_documents  || []).length * 10 +
-    (checkData.empty_fields        || []).length * 8  +
-    (checkData.inconsistencies     || []).length * 15 +
-    (checkData.llm_findings        || []).filter(f => ['suspicious', 'invalid'].includes(f.verdict)).length * 5;
-  const qualityPct = Math.max(0, 100 - qualityDeductions);
-
-  const final = Math.round(uploadPct * 0.4 + qualityPct * 0.6);
-  const color  = readinessColor(final);
-  const verdict = final >= 80 ? 'Ready to apply'
-                : final >= 50 ? 'Almost ready'
-                : 'Needs attention';
+  const { uploadPct, qualityPct, final, verdict } = computeReadiness(checkData, uploadedCount, total);
+  const color = readinessColor(final);
 
   const R = 45, CIRC = +(2 * Math.PI * R).toFixed(2);
   const dash = (final / 100 * CIRC).toFixed(2);
@@ -1824,14 +1931,34 @@ function renderReadinessScore(checkData, uploadedCount, total) {
   </div>`;
 }
 
+function mismatchCard(kind, grp) {
+  const lines = grp.fields.map(f => mismatchSentence(f.field, f.docValues));
+  const docs = [...new Set(grp.fields.flatMap(f => Object.keys(f.docValues)))];
+  if (grp.guiltyDoc) {
+    // A majority of documents agree and this one is the outlier — point
+    // straight at it, like any other "something's wrong here" card.
+    return makeReviewCard(kind, 'Your ' + docLabel(grp.guiltyDoc) + ' looks different from the others', lines,
+      'Re-upload this document →', function() { focusUploadRow(grp.guiltyDoc); });
+  }
+  // Two documents disagree and neither is identifiably wrong, so highlight
+  // both rows and let the user compare.
+  const what = kind === 'warning' ? 'Names differ between ' : 'Conflict between ';
+  return makeReviewCard(kind, what + docs.map(docLabel).join(' and '), lines,
+    'Review these documents →', function() { flagUploadRows(docs); });
+}
+
 function renderReviewReport(data, totalUploaded) {
   const grid = document.getElementById('status-grid');
   if (!grid) return;
   grid.innerHTML = '';
 
-  const mismatchGroups = groupMismatches(data.inconsistencies, data.name_matches);
+  // Conflicting identity data must be fixed. Name differences are advisory
+  // (design-decisions.md #9), so they are listed separately.
+  const mismatchGroups = groupMismatches(data.inconsistencies, []);
+  const nameGroups = groupMismatches([], data.name_matches);
   const missing = data.missing_documents || [];
   const empty = data.empty_fields || [];
+  const unreadable = data.extraction_errors || [];
 
   // LLM plausibility flags (absent when the report ran without the LLM).
   // invalid = clearly wrong (an issue); suspicious = advisory only.
@@ -1839,39 +1966,27 @@ function renderReviewReport(data, totalUploaded) {
   const invalidFindings = llmFindings.filter(f => f.verdict === 'invalid');
   const suspiciousFindings = llmFindings.filter(f => f.verdict === 'suspicious');
 
-  // Docs involved in at least one cross-doc comparison
-  const comparedSet = new Set();
-  (data.inconsistencies || []).forEach(c => { comparedSet.add(c.doc_a); comparedSet.add(c.doc_b); });
-  (data.name_matches || []).forEach(m => { comparedSet.add(m.doc_a); comparedSet.add(m.doc_b); });
-  const neverCompared = Object.keys(docFiles).filter(id => !comparedSet.has(id));
-  if (neverCompared.length > 0) {
-    console.warn(
-      '[buerokratie] These documents were not involved in any cross-doc field comparison ' +
-      '(no shared field IDs with other documents — consider adding to consistency rules if overlap exists): ' +
-      neverCompared.map(docLabel).join(', ')
-    );
-  }
-
-  // Affected document count
+  // Uploaded documents with something to fix
+  const uploaded = new Set(uploadedDocTypes());
   const affectedSet = new Set();
-  mismatchGroups.forEach(g => g.fields.forEach(f => Object.keys(f.docValues).forEach(d => affectedSet.add(d))));
-  missing.forEach(d => affectedSet.add(d));
-  empty.forEach(e => affectedSet.add(e.doc_id));
-  invalidFindings.forEach(f => affectedSet.add(f.doc_id));
+  const affect = d => { if (uploaded.has(d)) affectedSet.add(d); };
+  mismatchGroups.forEach(g => g.fields.forEach(f => Object.keys(f.docValues).forEach(affect)));
+  empty.forEach(e => affect(e.doc_id));
+  invalidFindings.forEach(f => affect(f.doc_id));
+  unreadable.forEach(e => affect(e.doc_id));
 
-  const totalIssues = mismatchGroups.length + missing.length + empty.length + invalidFindings.length;
-  const n = totalUploaded || affectedSet.size;
+  const totalIssues = mismatchGroups.length + missing.length + empty.length
+    + invalidFindings.length + unreadable.length;
+  const n = totalUploaded;
+  const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
 
   if (totalIssues > 0) {
-    const cleanCount = n - affectedSet.size;
+    const parts = ['Found ' + plural(totalIssues, 'issue') + ' to fix.'];
+    if (missing.length) parts.push(plural(missing.length, 'required document') + (missing.length === 1 ? ' is' : ' are') + ' missing.');
+    if (affectedSet.size) parts.push(affectedSet.size + ' of your ' + plural(n, 'uploaded document') + (affectedSet.size === 1 ? ' needs' : ' need') + ' attention.');
     const summary = document.createElement('p');
     summary.className = 'review-summary';
-    let text = 'Found ' + totalIssues + ' ' + (totalIssues === 1 ? 'issue' : 'issues')
-      + ' in ' + affectedSet.size + ' of your ' + n + ' ' + (n === 1 ? 'document' : 'documents') + '.';
-    if (cleanCount > 0) {
-      text += ' The other ' + cleanCount + ' ' + (cleanCount === 1 ? 'looks' : 'look') + ' good.';
-    }
-    summary.textContent = text;
+    summary.textContent = parts.join(' ');
     grid.appendChild(summary);
   }
 
@@ -1882,27 +1997,7 @@ function renderReviewReport(data, totalUploaded) {
     lbl.innerHTML = '<i class="ti ti-alert-circle"></i> Fix before you apply';
     grid.appendChild(lbl);
 
-    mismatchGroups.forEach(function(grp) {
-      const lines = grp.fields.map(f => mismatchSentence(f.field, f.docValues));
-      const docs = [...new Set(grp.fields.flatMap(f => Object.keys(f.docValues)))];
-      let header, actionText, onAction;
-      if (grp.guiltyDoc) {
-        // A majority of documents agree and this one is the outlier — point
-        // straight at it, same as any other "something's wrong with this
-        // document" card.
-        header = 'Your ' + docLabel(grp.guiltyDoc) + ' looks incorrect';
-        actionText = 'Re-upload this document →';
-        onAction = function() { focusUploadRow(grp.guiltyDoc); };
-      } else {
-        // Just two documents disagree — there's no way to tell which one is
-        // wrong, so there's no single corrective upload action. Scroll to
-        // and highlight both rows instead so the user can compare and pick.
-        header = 'Conflict between ' + docs.map(docLabel).join(' and ');
-        actionText = 'Review these documents →';
-        onAction = function() { flagUploadRows(docs); };
-      }
-      grid.appendChild(makeReviewCard('danger', header, lines, actionText, onAction));
-    });
+    mismatchGroups.forEach(function(grp) { grid.appendChild(mismatchCard('danger', grp)); });
 
     // LLM flagged the value as clearly invalid
     invalidFindings.forEach(function(f) {
@@ -1910,7 +2005,7 @@ function renderReviewReport(data, totalUploaded) {
       if (f.suggestion) lines.push('Suggestion: ' + f.suggestion);
       grid.appendChild(makeReviewCard(
         'danger',
-        docLabel(f.doc_id) + ': ' + fldLabel(f.field_id) + ' looks invalid',
+        'AI check · ' + docLabel(f.doc_id) + ': ' + fldLabel(f.field_id) + ' looks invalid',
         lines,
         'Re-upload this document →',
         function() { focusUploadRow(f.doc_id); }
@@ -1919,7 +2014,7 @@ function renderReviewReport(data, totalUploaded) {
   }
 
   // Section 2: Fill in missing info
-  if (missing.length > 0 || empty.length > 0) {
+  if (missing.length > 0 || empty.length > 0 || unreadable.length > 0) {
     const lbl = document.createElement('div');
     lbl.className = 'review-section-label danger';
     lbl.innerHTML = '<i class="ti ti-alert-triangle"></i> Fill in missing info';
@@ -1931,7 +2026,17 @@ function renderReviewReport(data, totalUploaded) {
         docLabel(docId) + ' is missing',
         ['This document was not uploaded. You’ll need it for your application.'],
         'Upload document →',
-        function() { focusUploadRow(uploadDocIdFor(docId)); }
+        function() { focusUploadRow(docId); }
+      ));
+    });
+
+    unreadable.forEach(function(e) {
+      grid.appendChild(makeReviewCard(
+        'danger',
+        docLabel(e.doc_id) + ' couldn’t be read',
+        ['This file hasn’t been checked. Upload it as a fillable PDF.'],
+        'Re-upload this document →',
+        function() { focusUploadRow(e.doc_id); }
       ));
     });
 
@@ -1954,19 +2059,21 @@ function renderReviewReport(data, totalUploaded) {
     });
   }
 
-  // Section 3: Double-check these — advisory LLM plausibility flags (yellow)
-  if (suspiciousFindings.length > 0) {
+  // Section 3: Double-check these — advisory findings (yellow)
+  if (nameGroups.length > 0 || suspiciousFindings.length > 0) {
     const lbl = document.createElement('div');
     lbl.className = 'review-section-label warning';
     lbl.innerHTML = '<i class="ti ti-alert-triangle"></i> Double-check these';
     grid.appendChild(lbl);
+
+    nameGroups.forEach(function(grp) { grid.appendChild(mismatchCard('warning', grp)); });
 
     suspiciousFindings.forEach(function(f) {
       const lines = [f.explanation];
       if (f.suggestion) lines.push('Suggestion: ' + f.suggestion);
       grid.appendChild(makeReviewCard(
         'warning',
-        docLabel(f.doc_id) + ': ' + fldLabel(f.field_id),
+        'AI check · ' + docLabel(f.doc_id) + ': ' + fldLabel(f.field_id),
         lines,
         'Re-upload this document →',
         function() { focusUploadRow(f.doc_id); }
@@ -1974,7 +2081,7 @@ function renderReviewReport(data, totalUploaded) {
     });
   }
 
-  if (totalIssues === 0 && suspiciousFindings.length === 0) {
+  if (totalIssues === 0 && suspiciousFindings.length === 0 && nameGroups.length === 0) {
     const card = document.createElement('div');
     card.className = 'sc-card ok';
     const hdr = document.createElement('div');
@@ -2007,22 +2114,43 @@ async function submitReview() {
     const form = new FormData();
     form.append('country', country);
     form.append('profile', JSON.stringify(profile));
-    Object.entries(docFiles).forEach(([docId, file]) => {
-      form.append(docId, file);
+    Object.entries(docFiles).forEach(([slot, file]) => {
+      form.append(typeOf(slot), file);
     });
     const totalUploaded = Object.keys(docFiles).length;
     const res = await fetch(`${API_BASE}/check`, { method: 'POST', body: form });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showReviewError(data.error);
+      return;
+    }
     serverDocLabels = data.document_labels || {};
+    window.lastCheck = data;
     renderReadinessScore(data, totalUploaded, totalRequired);
     renderReviewReport(data, totalUploaded);
     document.getElementById('section-results').style.display = '';
     window.sectionNav2 && window.sectionNav2.refresh();
-    autoSaveProfile({ last_check: data, provided_doc_ids: Object.keys(docFiles) });
+    autoSaveProfile({ last_check: data, provided_doc_ids: uploadedDocTypes() });
+  } catch (e) {
+    showReviewError();
   } finally {
     btn.disabled = false;
     btn.innerHTML = originalHtml;
   }
+}
+
+function showReviewError(message) {
+  const grid = document.getElementById('status-grid');
+  grid.innerHTML = '';
+  const note = document.createElement('div');
+  note.className = 'alert al-warn';
+  note.setAttribute('role', 'alert');
+  note.textContent = 'Your documents could not be checked. ' + (message || 'Please try again.');
+  grid.appendChild(note);
+  document.getElementById('readiness-score').style.display = 'none';
+  document.getElementById('section-results').style.display = '';
+  window.sectionNav2 && window.sectionNav2.refresh();
+  grid.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 // ---------- VISUAL TIMELINE ----------
@@ -2309,13 +2437,21 @@ async function handleAuthSubmit(){
 function onAuthSuccess(data){
   loggedInUser = { email: data.email };
   updateAuthUI();
-  if (hasSavedProgress(data)) showResumeBanner(data);
+  if (hasSavedProgress(data)) {
+    showResumeBanner(data);
+  } else if (country) {
+    autoSaveProfile({
+      latest_guidance: window.latestGuidance || null,
+      last_check: window.lastCheck || null,
+      provided_doc_ids: uploadedDocTypes(),
+    });
+  }
 }
 function updateAuthUI(){
   const authSlot = document.getElementById('authSlot');
   if (!authSlot) return;
   authSlot.innerHTML = loggedInUser
-    ? `<span class="auth-status">Signed in as ${loggedInUser.email}</span>`
+    ? `<span class="auth-status">Signed in as ${escapeHtml(loggedInUser.email)}</span>`
       + `<button class="btn-ghost" onclick="handleLogout()"><i class="ti ti-logout"></i>Log out</button>`
     : `<button class="btn-ghost" onclick="openAuthModal('login')"><i class="ti ti-login"></i>Log in</button>`;
 }
@@ -2418,6 +2554,8 @@ function resetAll(){
   vtlItems = [];
   vtlActive = null;
   Object.keys(docFiles).forEach(k => delete docFiles[k]);
+  Object.keys(docTypes).forEach(k => delete docTypes[k]);
+  window.lastCheck = null;
   totalRequired = 0;
   currentUploadReqs = [];
   serverDocLabels = {};
@@ -2458,6 +2596,7 @@ function resetAll(){
   window.sectionNav2 && window.sectionNav2.refresh();
 
   showTab(0);
+  renderProfileSidebar();
   askCountry();
 }
 
@@ -2482,8 +2621,8 @@ function showTab(i){
     if (window.latestGuidance) {
       renderUploadSection(window.latestGuidance);
     } else {
-      list.innerHTML = `<div class="src-block sb-ai" style="margin-bottom:0">
-        <div class="src-icon">AI</div>
+      list.innerHTML = `<div class="src-block sb-logic" style="margin-bottom:0">
+        <div class="src-icon">L</div>
         Please complete the questionnaire in Tab 1 first to see your document checklist here.
       </div>`;
       applySourceTooltips(document.getElementById('panel2'));
