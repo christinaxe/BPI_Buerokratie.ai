@@ -18,7 +18,7 @@ jobs:
           python-version: "3.10"
 
       - name: Install the package and test dependencies
-        run: pip install -e ".[test]"
+        run: pip install -e ".[web,test]"
 
       - name: Run the test suite with coverage
         run: pytest --cov=buerokratie --cov-report=term-missing

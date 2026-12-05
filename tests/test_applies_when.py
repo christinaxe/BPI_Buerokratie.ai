@@ -6,6 +6,7 @@ from buerokratie.applies_when import (
     evaluate,
     explain,
     referenced_attributes,
+    undetermined,
 )
 
 ATTRS = {
@@ -173,3 +174,17 @@ def test_explain_empty_condition_raises():
 def test_explain_garbage_syntax_raises():
     with pytest.raises(ConditionError):
         ex("age <<<", {})
+
+
+@pytest.mark.parametrize("expr, profile, expected", [
+    ("a == 1", {}, {"a"}),
+    ("a == 1", {"a": 2}, set()),
+    ("a == 1 and b", {"a": 2}, set()),            # already False
+    ("a == 1 or b", {"a": 1}, set()),             # already True
+    ("a == 1 and b", {"a": 1}, {"b"}),
+    ("a == 1 and not b and not c", {"a": 1, "b": True}, set()),
+    ("not (b and c)", {}, {"b", "c"}),
+    ("not (b and c)", {"b": False}, set()),
+])
+def test_undetermined_lists_only_answers_that_can_still_matter(expr, profile, expected):
+    assert undetermined(expr, profile, attributes={"a", "b", "c"}) == expected

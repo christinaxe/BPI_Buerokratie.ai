@@ -8,6 +8,7 @@ overridden with an environment variable (``BK_LLM_*``), so the same code can
 point at any OpenAI-compatible backend without edits.
 """
 import os
+import secrets
 from pathlib import Path
 
 # repo-relative paths
@@ -18,14 +19,17 @@ DEMO_DIR = PROJECT_ROOT / "demo"
 # Accounts (user credentials + saved profiles). SQLite file; override the
 # path in Docker to point at a mounted volume so it survives restarts.
 DB_PATH = os.getenv("BK_DB_PATH", str(PROJECT_ROOT / "buerokratie.db"))
-# Signs the session cookie. The fallback is fine for local/dev use only —
-# set BK_SECRET_KEY to a real random value for any shared/deployed instance.
-SECRET_KEY = os.getenv("BK_SECRET_KEY", "dev-only-insecure-key-do-not-use-in-prod")
+# Signs the session cookie. Set BK_SECRET_KEY on any deployed instance. Without
+# it (or if it is empty) a random key is generated, so logins end on restart.
+SECRET_KEY = os.getenv("BK_SECRET_KEY") or secrets.token_hex(32)
 # Marks the session cookie Secure (HTTPS-only). Off by default so local dev
 # over plain http:// still works — a Secure cookie is silently dropped by
 # the browser over non-HTTPS. Set BK_SECURE_COOKIES=1 on any instance that's
 # actually served over HTTPS (e.g. behind Render/Cloudflare).
 SECURE_COOKIES = os.getenv("BK_SECURE_COOKIES", "0") in ("1", "true", "True")
+
+# largest request (all files together) the web server accepts
+MAX_UPLOAD_MB = 32
 
 # LLM backend (OpenAI-compatible). Defaults target a local LM Studio server.
 LLM_BASE_URL = os.getenv("BK_LLM_BASE_URL", "http://localhost:1234/v1")

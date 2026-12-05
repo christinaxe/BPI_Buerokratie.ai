@@ -76,17 +76,23 @@ def check_digit(data: str) -> int:
     return total % 10
 
 
-def _parse_date(yymmdd: str, *, today: Optional[_dt.date] = None) -> Optional[str]:
+def _parse_date(
+    yymmdd: str, *, is_expiry: bool = False, today: Optional[_dt.date] = None
+) -> Optional[str]:
     if len(yymmdd) != 6 or not yymmdd.isdigit():
         return None
     yy, mm, dd = int(yymmdd[0:2]), int(yymmdd[2:4]), int(yymmdd[4:6])
     today = today or _dt.date.today()
-    pivot = today.year % 100
-    # birth/expiry disambiguation by sliding window: 20yy unless it lands in
-    # the future, then 19yy. Good enough for DOBs and near-term expiries.
-    century = 2000 if yy <= pivot else 1900
+    year = 2000 + yy
+    if is_expiry:
+        # expiry dates are normally in the future; passports run ~10 years, so
+        # only a date more than 20 years ahead belongs to the 1900s
+        if year > today.year + 20:
+            year -= 100
+    elif (year, mm, dd) > (today.year, today.month, today.day):
+        year -= 100  # nobody is born in the future
     try:
-        return _dt.date(century + yy, mm, dd).isoformat()
+        return _dt.date(year, mm, dd).isoformat()
     except ValueError:
         return None
 
@@ -175,7 +181,7 @@ def parse_td3(line1: str, line2: str, *, today: Optional[_dt.date] = None) -> MR
         nationality=nationality,
         date_of_birth=_parse_date(dob_raw, today=today),
         sex=sex,
-        expiry_date=_parse_date(expiry_raw, today=today),
+        expiry_date=_parse_date(expiry_raw, is_expiry=True, today=today),
         checks=checks,
     )
 

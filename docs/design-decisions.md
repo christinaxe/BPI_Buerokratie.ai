@@ -33,9 +33,10 @@ schema supports — accepted, because rules should not be arbitrary code.
 over 30; the proof-of-funds path depends on funding source. A flat checklist
 cannot express "required only if…".
 
-**Decision:** Declare attributes in `profile_schema`; gate any document or
-`one_of` group with an `applies_when` expression evaluated against the
-applicant profile.
+**Decision:** Declare attributes in `profile_schema`; gate any document,
+`one_of` group or option within a group with an `applies_when` expression
+evaluated against the applicant profile. An option is hidden only once its
+condition is settled and false.
 
 **Why:** Every "required / not required" traces 1:1 to one profile attribute and
 one rule line, so the decision stays deterministic and explainable.
@@ -51,7 +52,7 @@ profile as input.
 
 **Decision:** Mark each `profile_schema` attribute `source: extracted` (e.g.
 age, nationality — from the visa form / passport MRZ) or `source: declared`
-(e.g. funding source, prior EU insurance — which no uploaded document reveals).
+(e.g. funding source or programme language, which no uploaded document reveals).
 
 **Why:** Makes explicit that a minimal intake (a few questions) is unavoidable
 no matter how good extraction gets — extraction shrinks the intake, never
@@ -308,9 +309,9 @@ own thin HTTP wrapper); there is no network API out of the box.
 
 **Status:** Implemented
 
-**Context:** The engine already computes which `declared` profile attributes a
-conditional requirement needs but the profile hasn't answered (#4); a partial
-profile is valid (missing attributes evaluate to "not required", never error).
+**Context:** The engine computes which profile attributes can still change the
+result (#19); a partial profile is valid (a condition with a missing answer is
+not met, never an error).
 
 **Decision:** Include `unanswered_questions` in the final `FullReport` / JSON
 output.
@@ -319,3 +320,34 @@ output.
 "ask only what's needed" intake — ask exactly those, then re-run.
 
 **Trade-offs:** None of note; it exposes information the engine already produced.
+
+## 19. Ask only what can still change the result
+
+**Status:** Implemented
+
+**Context:** Listing every attribute any rule mentions made the chat ask
+questions that could not matter, and skipped those used only inside either/or
+groups.
+
+**Decision:** Evaluate conditions with three outcomes (true, false, not yet
+known). Questions come only from conditions that are not yet known, including
+those on options of an applicable group, in `profile_schema` order.
+
+**Why:** Shorter intake, and every condition in the rule files has an effect.
+
+**Trade-offs:** Rule authors should order `profile_schema` from broad to specific.
+
+## 20. One slot per thing the applicant must provide
+
+**Status:** Implemented
+
+**Context:** Merging all rules with the same `requirement_id` into one list made
+documents that are *all* required look like alternatives, so only one could be
+uploaded.
+
+**Decision:** Only `one_of` means "any one of these". When several rules under one
+`requirement_id` apply at once, each becomes its own slot.
+
+**Why:** The page, the check and the diagrams now mean the same thing.
+
+**Trade-offs:** A slot id depends on the profile.

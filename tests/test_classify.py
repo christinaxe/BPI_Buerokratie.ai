@@ -1,8 +1,10 @@
 """Deterministic bulk-upload classification (src/buerokratie/classify.py)."""
 from pathlib import Path
 
-from buerokratie.classify import classify_file
-from buerokratie.extract import ocr
+import pytest
+
+from buerokratie.classify import classify_file, match_file
+from buerokratie.extract import ocr, pdf_form
 from buerokratie.extract.mrz import MRZResult
 from buerokratie.guidance import requirement_doc_groups
 from buerokratie.rules import load_country_rules
@@ -91,3 +93,23 @@ def test_no_match_when_passport_requirement_already_closed(monkeypatch):
     # circuit before ever calling the (expensive) MRZ reader
     assert classify_file(groups, Path("whatever.jpg")) is None
     assert calls == []
+
+
+@pytest.mark.parametrize("expected", ["english_language_test", "moi_letter"])
+def test_match_names_the_actual_document_within_an_either_or_slot(monkeypatch, expected):
+    rules = load_country_rules("IN")
+    groups = requirement_doc_groups(rules, {
+        "program_language": "english", "prior_degree_in_english": True,
+        "university_accepts_moi": True,
+    })
+    doc = rules.document(expected)
+    monkeypatch.setattr(pdf_form, "extract_form_fields",
+                        lambda path: {f.id: "x" for f in doc.fields})
+    match = match_file(groups, Path("upload.pdf"))
+    assert match == ("language_proof", (expected,))
+
+
+def test_match_reports_indistinguishable_documents():
+    match = match_file(_open_groups(), FIXTURES / "public_gkv.pdf")
+    assert match.requirement_id == "health_insurance"
+    assert match.doc_ids == ("public_gkv", "private_pkv_exempt")

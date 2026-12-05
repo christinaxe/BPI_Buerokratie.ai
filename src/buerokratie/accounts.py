@@ -6,8 +6,7 @@ generated guidance report, and a record of which documents were last
 provided). Document files themselves are never stored here — only a
 `document_id -> was it provided` record, so a resumed session can show
 prior status without ever persisting the sensitive file content. See
-docs/PROJECT_OVERVIEW.md for why this app is otherwise deliberately
-stateless/no-DB.
+docs/TECHNICAL.md (data handling and privacy).
 """
 import json
 import sqlite3

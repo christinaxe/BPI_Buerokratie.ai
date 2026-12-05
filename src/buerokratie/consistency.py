@@ -23,6 +23,7 @@ _A2_A3 = {
     "US": "USA", "DE": "DEU", "GB": "GBR", "IN": "IND", "FR": "FRA",
     "IT": "ITA", "ES": "ESP", "CA": "CAN", "CN": "CHN", "BR": "BRA",
     "MX": "MEX", "AT": "AUT", "CH": "CHE", "NL": "NLD", "PL": "POL",
+    "TR": "TUR",
 }
 
 Confidence = Literal["high", "advisory"]

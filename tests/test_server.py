@@ -1,5 +1,8 @@
 """Flask API wrapper (python -m buerokratie.server)."""
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -7,6 +10,7 @@ import pytest
 pytest.importorskip("flask")
 
 from buerokratie import server  # noqa: E402
+from buerokratie.config import PROJECT_ROOT  # noqa: E402
 from buerokratie.llm.client import LMStudioConfigError  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures" / "applications"
@@ -74,11 +78,13 @@ def test_classify_matches_open_requirements(client):
         "filename": "admission_letter.pdf",
         "requirement_id": "admission_letter",
         "doc_id": "admission_letter",
+        "type_certain": True,
     }
     assert matches["f1"] == {
         "filename": "passport.pdf",
         "requirement_id": "valid_passport",
         "doc_id": "passport",
+        "type_certain": True,
     }
     assert matches["f2"] == {
         "filename": "biometric_photos.pdf",
@@ -136,3 +142,25 @@ def test_unknown_country_is_400(client):
     assert resp.status_code == 400
     resp = client.post("/classify", data={"country": "XX"})
     assert resp.status_code == 400
+
+
+def test_oversized_upload_is_rejected_with_a_readable_message(client, monkeypatch):
+    monkeypatch.setitem(server.app.config, "MAX_CONTENT_LENGTH", 100)
+    resp = client.post("/check", data=_us_complete_form())
+    assert resp.status_code == 413
+    assert "too large" in resp.get_json()["error"]
+
+
+@pytest.mark.parametrize("value", ["", None], ids=["empty", "unset"])
+def test_secret_key_is_never_empty_or_a_published_default(value):
+    env = {k: v for k, v in os.environ.items() if k != "BK_SECRET_KEY"}
+    env["PYTHONPATH"] = str(PROJECT_ROOT / "src")
+    if value is not None:
+        env["BK_SECRET_KEY"] = value
+    code = "from buerokratie.config import SECRET_KEY; print(SECRET_KEY)"
+    first, second = (
+        subprocess.run([sys.executable, "-c", code], env=env, capture_output=True,
+                       text=True, check=True).stdout.strip()
+        for _ in range(2)
+    )
+    assert len(first) >= 32 and first != second

@@ -9,8 +9,8 @@ from flask import Flask, jsonify, request, send_from_directory, session
 
 from . import accounts
 from .accounts import AccountError
-from .classify import classify_file
-from .config import DEMO_DIR, PROJECT_ROOT, SECRET_KEY, SECURE_COOKIES
+from .classify import match_file
+from .config import DEMO_DIR, MAX_UPLOAD_MB, PROJECT_ROOT, SECRET_KEY, SECURE_COOKIES
 from .guidance import requirement_doc_groups
 from .llm.client import LMStudioConfigError
 from .manifest import ManifestError
@@ -20,6 +20,7 @@ from .rules import load_country_rules
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
 app.config["SESSION_COOKIE_SECURE"] = SECURE_COOKIES
+app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 accounts.init_db()
 
 # ValueError also covers RuleSchemaError and malformed profile JSON
@@ -51,6 +52,11 @@ def cors(resp):
     resp.headers["Access-Control-Allow-Origin"] = "*"
     resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
     return resp
+
+
+@app.errorhandler(413)
+def too_large(_error):
+    return jsonify({"error": f"Upload too large: the limit is {MAX_UPLOAD_MB} MB per request."}), 413
 
 
 @app.route("/")
@@ -127,13 +133,16 @@ def classify():
                 # name by key, never the client-supplied filename (path traversal)
                 path = Path(tmpdir) / f"{Path(key).name}{Path(f.filename or '').suffix}"
                 f.save(path)
-                req_id = classify_file(groups, path)
-                doc_id = groups[req_id][0].id if req_id else None
+                match = match_file(groups, path)
                 matches[key] = {
                     "filename": f.filename,
-                    "requirement_id": req_id,
-                    "doc_id": doc_id,
+                    "requirement_id": match.requirement_id if match else None,
+                    "doc_id": match.doc_ids[0] if match else None,
                 }
+                if match:
+                    # False when several document types look identical, so
+                    # the user should confirm which one this is
+                    matches[key]["type_certain"] = len(match.doc_ids) == 1
     except _INPUT_ERRORS as e:
         return jsonify({"error": str(e)}), 400
     return jsonify({"matches": matches})

@@ -1,4 +1,7 @@
 """Tests for cross-source consistency checks."""
+import pytest
+
+from buerokratie.config import RULES_DIR
 from buerokratie.consistency import (
     check_consistency,
     conflicts,
@@ -55,3 +58,14 @@ def test_transliterated_name_matches():
 def test_absent_fields_are_skipped():
     findings = check_consistency({"nationality": "USA"}, {"date_of_birth": "1999-01-01"})
     assert findings == []  # no field present in both
+
+
+def test_turkish_nationality_matches_across_code_formats():
+    findings = check_consistency({"nationality": "TR"}, {"nationality": "TUR"})
+    assert findings[0].verdict == "match"
+    assert conflicts(findings) == []
+
+
+@pytest.mark.parametrize("path", sorted(RULES_DIR.glob("*.yaml")), ids=lambda p: p.stem)
+def test_every_supported_country_has_an_alpha3_mapping(path):
+    assert len(normalize_country(path.stem)) == 3

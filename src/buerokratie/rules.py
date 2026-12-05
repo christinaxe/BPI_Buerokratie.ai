@@ -91,24 +91,65 @@ class CountryRules:
             return True
         return _aw.evaluate(doc.applies_when, profile, attributes=self.attribute_ids())
 
-    def is_post_arrival_only(self, doc: DocumentRule) -> bool:
+    def is_ruled_out(self, doc: DocumentRule, profile: Mapping) -> bool:
+        """True only when *doc*'s condition is settled and False. While an
+        answer is still missing the document stays possible."""
+        if doc.applies_when is None:
+            return False
+        if _aw.undetermined(doc.applies_when, profile, attributes=self.attribute_ids()):
+            return False
+        return not self.applies_to(doc, profile)
+
+    def alternatives(
+        self, doc: DocumentRule, profile: Optional[Mapping] = None
+    ) -> list[DocumentRule]:
+        """The concrete documents that can satisfy *doc* for this applicant: the
+        options of a ``one_of`` group that are not ruled out, or *doc* itself."""
+        if not doc.one_of:
+            return [doc]
+        options = (self.document(alt_id) for alt_id in doc.one_of)
+        return [
+            d for d in options
+            if d is not None and not self.is_ruled_out(d, profile or {})
+        ]
+
+    def open_questions(self, profile: Mapping) -> list[str]:
+        """Profile attributes still needed to settle this applicant's checklist,
+        in ``profile_schema`` order (so broad questions come first)."""
+        attrs = self.attribute_ids()
+
+        def missing(doc: DocumentRule) -> set[str]:
+            if doc.applies_when is None:
+                return set()
+            return _aw.undetermined(doc.applies_when, profile, attributes=attrs)
+
+        needed: set[str] = set()
+        for doc in self.documents:
+            if not doc.required:
+                continue
+            needed |= missing(doc)
+            if doc.one_of and self.applies_to(doc, profile):
+                for alt_id in doc.one_of:
+                    alt = self.document(alt_id)
+                    if alt is not None:
+                        needed |= missing(alt)
+        return [a.id for a in self.profile_schema if a.id in needed]
+
+    def is_post_arrival_only(
+        self, doc: DocumentRule, profile: Optional[Mapping] = None
+    ) -> bool:
         """True when *doc* can only ever be satisfied by document(s) the
         applicant is physically unable to obtain before landing in Germany
         (e.g. a residence permit, or an Anmeldebescheinigung).
 
-        For a ``one_of`` group this is true only if *every* alternative is
-        post-arrival — if at least one alternative (e.g. private insurance
-        bought from abroad) can be obtained pre-departure, the requirement
-        is still something the applicant can act on now, so it stays in the
+        For a ``one_of`` group this is true only if *every* option open to the
+        applicant is post-arrival — if at least one (e.g. private insurance
+        bought from abroad) can be obtained pre-departure, the requirement is
+        still something the applicant can act on now, so it stays in the
         pre-departure checklist.
         """
-        if doc.one_of:
-            alts = [self.document(alt_id) for alt_id in doc.one_of]
-            alts = [a for a in alts if a is not None]
-            if not alts:
-                return False
-            return all(_phase(a) == "post_arrival" for a in alts)
-        return _phase(doc) == "post_arrival"
+        options = self.alternatives(doc, profile)
+        return bool(options) and all(_phase(d) == "post_arrival" for d in options)
 
 
 def _phase(doc: DocumentRule) -> Optional[str]:

@@ -1,454 +1,260 @@
 # buerokratie.ai
 
+### Visa-document pre-check for international students in Germany
+
+**Know what you need. Fix what's missing. Show up ready.**
+
 [![Tests](https://github.com/christinaxe/BPI_Buerokratie.ai/actions/workflows/tests.yml/badge.svg)](https://github.com/christinaxe/BPI_Buerokratie.ai/actions/workflows/tests.yml)
+[![Docker Build](https://github.com/christinaxe/BPI_Buerokratie.ai/actions/workflows/docker-build.yml/badge.svg)](https://github.com/christinaxe/BPI_Buerokratie.ai/actions/workflows/docker-build.yml)
+[![Live demo](https://img.shields.io/badge/live%20demo-bpi--buerokratie--ai.onrender.com-2ea44f)](https://bpi-buerokratie-ai.onrender.com/)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+![Coverage 89%](https://img.shields.io/badge/coverage-89%25-brightgreen)
 
-> Local-first proof of concept that checks German student-visa application
-> folders for missing documents, empty required fields, and cross-document
-> conflicts — deterministic engine first, LLM only for plausibility.
+A prototype that gives personalised German student-visa guidance to applicants from France, the USA,
+Turkey and India: clear requirements, actionable steps and timelines, plus a check of their documents
+before the appointment. A rule engine, not an AI model, decides what is required.
 
-**Status:** proof of concept · runs fully offline · CLI + local web demo · ~120 fast tests
-(a few skip without local sample forms).
+**[Try the live demo](https://bpi-buerokratie-ai.onrender.com/)** · no sign-up or real documents needed:
+load the synthetic *Bad example* on tab 3. It runs on free hosting, so the first visit can take up to a minute.
 
-**Live demo:** [bpi-buerokratie-ai.onrender.com](https://bpi-buerokratie-ai.onrender.com/) —
-hosted on Render's free tier, which has no persistent disk. Account data (signups,
-saved reports) lives in a local SQLite file inside the container's filesystem, so it
-resets on every redeploy and whenever the free instance spins down from inactivity.
-This is an accepted trade-off for a zero-cost demo, not a bug — see
-[§7](#7-data-handling--privacy) for the full data-handling story.
+https://github.com/user-attachments/assets/5afd4b2d-526d-484c-be1c-3525c5f3f482
 
-This is the single starting point for the project. Architecture, setup, and
-roadmap all live here; the *why* behind each design choice lives in
-[`docs/design-decisions.md`](docs/design-decisions.md).
+<sub>Demo (55 s): intake → personalised report → timeline → document check. [Full 2-minute walkthrough](https://github.com/user-attachments/assets/21e0a647-7f6e-464b-9a43-24985741fe3b).</sub>
 
-## Contents
-
-1. [What it does](#1-what-it-does)
-2. [Quickstart](#2-quickstart)
-3. [Project structure](#3-project-structure)
-4. [How it works (data flow)](#4-how-it-works-data-flow)
-5. [Core components](#5-core-components)
-6. [Configuration — LLM backend](#6-configuration--llm-backend)
-7. [Data handling & privacy](#7-data-handling--privacy)
-8. [Testing & development](#8-testing--development)
-9. [Roadmap](#9-roadmap)
-10. [Glossary](#10-glossary)
-11. [Project identification](#11-project-identification)
-12. [Contributing](#12-contributing) · [License](#license)
+**Jump to:** [My role](#my-role) · [How it works](#how-it-works) · [Research](#from-research-to-product) · [Quality](#quality-and-security) · [Run it](#run-it-locally) · [Limitations](#limitations-and-next-steps)
 
 ---
 
-## 1. What it does
-
-A German student-visa application is a folder of PDFs whose requirements branch
-on the applicant's profile (nationality, age, funding source). buerokratie.ai
-takes such a folder and produces a structured JSON report of what is **missing**,
-what is **empty**, and what looks **inconsistent**.
-
-Two design rules keep it trustworthy:
-
-- **Deterministic first, LLM second.** A rule engine decides *what is required*
-  and *whether it is present and filled* — no LLM involved. The LLM only judges
-  the *plausibility* of already-extracted values; it never decides requirements.
-- **Rules are data, not code.** Each country is one YAML file in `rules/`.
-  Changing requirements means editing YAML, not Python.
-
-The engine has two modes, both implemented:
-
-- **Guidance mode** (`run_guidance`): the applicant has nothing yet; the
-  deterministic engine lists the required documents, how to obtain them, and a
-  timeline, from their profile alone.
-- **Check mode** (`run_check` / CLI): the applicant has documents; verify
-  presence, required fields, plausibility (LLM), and cross-document consistency.
-
-The engine consumes an in-memory `Manifest` (which file is which document, plus
-the applicant's country and profile). That object can be built three ways:
-- from a folder under a filename convention,
-- from explicit inputs a front-end collects,
-- or from a hand-written `manifest.json`, so **no hand-edited file is required**
-to run (see §2).
-
-## 2. Quickstart
-
-Requires **Python 3.10+**. The core engine and tests need no external services;
-OCR and the LLM layer have extra prerequisites (see §5.2 and §6).
-
-```bash
-# 1. create an environment and install (with test tools)
-python3.10 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[test]"
-
-# 2. run the test suite — no LM Studio or OCR system deps needed
-pytest
-
-# 3. (only if you skipped step 2) materialize the synthetic demo PDFs.
-#     pytest already generates them; run this from the repo root.
-python -m tests.fixtures.generate_fixtures
-
-# 4. run the deterministic pipeline on a synthetic applicant (no LLM)
-python -m buerokratie tests/fixtures/applications/us_complete --skip-llm
-```
-
-The synthetic demo PDFs are generated by `pytest` (and by the command in step 3);
-they are intentionally **not** committed. `--skip-llm` runs only the
-deterministic layer — configure a backend (§6) and drop the flag to exercise the
-LLM.
-
-### Running on your own documents (no `manifest.json`)
-
-Two ways to feed the engine without hand-writing a file:
-
-**Folder + filename convention (CLI).** Drop the PDFs in a folder, naming each
-file after its document ID (`passport.pdf`, `blocked_account.pdf`, …). Pass the
-country and any profile answers a filename can't carry:
-
-```bash
-python -m buerokratie ./my_docs \
-  --country US \
-  --profile age_at_enrollment=24 --profile funding_source=savings \
-  --skip-llm
-```
-
-`--profile KEY=VALUE` is repeatable; values coerce to int/bool/string. A partial
-or omitted profile is fine — the report's `unanswered_questions` lists what the
-engine still needs (see below).
-
-**Programmatic (front-end seam).** A localhost front-end imports the package and
-passes the doc types and profile answers it collected at upload — no files on
-disk in any special layout:
-
-```python
-from buerokratie import run_check
-
-report = run_check(
-    country="US",
-    profile={"funding_source": "savings"},
-    files=[(path_to_passport, "passport"), (path_to_blocked, "blocked_account")],
-    skip_llm=True,
-)
-print(report.to_json())
-```
-
-`manifest.json` is still honored: if a folder contains one, `run` uses it as-is
-(this is how the self-describing test fixtures work).
-
-### Running the web demo
-
-```bash
-pip install -e ".[web]"
-python -m buerokratie.server
-# open http://localhost:5001/ — Flask serves the frontend itself,
-# so there's one thing running, not two
-```
-
-**Or via Docker**, if you'd rather not set up a Python environment at all:
-
-```bash
-docker compose up --build
-# open http://localhost:5001/ — same as above
-```
-
-The container runs only the Flask API — LM Studio (§6) still runs on your host
-machine as usual; the compose file points the container at it via Docker's
-`host.docker.internal` hostname, and `/check` falls back to the
-deterministic-only report if LM Studio isn't reachable.
-
-`python -m demo.generate_demo` (needs the `[demo]` extra) writes a clean and a
-deliberately broken Turkish application under `demo/` to upload or run through
-the CLI.
-
-**Example output** (`python -m buerokratie tests/fixtures/applications/us_missing_passport --skip-llm`):
-
-```json
-{
-  "applicant_country": "US",
-  "missing_documents": ["passport"],
-  "empty_fields": [],
-  "extraction_errors": [],
-  "llm_findings": [],
-  "unanswered_questions": [],
-  "inconsistencies": [],
-  "name_matches": [],
-  "document_labels": {"passport": "Passport (bio page)", "...": "..."}
-}
-```
-
-`unanswered_questions` lists declared profile attributes the engine needs to
-resolve conditional requirements but hasn't been given — e.g. an empty profile
-on a US applicant yields `["age_at_enrollment", "funding_source"]`. It's what a
-front-end should ask next.
-
-> The `expected.json` files under `tests/fixtures/` are a compact *test-assertion*
-> format (keys like `empty_field_ids`), **not** this report schema.
-
-## 3. Project structure
-
-```
-buerokratie.ai/
-├── README.md                     # this file — the starting point
-├── LICENSE                       # internal-use notice
-├── pyproject.toml                # package metadata, deps, pytest config
-├── .gitignore                    # excludes .venv, caches, CLAUDE.md, PII fixtures
-│
-├── rules/                        # per-country rule sets — DATA, not code
-│   ├── us.yaml                   #   Cat. 2: no visa, residence permit after arrival
-│   ├── in.yaml                   #   Cat. 4: student visa + APS + residence permit (most branching)
-│   ├── tr.yaml                   #   Cat. 3: national visa, then residence permit (two stages)
-│   └── fr.yaml                   #   Cat. 1: EU citizen — no checklist, settling-in steps only
-│
-├── web/index.html                # single-file prototype UI (chat → report → document check)
-├── demo/generate_demo.py         # writes clean/broken Turkish demo applications
-├── scripts/
-│   └── smoke_lm_studio.py        # one-shot LLM-backend sanity check
-│
-├── src/buerokratie/
-│   ├── __init__.py               # exports run / run_check / run_guidance
-│   ├── __main__.py               # CLI entry: python -m buerokratie <dir> [--country --profile --skip-llm]
-│   ├── server.py                 # Flask API for web/: python -m buerokratie.server
-│   ├── config.py                 # tunable constants + BK_LLM_* env overrides
-│   ├── pipeline.py               # run (folder), run_check (in-memory), run_guidance, run_manifest (core)
-│   ├── rules.py                  # load + validate a country's YAML rule set
-│   ├── manifest.py               # build a Manifest (folder convention / explicit inputs / manifest.json)
-│   ├── applies_when.py           # safe boolean evaluator over the profile (AST, no eval)
-│   ├── deterministic.py          # core engine: required? present? filled? → for-LLM
-│   ├── guidance.py               # guidance mode: requirements + timeline from a profile
-│   ├── consistency.py            # cross-document checks (DOB, nationality, names)
-│   ├── names.py                  # ICAO transliteration + fuzzy name match (advisory)
-│   ├── report.py                 # assemble the final JSON report
-│   ├── extract/
-│   │   ├── __init__.py           # dispatch by declared source_type
-│   │   ├── pdf_form.py           # AcroForm fields via pypdf (+ field_aliases)
-│   │   ├── pdf_text.py           # flat-text via pdfplumber (helper; not wired into dispatch)
-│   │   ├── ocr.py                # Tesseract + pdf2image (scanned docs)
-│   │   └── mrz.py                # passport MRZ (TD3) parse + check digits
-│   └── llm/
-│       ├── client.py             # OpenAI-compatible client + response parsing
-│       ├── batcher.py            # pack fields into token-budgeted batches
-│       └── prompts.py            # system prompt + per-field rule snippets
-│
-├── tests/
-│   ├── conftest.py               # generates synthetic fixtures on session start
-│   ├── test_*.py                 # unit + integration tests (16 files)
-│   └── fixtures/
-│       ├── generate_fixtures.py  # builds watermarked synthetic PDFs (reportlab)
-│       ├── applications/         # self-describing cases: manifest.json + expected.json
-│       │   ├── us_complete/
-│       │   ├── us_missing_passport/
-│       │   └── in_empty_fields/
-│       └── official/             # real sample forms — GIT-IGNORED (may contain PII)
-│           └── README.md         #   (only this file is tracked)
-│
-└── docs/
-    ├── design-decisions.md       # the "why" behind each choice (ADR-style)
-    └── PROJECT_OVERVIEW.md       # detailed architecture walkthrough
-```
-
-_Package `__init__.py` files are omitted for brevity; `pip install -e` also
-creates `src/buerokratie.egg-info/`, a build artifact (git-ignored)._
-
-## 4. How it works (data flow)
-
-```
-applicant documents
-(folder of PDFs, or uploads + chosen doc types)
-        │
-        ▼
- [ manifest.py ]      build a Manifest: files → document IDs (+ country, profile)
-                      from a folder convention, explicit inputs, or manifest.json
-        │
-        ▼
- [ rules.py ]         load + validate the country's YAML rule set
-        │
-        ▼
- [ extract/ ]         per doc, by source_type: AcroForm (digital_pdf)
-                      or OCR+MRZ (scanned_pdf/image) → {field: value}
-        │
-        ▼
- [ deterministic.py ] profile → which docs are required → missing / empty / for-LLM
-        │
-        ▼
- [ llm/ ]             plausibility check on non-empty fields (optional; --skip-llm)
-        │
-        ▼
- [ consistency.py ]   compare every pair of documents: DOB/nationality
-                      (high-confidence) and names (advisory, via names.py)
-        │
-        ▼
- [ report.py ]        assemble JSON  ──►  stdout / HTTP response
-```
-
-Guidance mode skips extraction entirely: `guidance.py` evaluates the same
-`applies_when` rules against the profile and returns the requirements, grouped
-by `requirement_id`, plus `process_steps` for the timeline.
-
-## 5. Core components
-
-### 5.1 Rule engine (deterministic) — *implemented*
-
-Loads a per-country YAML rule set, evaluates conditional requirements against
-the applicant profile (`applies_when`), and reports missing documents, empty
-required fields, and the fields to hand to the LLM. The decision of *what is
-required* is fully deterministic and auditable.
-
-Key tech: Python 3.10+, PyYAML, a hand-written schema validator, and a safe
-AST-based expression evaluator (no `eval`).
-
-### 5.2 Extraction — *implemented (digital + passport MRZ)*
-
-Per-document extraction is dispatched by the rule's `source_type`: `digital_pdf`
-→ AcroForm fields (pypdf), using the rule's `field_aliases` to map the long
-bilingual names on official German forms back to clean field IDs; `scanned_pdf`
-/ `image` → OCR (Tesseract), including passport MRZ parsing.
-
-Note: **every document in the shipped `rules/*.yaml` is `digital_pdf`**, so the
-default demo path is AcroForm-only. The OCR/MRZ path runs only for
-`scanned_pdf`/`image` rules (none ship yet) and needs the optional `[ocr]`
-extra. `pdf_text.py` (flat-text via pdfplumber) exists as a helper but is **not**
-wired into the dispatch.
-
-Key tech: pypdf; pytesseract + pdf2image (poppler) + Tesseract `eng` for OCR.
-
-### 5.3 LLM plausibility layer — *implemented*
-
-Sends batches of already-extracted, non-empty field values to an
-OpenAI-compatible chat endpoint and returns a per-field verdict
-(`ok` / `suspicious` / `invalid`) with a short explanation. It never decides
-requirements. See [Configuration](#6-configuration--llm-backend).
-
-Key tech: OpenAI Python SDK; default backend LM Studio (local).
-
-### 5.4 Reporting & CLI — *implemented*
-
-Assembles the deterministic result and LLM findings into a single JSON report
-(see Example output in §2), printed by `python -m buerokratie <folder>`. The
-report includes `unanswered_questions` — the declared profile attributes the
-engine still needs — so a caller (or front-end) knows exactly what to ask next.
-
-Beyond the CLI, the package exposes `run_check(country, profile, files)` as a
-framework-agnostic entry point: a front-end builds the inputs from its own UI and
-gets the same report object back, without writing any file to disk.
-
-### 5.5 Web demo — *implemented (prototype)*
-
-`src/buerokratie/server.py` is a thin Flask wrapper (optional `[web]` extra)
-with two routes: `POST /guidance` (JSON `{country, profile}`) and `POST /check`
-(multipart: `country`, JSON `profile`, one file per doc_id). Bad input returns a
-400 with `{"error": ...}`; if LM Studio is unreachable, `/check` falls back to
-the deterministic-only report.
-
-`web/index.html` is a single-file prototype UI with no build step: a scripted
-chat asks exactly the `unanswered_questions` from `/guidance`, renders the
-report and timeline, then uploads documents to `/check` and shows a readiness
-score. Run instructions are in §2.
-
-## 6. Configuration — LLM backend
-
-The plausibility layer talks to an **OpenAI-compatible** chat endpoint. It
-defaults to a local **LM Studio** server; every setting has an environment-
-variable override:
-
-| Setting                          | Default                      | Env override                |
-| -------------------------------- | ---------------------------- | --------------------------- |
-| Base URL                         | `http://localhost:1234/v1`   | `BK_LLM_BASE_URL`           |
-| Model                            | `google/gemma-4-e4b`         | `BK_LLM_MODEL`              |
-| API key                          | `lm-studio` (dummy)          | `BK_LLM_API_KEY`            |
-| Context window                   | `8192`                       | `BK_LLM_CONTEXT_WINDOW`     |
-| Verify LM Studio context length  | on                           | `BK_LLM_VERIFY_CONTEXT=0`   |
-
-The default `google/gemma-4-e4b` is simply what the original author had loaded
-locally — **set `BK_LLM_MODEL` to whatever model your backend actually serves.**
-
-With LM Studio, load the model at context length ≥ 8192, then verify:
-
-```bash
-python scripts/smoke_lm_studio.py
-```
-
-> The context-length check uses an LM Studio-specific endpoint. When pointing at
-> a different OpenAI-compatible backend, set `BK_LLM_VERIFY_CONTEXT=0` to skip
-> it. A step-by-step guide for external providers is planned (see Roadmap).
-
-## 7. Data handling & privacy
-
-The CLI has **no database** — all state is local files: the rule sets
-(`rules/*.yaml`) and the applicant's document folder (with an optional
-`manifest.json`). Output is JSON to stdout.
-
-The optional web demo adds **one small SQLite database** (`src/buerokratie/accounts.py`)
-purely for user accounts — signup/login and a saved application (country, the
-questionnaire answers, and the generated report), so a user can log back in and
-resume. It deliberately stores **only that**: uploaded document files are never
-written to this database or kept anywhere past the request that processes them
-(see below) — only a record of which document IDs were provided, so a resumed
-session can show prior status without ever persisting the file content itself.
-
-**Personal data (important):** this tool processes passport scans and other
-visa-application documents. The default is local-only by design, and uploaded
-files are saved to a temporary directory for the duration of a single `/check`
-or `/classify` request only, then deleted when that request finishes — nothing
-is retained. Real sample forms live in `tests/fixtures/official/`, which is
-**git-ignored and may contain PII — never commit it**. Before sending any real
-applicant data to a remote LLM API, review your data-protection obligations
-(incl. GDPR).
-
-## 8. Testing & development
-
-```bash
-pytest                          # full suite, fully offline
-RUN_LM_STUDIO_TESTS=1 pytest    # also runs the live LM Studio integration test
-```
-
-Tests generate their own synthetic, watermarked PDFs
-(`tests/fixtures/generate_fixtures.py`) — no binaries are committed. Each fixture
-applicant folder is self-describing: a `manifest.json` (files → doc IDs) plus an
-`expected.json` (the report the engine should produce). A few tests skip unless
-real sample forms are present in `tests/fixtures/official/`.
-
-## 9. Roadmap
-
-Near-term work packages (to be specced into tickets; technologies deliberately
-left open):
-
-- **Production front-end** — the current `web/index.html` is a prototype; pick
-  a real stack, hosting and CI.
-- **Unified entry** — the user picks chat or document upload; the system adapts
-  and guides them through either path.
-- **Application-timeline estimate** — after the document check, give an
-  approximate timeline for the whole process. Likely an LLM over a curated
-  knowledge base; approach and storage TBD.
-- **External LLM-provider guide** — OpenAI / Together / etc., building on the
-  `BK_LLM_*` configuration above.
-- **More countries** — add the remaining countries in scope (each is a new
-  YAML file).
-
-## 10. Glossary
-
-| Term | Meaning |
-| --- | --- |
-| **Guidance / Check mode** | List required docs from a profile / verify uploaded docs. |
-| **manifest.json** | *Optional* per-applicant file → document-ID map, plus an optional declared profile. Auto-built from the folder/inputs when absent. |
-| **profile** | The applicant attributes requirements branch on (age, nationality, funding source). |
-| **`applies_when`** | A rule-file condition deciding whether a document is required for a given profile. |
-| **`one_of`** | A rule group where any one of several documents satisfies the requirement. |
-| **`field_aliases`** | Maps a rule's field ID to the long bilingual field names used in official PDFs. |
-| **GKV / PKV** | German statutory (public) / private health insurance. |
-| **Sperrkonto** | Blocked bank account used as proof of funds. |
-| **APS** | Akademische Prüfstelle certificate — required for Indian applicants. |
-| **Verpflichtungserklärung** | A sponsor's formal declaration of financial commitment. |
-| **MRZ / TD3** | Machine-Readable Zone on a passport / its ICAO 2-line format, with check digits. |
-| **AcroForm** | Interactive form fields embedded in a PDF. |
-| **VIDEX** | The German online visa-application form generator (videx.diplo.de). |
-| **LM Studio** | A local app that serves an LLM behind an OpenAI-compatible API. |
-
-## 11. Project identification
+## At a glance
 
 | | |
-| --- | --- |
-| **Project name** | buerokratie.ai |
-| **Repository URL** | _TBD_ |
-| **Primary contact / team** | _TBD_ |
-| **Last updated** | 2026-11-20 |
+|---|---|
+| **Problem** | Visa requirements are scattered and depend on personal circumstances, and one missing document can cost weeks |
+| **Context** | *Business Process Innovation Lab*, MSc Business Intelligence & Process Management, **HWR Berlin**. One of 3 winners among 12 teams |
+| **My role** | Idea originator and **product owner** (team of 9), then continued the project **on my own** |
+| **Timeline** | April–July 2026 (course) · from November 2026 (solo) |
+| **Stack** | Python · Flask · YAML rule engine · pypdf · SQLite · optional local LLM · Docker · GitHub Actions · Render |
+| **Data** | 69 documents across 4 countries, each with a source link · research from 553 Reddit posts in 73 subreddits |
 
-## License
+## The problem
 
-Internal use only — see [`LICENSE`](LICENSE). Not for distribution.
+International students preparing a German visa application face a process that is:
+
+- **Fragmented:** requirements depend on nationality, embassy, city and personal situation.
+- **Hard to access:** official portals are often in German and written in administrative language.
+- **Unforgiving:** one missing document at the appointment can mean waiting weeks for a new one.
+
+Our interviews with affected students, and our own experience, confirmed it:
+
+> One applicant was turned away at the appointment because of a timing rule that was never communicated upfront.
+> Another found out only *after* submitting that a signature was required.
+> A third summed it up: *"Nothing was personalized to my specific situation."*
+
+## My role
+
+| Phase | What I did |
+|---|---|
+| **Course** (team of 9) | Came up with the idea and pitched it. As product owner I defined scope, features and user flow, kept the technical and business sub-teams aligned and ran project management. I designed how requirements are categorised, sourced and prepared data, and wrote the **India rule set** |
+| **Solo** (since November 2026) | Code cleanup, CI/CD, Docker and deployment; bulk upload, explainability, accounts, UX and demo data; corrections to the conditional logic and readiness score; generated decision diagrams. See the [merged pull requests](https://github.com/christinaxe/BPI_Buerokratie.ai/pulls?q=is%3Apr+is%3Amerged) |
+
+**Built by teammates during the course:** the first versions of the rule engine, form and passport
+extraction, cross-document consistency and name matching, the optional LLM layer, the France, USA and
+Turkey rule sets, and the first web frontend. I have since extended several of these.
+
+## How it works
+
+The app works in two stages: **an applicant profile**, then **a document check**.
+
+### 1. A short intake
+
+A chat asks for the country and target date, then only questions whose answer can still change the
+checklist. France needs none, the USA 2, India up to 6 and Turkey up to 8. If an Indian applicant's
+programme is taught in German, the questions about English-language exemptions never appear.
+
+### 2. A rule engine decides what is needed
+
+Each country is one [YAML file](rules/). A requirement can always apply, depend on the profile, or
+accept any one of several documents. For example, for a US applicant:
+
+```mermaid
+flowchart LR
+    U([US applicant]) --> A[Health insurance]
+    A -->|under 30| A1[Public insurance, or<br/>private with exemption]
+    A -->|30 or older| A2[Voluntary public, or<br/>private insurance]
+    U --> F[Proof of funds]
+    F -->|savings| F1[Blocked account]
+    F -->|full scholarship| F2[Award letter]
+    F -->|partial scholarship| F3[Award letter<br/>and blocked account]
+    F -->|parents| F4[Parental support]
+    F -->|German sponsor| F5[Declaration<br/>of Commitment]
+    F -->|education loan| F6[Loan approval letter]
+```
+
+**[Full decision logic for all four countries →](docs/decision-logic.md)** (generated from the rule files)
+
+Conditions are readable expressions stored next to the document they control:
+
+```yaml
+# rules/in.yaml (excerpt)
+- id: blocked_account
+  label: "Blocked-account confirmation (Sperrkonto)"
+  applies_when: "funding_source in [savings, partial_scholarship, education_loan]"
+```
+
+They are parsed with Python's `ast` module against a strict whitelist and never passed to `eval`.
+The report shows the user **why** each requirement applies, including the rule behind it.
+
+### 3. A personalised report and timeline
+
+Guidance is labelled by origin: **G** official or provider source, **T** community experience,
+**L** rule logic, **AI** the optional AI check. Official figures appear next to what applicants report,
+because the two can differ widely:
+
+| Indian student visa processing | |
+|---|---|
+| Official | 15–30 days (longer if more documents are requested) |
+| Community reports, Mumbai | Second-interview requests have pushed it to **2–3+ months** |
+
+![Report header and source legend](docs/assets/report-sources.png)
+
+![Interactive timeline with detail panel](docs/assets/timeline.png)
+
+### 4. Upload, sorted automatically
+
+Fillable PDFs dropped in bulk are matched to requirements by their form fields, without an AI model.
+A file matches only if all of a document's fields are present. If the match is unclear, the user is
+asked instead of the app guessing.
+
+### 5. The document check
+
+- **Complete?** Missing documents, empty required fields and unreadable files.
+- **Consistent?** Nationality and date of birth are compared across documents. Names are compared using
+  passport transliteration (`Müller` = `MUELLER`) and fuzzy matching, and only flagged for a second look.
+- **Ready?** A score from 0 to 100 (40% coverage, 60% quality). Any hard problem caps it at 79, so an
+  application with a conflict or gap is never called "Ready to apply".
+
+![Review results with score and conflicts](docs/assets/results.png)
+
+<details>
+<summary><b>More screenshots</b>: intake, critical alerts, explainability, bulk upload</summary>
+
+| | |
+|---|---|
+| **Conversational intake** with the "Profile so far" sidebar | ![Intake chat with profile sidebar](docs/assets/intake.png) |
+| **Critical alerts** with real-world processing times | ![Critical alerts for Indian applicants](docs/assets/critical-alerts-india.png) |
+| **Explainability:** the rule behind a requirement | ![Rule explanation and source tooltip](docs/assets/explainability.png) |
+| **Bulk upload:** unidentified files are flagged for the user | ![Bulk upload with an unmatched file](docs/assets/bulk-upload.png) |
+
+</details>
+
+### 6. An optional AI layer with a narrow job
+
+An OpenAI-compatible model (local by default) can judge whether values that were *already extracted*
+look plausible. It never decides requirements. It is switched off in the hosted demo.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Profile answers<br/>and uploaded PDFs] --> C[Extraction<br/>PDF form fields]
+    R[(YAML rules<br/>per country)] --> D
+    C --> D[Rule engine<br/>required? present? filled?]
+    D --> F[Cross-document<br/>consistency]
+    D --> E[Optional LLM<br/>plausibility only]
+    F --> G[Report and<br/>readiness score]
+    E --> G
+```
+
+One Python package ([`src/buerokratie/`](src/buerokratie/)) with a command-line tool, a Python API and a
+small Flask server, which also serves the single-page [frontend](web/index.html). It ships as one Docker
+image. See the [technical documentation](docs/TECHNICAL.md) and the
+[design decisions](docs/design-decisions.md).
+
+## From research to product
+
+| When | Stage | Outcome |
+|---|---|---|
+| April–May 2026 | Idea, design thinking, mock-up, pitch (team of 2) | One of 3 winners among 12 teams |
+| June–July 2026 | User interviews, backlog, prototype (team of 9) | Working prototype for 4 countries |
+| From November 2026 | Solo continuation | Deployment, CI/CD, new features, corrections |
+
+**Design thinking.** Two interview rounds with 6 students from the target countries led to two problem
+statements: students need to confirm that their documents are complete and fit their situation *before*
+submitting, and they only act on guidance they trust. These became a ranked backlog of 15 user stories.
+An "approval confidence score" and an "expert verification badge" were deliberately not built: they need
+data and partnerships a prototype cannot credibly provide.
+
+**Scoping.** The first pitch covered all bureaucracy for internationals in Germany, with an LLM at the
+centre. We narrowed it to one process, four countries and a rules-first design: depth and
+trustworthiness over breadth.
+
+**One country per visa category:**
+
+| Category | Requirement | Representative |
+|---|---|---|
+| 1 | No visa, no residence permit (EU/EEA/Switzerland) | France: settling-in steps, no mandatory documents |
+| 2 | No visa, residence permit after arrival | USA |
+| 3 | National visa, then residence permit | Turkey |
+| 4 | National visa and **APS certificate**, then residence permit | India |
+
+**Data.** Official requirements from authorities, embassies, universities and providers, combined with
+applicant experiences from Reddit that were condensed by hand into practical notes. The result is about
+3,000 lines of structured rules.
+
+## Quality and security
+
+- **235 tests in 23 files, 89% line coverage.** 4 are skipped without real sample forms or the optional OCR
+  package. One test walks every intake path for every country; another keeps the diagrams in step with
+  the rules.
+- **CI on every push to main and every pull request:** the [test suite](.github/workflows/tests.yml) and a
+  [Docker build with a smoke test](.github/workflows/docker-build.yml).
+- **Synthetic data only:** test and demo documents are generated, and demo documents are watermarked.
+- **Privacy:** uploads live in a temporary directory for one request and are never stored. Server file
+  names are built from document IDs, requests are limited to 32 MB, passwords are hashed, and typed chat
+  text is never run as HTML.
+
+## Run it locally
+
+```bash
+docker compose up --build          # then open http://localhost:5001/
+```
+
+or with Python 3.10+:
+
+```bash
+pip install -e ".[web,test]"
+pytest                             # full test suite, offline
+python -m buerokratie.server       # open http://localhost:5001/
+
+# command line, on a synthetic application
+python -m buerokratie demo/broken --skip-llm
+```
+
+## Limitations and next steps
+
+**Limitations**
+
+- **Not yet validated with real applicants' paperwork.** The app has been tested with synthetic documents.
+- Only fillable PDFs are checked. Passport reading from scans is implemented but not active, and it is
+  unproven that every real-world PDF format can be read. Only one official form's field names are mapped.
+- Four countries. Rules and amounts are maintained by hand (the blocked-account figure is the 2025 one),
+  with no automatic freshness check.
+- For India's mixed-language programmes, only the English component is enforced.
+- The server is Flask's built-in one with open CORS, CI has no linter or type checker, and most frontend
+  behaviour has no automated tests.
+- The hosted demo has no persistent storage, so accounts reset on restart. Please don't upload real
+  documents to it.
+
+**Next steps:** security testing, a trial with real applicants, support for scanned documents, a
+production server setup and more countries.
+
+## What I learned
+
+1. **Narrowing the scope made the product better.** One process and four countries gave depth.
+2. **Trust is a requirement.** It shaped both the source labels and the rules-first design.
+3. **A rule that looks right in a file still needs a test.** Some conditions were written correctly but
+   had no effect until a test walked every path.
+
+---
+
+<sub>Educational prototype, not legal advice. Always confirm requirements with the responsible authority.</sub>

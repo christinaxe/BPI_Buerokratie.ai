@@ -19,7 +19,7 @@
 #   so a shared id collapses both stages into one misleading "pick one" list.
 # - `est_weeks` (on each timeline block) is the rough processing/lead time in
 #   weeks for that item, used by the timeline UI to position the dot. Values
-#   are a first pass derived from Turkey Timeline.xlsx — sanity-check with P8.
+#   are rough estimates derived from Turkey Timeline.xlsx.
 # - Timeline facts come from the curated Turkey Timeline.xlsx.
 #
 # Conditional requirements use `applies_when`, evaluated against the applicant
