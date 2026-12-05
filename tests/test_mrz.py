@@ -88,3 +88,24 @@ def test_corrupted_check_digit_is_flagged_not_crashed():
     assert r.all_checks_pass is False
     # data still extracted despite the bad check digit
     assert r.nationality == "UTO"
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("310415", "2031-04-15"),   # still valid
+    ("360101", "2036-01-01"),   # freshly issued 10-year passport
+    ("120415", "2012-04-15"),   # expired
+    ("990101", "1999-01-01"),   # long expired
+])
+def test_expiry_date_century(raw, expected):
+    l2 = L2[:21] + raw + str(check_digit(raw)) + L2[28:]
+    assert parse_td3(L1, l2, today=TODAY).expiry_date == expected
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("260607", "2026-06-07"),   # born today
+    ("260608", "1926-06-08"),   # would be in the future
+    ("310415", "1931-04-15"),
+])
+def test_birth_date_is_never_in_the_future(raw, expected):
+    l2 = L2[:13] + raw + str(check_digit(raw)) + L2[20:]
+    assert parse_td3(L1, l2, today=TODAY).date_of_birth == expected

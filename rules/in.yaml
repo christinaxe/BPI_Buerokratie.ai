@@ -353,7 +353,7 @@ documents:
     timeline:
       sequence: 3
       phase: pre_departure
-      est_weeks: 6  # PLACEHOLDER — 4–6 wks standard; up to 10 wks peak; 6 wks average
+      est_weeks: 6  # 4–6 weeks standard; up to 10 weeks at peak
       start_by: "16–20 weeks before your planned VFS appointment (can run in parallel with Sperrkonto setup)"
       official_wait: "4–6 weeks standard; 8–10 weeks during peak season (May–August)"
       official_source: "https://aps-india.de/"
@@ -422,14 +422,14 @@ documents:
 
   # Stage 1 virtual groups
   - id: visa_stage_insurance_under30
-    requirement_id: health_insurance
+    requirement_id: health_insurance_visa
     label: "Health insurance for visa application (under 30)"
     required: true
     applies_when: "age_at_enrollment < 30"
     one_of: [travel_insurance_visa, prearranged_gkv_confirmation]
 
   - id: visa_stage_insurance_30plus
-    requirement_id: health_insurance
+    requirement_id: health_insurance_visa
     label: "Health insurance for visa application (30 or older)"
     required: true
     applies_when: "age_at_enrollment >= 30"
@@ -437,7 +437,7 @@ documents:
     notes: "Students aged 30+ must use travel insurance for the visa stage. Pre-arranged GKV is not available."
 
   - id: travel_insurance_visa
-    requirement_id: health_insurance
+    requirement_id: health_insurance_visa
     label: "Travel health insurance (approved Indian insurer, min. €30,000)"
     source_type: digital_pdf
     required: false
@@ -477,7 +477,7 @@ documents:
         expected_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
 
   - id: prearranged_gkv_confirmation
-    requirement_id: health_insurance
+    requirement_id: health_insurance_visa
     label: "Pre-arranged GKV confirmation letter (activates on enrollment)"
     source_type: digital_pdf
     required: false
@@ -501,14 +501,14 @@ documents:
 
   # Stage 2 virtual groups
   - id: health_insurance_under30
-    requirement_id: health_insurance
+    requirement_id: health_insurance_residence
     label: "Health insurance for residence permit (under 30)"
     required: true
     applies_when: "age_at_enrollment < 30"
     one_of: [public_gkv, private_pkv_under30]
 
   - id: health_insurance_30plus
-    requirement_id: health_insurance
+    requirement_id: health_insurance_residence
     label: "Health insurance for residence permit (30 or older)"
     required: true
     applies_when: "age_at_enrollment >= 30"
@@ -516,7 +516,7 @@ documents:
     notes: "Students aged 30+ must use private insurance (PKV). GKV is not available."
 
   - id: public_gkv
-    requirement_id: health_insurance
+    requirement_id: health_insurance_residence
     label: "Public statutory insurance confirmation (GKV: TK / AOK / Barmer)"
     source_type: digital_pdf
     required: false
@@ -544,7 +544,7 @@ documents:
       - {id: membership_number, label: "Membership number", required: true}
 
   - id: private_pkv_under30
-    requirement_id: health_insurance
+    requirement_id: health_insurance_residence
     label: "Private insurance (PKV) + GKV exemption (under 30, opt-out)"
     source_type: digital_pdf
     required: false
@@ -571,7 +571,7 @@ documents:
       - {id: insurer_name, label: "Insurer", required: true}
 
   - id: private_pkv
-    requirement_id: health_insurance
+    requirement_id: health_insurance_residence
     label: "Private substitutive insurance (PKV)"
     source_type: digital_pdf
     required: false
@@ -640,7 +640,7 @@ documents:
     label: "Medium of Instruction (MOI) letter from prior institution"
     source_type: digital_pdf
     required: false
-    applies_when: "program_language == english and prior_degree_in_english == true and university_accepts_moi == true"
+    applies_when: "program_language in [english, mixed] and prior_degree_in_english == true and university_accepts_moi == true"
     source: "https://india.diplo.de/resource/blob/2667080/85ccf154e38cd7c5c36721503a49774c/infostudents-data.pdf"
     how_to_obtain: >
       Request an official MOI letter from your previous university confirming

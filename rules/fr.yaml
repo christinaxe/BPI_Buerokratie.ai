@@ -32,7 +32,7 @@
 #
 # `est_weeks` (on each timeline block) is the rough processing/lead time in
 # weeks for that item, used by the timeline UI to position the dot. Values are
-# a first pass derived from France Timeline.xlsx — sanity-check with P8.
+# rough estimates derived from France Timeline.xlsx.
 #
 # Primary sources: Timelines/France Timeline.xlsx (steps + sources tab);
 # Requirements & Data Collections/Country specific requirements + Upload

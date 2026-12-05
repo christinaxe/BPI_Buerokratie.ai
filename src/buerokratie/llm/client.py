@@ -47,7 +47,7 @@ def verify_loaded_context_length(min_length: int = config.LLM_CONTEXT_WINDOW) ->
     except (urllib.error.URLError, TimeoutError) as e:
         raise LMStudioConfigError(
             f"can't reach LM Studio at {config.LLM_MODELS_URL}. "
-            "Is it running with the local server enabled? See the README "
+            "Is it running with the local server enabled? See docs/TECHNICAL.md, "
             "'Configuration' section."
         ) from e
 
@@ -64,7 +64,7 @@ def verify_loaded_context_length(min_length: int = config.LLM_CONTEXT_WINDOW) ->
                     f"model {config.LLM_MODEL!r} is loaded at context length "
                     f"{loaded} but the pipeline needs >= {min_length}. "
                     "Reload the model in LM Studio with a larger context "
-                    "length (see the README 'Configuration' section)."
+                    "length (see docs/TECHNICAL.md, 'Configuration')."
                 )
             return loaded
     raise LMStudioConfigError(

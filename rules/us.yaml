@@ -35,9 +35,6 @@ profile_schema:
   - id: age_at_enrollment
     type: int
     source: extracted            # from passport MRZ / national visa form DOB
-  - id: prior_eu_statutory_insurance
-    type: bool
-    source: declared
   - id: funding_source
     type: enum
     source: declared

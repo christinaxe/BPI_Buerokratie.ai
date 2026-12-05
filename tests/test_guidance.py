@@ -51,17 +51,13 @@ def test_unconditional_requirement_has_no_conditions():
     assert reqs["valid_passport"]["conditions"] == []
 
 
-def test_proof_of_funds_partial_scholarship_has_two_overlapping_conditions():
-    # partial_scholarship satisfies two differently-conditioned docs
-    # (scholarship_letter and blocked_account) at once — conditions must
-    # list both, not just the first alternative.
+def test_partial_scholarship_asks_for_both_documents_separately():
+    # partial_scholarship needs the award letter *and* a blocked account; each
+    # gets its own slot so neither can hide the other in the upload list
     reqs = _by_id(run_guidance(
         "US", {"age_at_enrollment": 24, "funding_source": "partial_scholarship"}
     ))
-    conditions = reqs["proof_of_funds"]["conditions"]
-    rules_seen = {c["rule"] for c in conditions}
-    assert len(conditions) == 2
-    assert rules_seen == {
-        "funding_source in [full_scholarship, partial_scholarship]",
-        "funding_source in [savings, partial_scholarship]",
-    }
+    assert "proof_of_funds" not in reqs
+    for doc_id in ("scholarship_letter", "blocked_account"):
+        assert [o["doc_id"] for o in reqs[doc_id]["fulfill_with"]] == [doc_id]
+        assert len(reqs[doc_id]["conditions"]) == 1

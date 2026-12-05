@@ -44,7 +44,7 @@ def test_one_of_resolves_to_existing_docs():
 def test_us_profile_schema_and_applies_when_parse():
     rules = load_country_rules("us")
     assert rules.attribute_ids() == {
-        "age_at_enrollment", "prior_eu_statutory_insurance", "funding_source",
+        "age_at_enrollment", "funding_source",
     }
     assert rules.document("blocked_account").applies_when is not None
     assert rules.document("national_visa_form").field_aliases  # alias table present

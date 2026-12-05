@@ -15,6 +15,7 @@ import pytest
 
 from buerokratie.deterministic import run_deterministic
 from buerokratie.manifest import load_manifest
+from buerokratie.pipeline import run_check
 from buerokratie.rules import load_country_rules
 
 FIXTURES = Path(__file__).parent / "fixtures" / "applications"
@@ -110,3 +111,11 @@ def test_extractor_failure_is_captured_not_raised():
     assert any(d == "passport" for d, _ in report.extraction_errors)
     # other docs still processed
     assert any(f.doc_id == "admission_letter" for f in report.fields_for_llm)
+
+
+@pytest.mark.parametrize("doc_id, reported", [("biometric_photos", False), ("passport", True)])
+def test_unreadable_file_is_only_reported_if_there_is_something_to_check(tmp_path, doc_id, reported):
+    photo = tmp_path / "upload.jpg"
+    photo.write_bytes(b"not a pdf")
+    report = run_check("TR", {}, [(photo, doc_id)], skip_llm=True)
+    assert bool(report.extraction_errors) is reported

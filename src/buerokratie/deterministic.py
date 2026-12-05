@@ -20,7 +20,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import applies_when as _aw
 from .manifest import Manifest
 from .rules import CountryRules, DocumentRule, is_filled
 
@@ -65,34 +64,28 @@ def run_deterministic(
     extract: Extractor,
 ) -> DeterministicReport:
     profile = dict(manifest.profile or {})
-    attr_ids = rules.attribute_ids()
     manifest_doc_ids = {e.doc_id for e in manifest.entries}
 
     missing: list[str] = []
     empty: list[EmptyField] = []
     for_llm: list[FieldForLLM] = []
     errors: list[tuple[str, str]] = []
-    needed_attrs: set[str] = set()
     extracted_by_doc: dict[str, dict] = {}
 
     # 1. missing required documents — but only those that *apply* to this profile
     for doc in rules.documents:
         if not doc.required:
             continue
-        if doc.applies_when is not None:
-            needed_attrs |= _aw.referenced_attributes(doc.applies_when, attr_ids)
         if not rules.applies_to(doc, profile):
             continue
-        if rules.is_post_arrival_only(doc):
+        if rules.is_post_arrival_only(doc, profile):
             # The applicant cannot possibly have this yet (e.g. residence
             # permit, Anmeldebescheinigung) — don't flag it as "missing" at
             # document-check time. It's surfaced separately as a post-arrival
             # to-do list instead (see guidance.build_guidance).
             continue
-        if doc.one_of:
-            if not any(alt in manifest_doc_ids for alt in doc.one_of):
-                missing.append(doc.id)
-        elif doc.id not in manifest_doc_ids:
+        # for a one_of group, only options open to this applicant count
+        if not any(d.id in manifest_doc_ids for d in rules.alternatives(doc, profile)):
             missing.append(doc.id)
 
     # 2. field checks for every present, concrete document
@@ -104,7 +97,10 @@ def run_deterministic(
             extracted = extract(rule, entry.path)
             extracted_by_doc[rule.id] = extracted
         except Exception as e:  # extractor failures are reported, not raised
-            errors.append((rule.id, f"{type(e).__name__}: {e}"))
+            # a document with no declared fields (e.g. a JPG photo) has
+            # nothing to check, so failing to read it is not a problem
+            if rule.fields:
+                errors.append((rule.id, f"{type(e).__name__}: {e}"))
             continue
 
         for fr in rule.fields:
@@ -125,14 +121,11 @@ def run_deterministic(
                 )
             )
 
-    # attributes a conditional rule needs but the profile hasn't answered
-    unanswered = sorted(a for a in needed_attrs if a not in profile)
-
     return DeterministicReport(
         missing_documents=tuple(missing),
         empty_fields=tuple(empty),
         fields_for_llm=tuple(for_llm),
         extraction_errors=tuple(errors),
-        unanswered_questions=tuple(unanswered),
+        unanswered_questions=tuple(rules.open_questions(profile)),
         extracted_fields=extracted_by_doc,
     )

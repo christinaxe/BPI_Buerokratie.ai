@@ -76,6 +76,28 @@ def referenced_attributes(expr: str, attributes: set[str]) -> set[str]:
     return {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id in attributes}
 
 
+def undetermined(
+    expr: str,
+    profile: Mapping[str, Any],
+    *,
+    attributes: set[str],
+) -> set[str]:
+    """Return the unanswered attributes that can still change ``expr``.
+
+    Empty once the outcome is settled, even if some attributes are unanswered:
+    in ``program_language == german and has_dsd_ii``, an English programme
+    already makes the condition False, so nobody needs to be asked about DSD II.
+    This drives "ask only what is needed"; :func:`evaluate` is unaffected.
+    """
+    if not isinstance(expr, str) or not expr.strip():
+        raise ConditionError("condition must be a non-empty string")
+    try:
+        tree = ast.parse(expr, mode="eval")
+    except SyntaxError as e:
+        raise ConditionError(f"could not parse condition {expr!r}: {e}") from e
+    return _decide(tree.body, profile, attributes)[1]
+
+
 def explain(
     expr: str,
     profile: Mapping[str, Any],
@@ -133,6 +155,32 @@ def _eval_node(node: ast.AST, profile: Mapping[str, Any], attrs: Optional[set[st
         return False if val is _MISSING else val
 
     raise ConditionError(f"unsupported expression element: {type(node).__name__}")
+
+
+def _decide(
+    node: ast.AST, profile: Mapping[str, Any], attrs: set[str]
+) -> tuple[Optional[bool], set[str]]:
+    """Three-valued evaluation: (True/False, nothing) when settled, else
+    (None, the unanswered attributes it depends on)."""
+    if isinstance(node, ast.BoolOp):
+        results = [_decide(v, profile, attrs) for v in node.values]
+        settles = isinstance(node.op, ast.Or)  # one True ends "or", one False ends "and"
+        if any(value is settles for value, _ in results):
+            return settles, set()
+        missing = set().union(*(m for _, m in results))
+        return (None, missing) if missing else (not settles, set())
+
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        value, missing = _decide(node.operand, profile, attrs)
+        return (None if value is None else not value), missing
+
+    missing = {
+        n.id for n in ast.walk(node)
+        if isinstance(n, ast.Name) and n.id in attrs and n.id not in profile
+    }
+    if missing:
+        return None, missing
+    return bool(_eval_node(node, profile, attrs)), set()
 
 
 def _eval_compare(node: ast.Compare, profile: Mapping[str, Any], attrs: Optional[set[str]]) -> bool:

@@ -8,7 +8,6 @@ of *what is wrong with what you submitted*.
 """
 from __future__ import annotations
 
-from collections import defaultdict
 from typing import Optional
 
 from . import applies_when as _aw
@@ -26,44 +25,39 @@ def _doc_to_option(doc: DocumentRule) -> dict:
     }
 
 
-def expand_alternatives(
-    docs: list[DocumentRule],
-    doc_lookup: dict[str, DocumentRule],
-) -> list[DocumentRule]:
-    """Expand any ``one_of`` virtual group docs into their concrete,
-    field-bearing alternatives; plain docs pass through unchanged. Used both
-    to build the user-facing ``fulfill_with`` options and (by classify.py) to
-    find the docs to score an uploaded file's fields against."""
-    expanded: list[DocumentRule] = []
-    for doc in docs:
-        if doc.one_of:
-            for alt_id in doc.one_of:
-                alt = doc_lookup.get(alt_id)
-                if alt:
-                    expanded.append(alt)
-        else:
-            expanded.append(doc)
-    return expanded
+def requirement_slots(
+    rules: CountryRules,
+    profile: Optional[dict] = None,
+) -> list[tuple[str, DocumentRule]]:
+    """The things this applicant has to provide, as ``(slot_id, rule)`` pairs.
+
+    Every required rule that applies is one slot; the options inside a
+    ``one_of`` rule share a slot. The slot id is the ``requirement_id``, unless
+    several rules under that id apply at once (a partial scholarship needs both
+    the award letter and a blocked account). Then each keeps its own rule id,
+    so neither hides the other.
+    """
+    profile = dict(profile or {})
+    groups: dict[str, list[DocumentRule]] = {}
+    for doc in rules.documents:
+        if doc.required and rules.applies_to(doc, profile):
+            groups.setdefault(doc.requirement_id or doc.id, []).append(doc)
+    return [
+        (req_id if len(docs) == 1 else doc.id, doc)
+        for req_id, docs in groups.items()
+        for doc in docs
+    ]
 
 
 def requirement_doc_groups(
     rules: CountryRules,
     profile: Optional[dict] = None,
 ) -> dict[str, list[DocumentRule]]:
-    """requirement_id -> concrete, field-bearing DocumentRule alternatives
-    (``one_of`` expanded), gated by the same ``required``/``applies_when``
-    rules as :func:`build_guidance`. Used by classify.py to score an upload's
-    extracted fields against each still-open requirement."""
-    profile = dict(profile or {})
-    doc_lookup = {doc.id: doc for doc in rules.documents}
-    groups: dict[str, list[DocumentRule]] = defaultdict(list)
-    for doc in rules.documents:
-        if not doc.required or not rules.applies_to(doc, profile):
-            continue
-        groups[doc.requirement_id or doc.id].append(doc)
+    """slot id -> the concrete, field-bearing documents that can fill it. Used by
+    classify.py to score an upload's fields against each still-open slot."""
     return {
-        req_id: expand_alternatives(docs, doc_lookup)
-        for req_id, docs in groups.items()
+        slot_id: rules.alternatives(doc, profile)
+        for slot_id, doc in requirement_slots(rules, profile)
     }
 
 
@@ -77,85 +71,30 @@ def build_guidance(
 
     profile = dict(profile or {})
     attr_ids = rules.attribute_ids()
-    doc_lookup = {doc.id: doc for doc in rules.documents}
-    needed_attrs: set[str] = set()
 
-    # Collect every required document whose applies_when is satisfied
-    required_docs: list[DocumentRule] = []
-    for doc in rules.documents:
-        if not doc.required:
-            continue
-        if doc.applies_when is not None:
-            needed_attrs |= _aw.referenced_attributes(doc.applies_when, attr_ids)
-        if rules.applies_to(doc, profile):
-            required_docs.append(doc)
-
-    # Group by requirement_id (fall back to doc.id when not set)
-    groups: dict[str, list[DocumentRule]] = defaultdict(list)
-    group_order: list[str] = []
-    for doc in required_docs:
-        req_id = doc.requirement_id or doc.id
-        if req_id not in groups:
-            group_order.append(req_id)
-        groups[req_id].append(doc)
-
-    # Build the human-facing requirements list
     requirements: list[dict] = []
-    for req_id in group_order:
-        docs = groups[req_id]
-        label = docs[0].label
-        for doc in docs:
-            if doc.one_of:
-                # Virtual group node — label comes from the group, not the
-                # individual alternatives the user can pick from
-                label = doc.label
-        # One entry per doc in this group with its own applies_when —
-        # computed on the pre-expansion `docs`, not `fulfill_with`: a
-        # one_of umbrella doc (e.g. health_insurance_under30) carries the
-        # condition and disappears after expand_alternatives(), while its
-        # leaf alternatives never had one of their own. This is also what
-        # lets a requirement_id with multiple simultaneously-true
-        # conditions (e.g. proof_of_funds under funding_source ==
-        # partial_scholarship, which satisfies both scholarship_letter and
-        # blocked_account at once) report every reason, not just one.
-        conditions = [
-            {
+    for slot_id, doc in requirement_slots(rules, profile):
+        conditions = []
+        if doc.applies_when is not None:
+            conditions.append({
                 "rule": doc.applies_when,
                 "explanation": _aw.explain(doc.applies_when, profile, attributes=attr_ids),
-            }
-            for doc in docs
-            if doc.applies_when is not None
-        ]
-
-        fulfill_with = [_doc_to_option(d) for d in expand_alternatives(docs, doc_lookup)]
-
-        # True only if every way of fulfilling this requirement is something
-        # the applicant is physically unable to obtain before arriving in
-        # Germany (e.g. a residence permit). Drives the split between the
-        # "upload now" checklist and the "you'll need this after you
-        # register" list on the frontend — see rules.is_post_arrival_only.
-        post_arrival_only = bool(docs) and all(
-            rules.is_post_arrival_only(doc) for doc in docs
-        )
-
+            })
         requirements.append({
-            "requirement_id": req_id,
-            "label": label,
-            "fulfill_with": fulfill_with,
-            # Pre-expansion doc ids for this requirement (before
-            # expand_alternatives() replaces a one_of umbrella doc with its
-            # leaf alternatives). A one_of group's own id — e.g.
-            # "health_insurance_stage1_under30" — never appears in
-            # fulfill_with, but is exactly what the deterministic engine
-            # reports in missing_documents when none of its alternatives are
-            # present. The frontend uses this to map that id back to the
-            # fulfill_with[0] row it actually rendered.
-            "doc_ids": [d.id for d in docs],
-            "post_arrival_only": post_arrival_only,
+            "requirement_id": slot_id,
+            "label": doc.label,
+            "fulfill_with": [_doc_to_option(d) for d in rules.alternatives(doc, profile)],
+            # The rule's own id. For a one_of group (e.g.
+            # "health_insurance_stage1_under30") it never appears in
+            # fulfill_with, but it is what the deterministic engine reports in
+            # missing_documents; the frontend maps it back to the upload row.
+            "doc_ids": [doc.id],
+            # True only if every way of filling the slot needs the applicant to
+            # be in Germany already; drives the "upload now" / "after you
+            # register" split in the frontend.
+            "post_arrival_only": rules.is_post_arrival_only(doc, profile),
             "conditions": conditions,
         })
-
-    unanswered = sorted(a for a in needed_attrs if a not in profile)
 
     return GuidanceReport(
         applicant_country=rules.country,
@@ -164,7 +103,7 @@ def build_guidance(
         applicable_requirements=rules.applicable_requirements,
         requirements=requirements,
         process_steps=list(rules.process_steps),
-        unanswered_questions=unanswered,
+        unanswered_questions=rules.open_questions(profile),
     )
 
 
